@@ -3194,7 +3194,16 @@
                 <p class="text-xs text-slate-500">Transparansi margin bersih setelah potongan admin marketplace, retur,
                   iklan & HPP</p>
               </div>
-              <button onclick="window.triggerGoogleSheetsExport()"
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="window.exportFinancialCSV()"
+                  class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold shadow-xs transition-all flex items-center space-x-1.5 cursor-pointer">
+                  <span>📥 Ekspor CSV</span>
+                </button>
+                <button type="button" onclick="window.exportFinancialPDF()"
+                  class="px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-xs transition-all flex items-center space-x-1.5 cursor-pointer">
+                  <span>🖨️ Cetak PDF</span>
+                </button>
+                <button onclick="window.triggerGoogleSheetsExport()"
                 class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-md hover:shadow-lg transition-all flex items-center space-x-2">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -3202,6 +3211,7 @@
                 </svg>
                 <span>Sinkronkan ke Google Sheet (Drive)</span>
               </button>
+              </div>
             </div>
 
             <!-- Financial Table Structure (Tabel Laporan Laba Rugi Profesional) -->
@@ -10954,15 +10964,39 @@
           date: String(now.getDate()).padStart(2, '0'),
           month: months[now.getMonth()],
           year: now.getFullYear(),
-          time: now.toTimeString().slice(0, 5) + ' WIB',
+          time: now.toTimeString().slice(0, 8) + ' WIB',
           sku: sku,
           name: name,
           type: logType,
           diff: diff,
-          finalStock: qty,
-          operator: opName + ' (' + (user.role || 'Gudang').toUpperCase() + ')',
-          notes: 'Koreksi edit stok fisik oleh gudang'
+          finalStock: item.stock,
+          operator: opName + ' (' + (window.appState.currentRole || user.role || 'Gudang').toUpperCase() + ')',
+          notes: 'Revisi stok oleh ' + opName
         });
+
+        try { localStorage.setItem('mja_stock_logs', JSON.stringify(window.appState.data.stockLogs.slice(0, 200))); } catch (eSl) {}
+
+        if (window.sbClient) {
+          window.sbClient.from('inventory_items').upsert({
+            kode: sku, group_name: group, product_name: name,
+            stock_a: physQty, stock_b: Number(item.stockB || 0),
+            cogs: cogs || 0, selling_price: price || 0
+          }, { onConflict: 'kode' }).then(function(){});
+          window.sbClient.from('inventory_mutations').insert({
+            sku: sku,
+            mutation_type: diff >= 0 ? 'in' : 'out',
+            qty: Math.max(1, Math.abs(diff) || 1),
+            branch_to: 'Cabang A (Semarang)',
+            notes: opName + ' (' + (window.appState.currentRole || 'staff').toUpperCase() + ') | ' + logType + ' -> Sisa: ' + item.stock
+          }).then(function(){});
+        }
+        if (window.GAS_ENDPOINT_URL) {
+          fetch(window.GAS_ENDPOINT_URL, {
+            method: 'POST', mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'saveInventory', mode: 'replace', items: window.appState.data.inventory })
+          }).catch(function(){});
+        }
 
         window.renderInventory();
         window.renderStockLogs();
@@ -11029,20 +11063,74 @@
       var stock = Number(document.getElementById('new-product-stock').value);
 
       var newProd = {
-        id: 'INV-' + (window.appState.data.inventory.length + 1),
+        id: 'INV-' + Date.now(),
         group: group,
         sku: sku,
         name: name,
-        cogs: cogs,
-        price: price,
-        stock: stock
+        cogs: cogs || 0,
+        price: price || 0,
+        stock: stock,
+        physicalStock: stock,
+        stockA: stock,
+        stockB: 0,
+        allocatedStock: 0
       };
 
       window.appState.data.inventory.unshift(newProd);
+      try {
+        localStorage.setItem('mja_inventory_data', JSON.stringify(window.appState.data.inventory));
+        localStorage.setItem('mja_inventory_customized', 'true');
+      } catch (eNp) {}
+
+      // Catat Histori Penambahan Produk Baru lengkap Hari, Tanggal, Jam:Menit:Detik
+      var nowNp = new Date();
+      var daysNp = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      var monthsNp = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+      var userNp = window.appState.currentUser || { name: 'Staff' };
+      var opNp = userNp.name || (userNp.email ? userNp.email.split('@')[0] : 'Staff');
+      if (!window.appState.data.stockLogs) window.appState.data.stockLogs = [];
+      window.appState.data.stockLogs.unshift({
+        id: 'LOG-' + Date.now(),
+        day: daysNp[nowNp.getDay()],
+        date: String(nowNp.getDate()).padStart(2, '0'),
+        month: monthsNp[nowNp.getMonth()],
+        year: nowNp.getFullYear(),
+        time: nowNp.toTimeString().slice(0, 8) + ' WIB',
+        sku: sku,
+        name: name,
+        type: 'Produk Baru (+' + stock + ')',
+        diff: stock,
+        finalStock: stock,
+        operator: opNp + ' (' + (window.appState.currentRole || userNp.role || 'Staff').toUpperCase() + ')',
+        notes: 'Input produk baru ke katalog'
+      });
+      try { localStorage.setItem('mja_stock_logs', JSON.stringify(window.appState.data.stockLogs.slice(0, 200))); } catch (eS2) {}
+
+      if (window.sbClient) {
+        window.sbClient.from('inventory_items').upsert({
+          kode: sku, group_name: group, product_name: name,
+          stock_a: stock, stock_b: 0, cogs: cogs || 0, selling_price: price || 0
+        }, { onConflict: 'kode' }).then(function(){});
+        window.sbClient.from('inventory_mutations').insert({
+          sku: sku, mutation_type: 'in', qty: Math.max(1, stock || 1),
+          branch_to: 'Cabang A (Semarang)',
+          notes: opNp + ' (' + (window.appState.currentRole || 'staff').toUpperCase() + ') | Produk Baru (+' + stock + ')'
+        }).then(function(){});
+      }
+      if (window.GAS_ENDPOINT_URL) {
+        fetch(window.GAS_ENDPOINT_URL, {
+          method: 'POST', mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'saveInventory', mode: 'replace', items: window.appState.data.inventory })
+        }).catch(function(){});
+      }
+
       window.renderInventory();
+      if (typeof window.renderStockLogs === 'function') window.renderStockLogs();
       window.populateCalcSKUSelect();
+      if (typeof window.populateInvoiceProductSelect === 'function') window.populateInvoiceProductSelect();
       window.closeModal('modal-add-product');
-      window.showToast('Produk spion ' + sku + ' berhasil ditambahkan ke group ' + group + '!', 'success');
+      window.showToast('Produk spion ' + sku + ' berhasil ditambahkan & dicatat di histori!', 'success');
     };
 
     // Synchronize Calculator SKU Options
@@ -15071,7 +15159,10 @@
       var match = dRaw.match(/(\d{1,2}:\d{2}(?::\d{2})?)/);
       if (match) cleanTime = match[1];
     }
-    if (!cleanTime) cleanTime = '18:33:00';
+    if (!cleanTime) {
+      var nowW = new Date();
+      cleanTime = String(nowW.getHours()).padStart(2, '0') + ':' + String(nowW.getMinutes()).padStart(2, '0') + ':' + String(nowW.getSeconds()).padStart(2, '0');
+    }
 
     var parts = cleanTime.split(':');
     var hh = String(parts[0] || '18').padStart(2, '0');
@@ -16083,7 +16174,8 @@
     // Ekstrak dari Sesi Live
     sessions.forEach(function (s) {
       var sDate = window.cleanWibDate(s.date);
-      var sTime = s.inputTime || s.time || (s.startTime ? (s.startTime + ':00 WIB') : '18:33:00 WIB');
+      var exactFromIso = (s.createdAt || s.inputTimestamp) ? new Date(s.createdAt || s.inputTimestamp).toLocaleTimeString('id-ID', { hour12: false, timeZone: 'Asia/Jakarta' }).replace(/\./g, ':') + ' WIB' : '';
+      var sTime = s.inputTime || exactFromIso || (s.time && s.time.indexOf(' - ') === -1 ? s.time : '') || (s.startTime ? (s.startTime + ':00 WIB') : '');
 
       if (Array.isArray(s.soldProducts) && s.soldProducts.length > 0) {
         s.soldProducts.forEach(function (sp, spIdx) {
@@ -16797,27 +16889,67 @@ window.handleSaveLiveSession = function (e) {
       soldProducts: window.currentLiveSoldItems.slice()
     };
 
-    // Otomatis potong stok fisik gudang
+    // Otomatis potong stok fisik gudang (Lokal + Supabase + Google Sheets)
     if (window.currentLiveSoldItems.length > 0) {
+      var daysArr = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+      var monthsArr = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
       window.currentLiveSoldItems.forEach(function (item) {
         var inv = (window.appState.data.inventory || []).find(function (it) { return it.sku === item.sku; });
         if (inv) {
-          inv.stock = Math.max(0, inv.stock - item.qty);
+          var deductQty = Number(item.qty) || 0;
+          var curPhys = inv.physicalStock !== undefined ? Number(inv.physicalStock) : Number(inv.stock || 0);
+          var newPhys = Math.max(0, curPhys - deductQty);
+          inv.physicalStock = newPhys;
+          inv.stockA = Math.max(0, (inv.stockA !== undefined ? Number(inv.stockA) : curPhys) - deductQty);
+          inv.stock = Math.max(0, newPhys - (Number(inv.allocatedStock) || 0));
+
           if (!window.appState.data.stockLogs) window.appState.data.stockLogs = [];
           window.appState.data.stockLogs.unshift({
             id: 'LOG-' + Date.now() + '-' + item.sku,
+            day: daysArr[nowTimestamp.getDay()],
+            date: String(nowTimestamp.getDate()).padStart(2, '0'),
+            month: monthsArr[nowTimestamp.getMonth()],
+            year: nowTimestamp.getFullYear(),
             time: exactInputTime,
-            date: newSession.date,
             sku: item.sku,
             name: item.name,
-            type: 'Penjualan Live (-' + item.qty + ')',
-            diff: -item.qty,
+            type: 'Penjualan Live (-' + deductQty + ')',
+            diff: -deductQty,
             finalStock: inv.stock,
-            operator: host + ' (Host Live)',
+            operator: host + ' (HOST LIVE)',
             notes: 'Terjual siaran ' + store + ' (' + liveAirTimeStr + ')'
           });
+
+          // Sync potong stok & mutasi langsung ke Supabase
+          if (window.sbClient) {
+            window.sbClient.from('inventory_items').update({ stock_a: inv.stockA }).eq('kode', inv.sku).then(function(){});
+            window.sbClient.from('inventory_mutations').insert({
+              sku: inv.sku,
+              mutation_type: 'live_sale',
+              qty: Math.max(1, deductQty),
+              branch_from: 'Cabang A (Semarang)',
+              reference_no: newSession.id,
+              notes: host + ' | Penjualan Live ' + store + ' (Sisa: ' + inv.stock + ')'
+            }).then(function(){});
+          }
         }
       });
+
+      try {
+        localStorage.setItem('mja_inventory_data', JSON.stringify(window.appState.data.inventory));
+        localStorage.setItem('mja_inventory_customized', 'true');
+        localStorage.setItem('mja_stock_logs', JSON.stringify(window.appState.data.stockLogs.slice(0, 200)));
+      } catch (eLsInv) {}
+
+      if (typeof window.renderInventory === 'function') window.renderInventory();
+      if (typeof window.renderStockLogs === 'function') window.renderStockLogs();
+      if (window.GAS_ENDPOINT_URL) {
+        fetch(window.GAS_ENDPOINT_URL, {
+          method: 'POST', mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'saveInventory', mode: 'replace', items: window.appState.data.inventory })
+        }).catch(function(){});
+      }
       if (typeof window.renderInventory === 'function') window.renderInventory();
       if (typeof window.renderStockLogs === 'function') window.renderStockLogs();
     }
@@ -18383,7 +18515,10 @@ window.handleSaveLiveSession = function (e) {
                   cogs: Number(r.total_cogs) || 0,
                   margin: Number(r.net_margin) || 0,
                   qty: Number(r.total_items_sold) || 0,
-                  items: Array.isArray(r.sold_products) ? r.sold_products : [],
+                  items: Number(r.total_items_sold) || 0,
+                  soldProducts: Array.isArray(r.sold_products) ? r.sold_products : [],
+                  createdAt: r.created_at,
+                  inputTime: r.created_at ? new Date(r.created_at).toLocaleTimeString('id-ID', { hour12: false, timeZone: 'Asia/Jakarta' }).replace(/\./g, ':') + ' WIB' : (r.start_time ? r.start_time + ':00 WIB' : ''),
                   notes: r.notes || '',
                   proof: r.proof_url || ''
                 };
@@ -18957,6 +19092,198 @@ window.handleSaveLiveSession = function (e) {
         }
       }
     })();
+
+
+    // =========================================================================
+    // ENHANCED EXPORTS (POINT 2: LABA RUGI CSV/PDF + POINT 5: EXCEL AUTOFILTER & TOTAL)
+    // =========================================================================
+    try {
+      var savedLogs = localStorage.getItem('mja_stock_logs');
+      if (savedLogs) {
+        var parsedLogs = JSON.parse(savedLogs);
+        if (Array.isArray(parsedLogs) && parsedLogs.length > 0) {
+          window.appState.data.stockLogs = parsedLogs;
+        }
+      }
+    } catch (eSlLoad) {}
+
+    window.exportFinancialCSV = function () {
+      var getVal = function (id) {
+        var el = document.getElementById(id);
+        return el ? el.textContent.trim() : 'Rp 0';
+      };
+      var rows = [
+        ['LAPORAN LABA RUGI OPERASIONAL (P&L) - MJA SALES HUB'],
+        ['Dicetak Pada', new Date().toLocaleString('id-ID') + ' WIB'],
+        [],
+        ['Ref', 'Komponen Arus Keuangan', 'Nilai Nominal (IDR)'],
+        ['+', 'Pendapatan Kotor (Gross Revenue)', getVal('pl-gross')],
+        ['-', 'Potongan Biaya Admin 5 Toko Shopee', getVal('pl-shopee-admin')],
+        ['-', 'Potongan Biaya Admin TikTok Shop Live', getVal('pl-tiktok-admin')],
+        ['-', 'Total Biaya Iklan / Ads & Affiliate', getVal('pl-ads')],
+        ['-', 'Kerugian Paket Retur & Barang Pecah', getVal('pl-returns')],
+        ['-', 'Harga Pokok Penjualan (HPP Modal)', getVal('pl-cogs')],
+        ['=', 'LABA BERSIH RIIL (NET PROFIT)', getVal('pl-net-profit')]
+      ];
+      var csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + encodeURIComponent(rows.map(function (r) {
+        return r.map(function (c) { return '"' + String(c || '').replace(/"/g, '""') + '"'; }).join(',');
+      }).join('\n'));
+      var link = document.createElement('a');
+      link.setAttribute('href', csvContent);
+      link.setAttribute('download', 'Laporan_Laba_Rugi_MJA_' + new Date().toISOString().slice(0, 10) + '.csv');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.showToast('✅ Laporan Laba Rugi (CSV) berhasil diunduh!', 'success');
+    };
+
+    window.exportFinancialPDF = function () {
+      var getVal = function (id) {
+        var el = document.getElementById(id);
+        return el ? el.textContent.trim() : 'Rp 0';
+      };
+      var printWin = window.open('', '_blank', 'width=900,height=700');
+      if (!printWin) { window.print(); return; }
+      var doc = printWin.document;
+      doc.open();
+      doc.write('<!DOCTYPE html><html><head><title>Laporan Laba Rugi MJA Sales Hub</title><style>');
+      doc.write('body{font-family:Plus Jakarta Sans,Arial,sans-serif;padding:28px;color:#1e293b;}');
+      doc.write('h1{font-size:18px;margin:0 0 4px;color:#0f172a;} .sub{font-size:11px;color:#64748b;margin-bottom:18px;border-bottom:2px solid #0f172a;padding-bottom:8px;}');
+      doc.write('table{width:100%;border-collapse:collapse;font-size:12px;} th,td{border:1px solid #cbd5e1;padding:10px 12px;} th{background:#f1f5f9;text-align:left;text-transform:uppercase;font-size:10px;}');
+      doc.write('.right{text-align:right;font-family:monospace;font-weight:bold;} .net{background:#ecfdf5;font-weight:900;font-size:14px;color:#065f46;}');
+      doc.write('</style></head><body>');
+      doc.write('<h1>MJA SALES HUB &mdash; LAPORAN LABA RUGI OPERASIONAL (P&L)</h1>');
+      doc.write('<div class="sub">Dicetak pada: ' + new Date().toLocaleString('id-ID') + ' WIB | Single Source of Truth (Supabase Realtime)</div>');
+      doc.write('<table><thead><tr><th style="width:40px;text-align:center;">Ref</th><th>Komponen Arus Keuangan</th><th style="text-align:right;width:200px;">Nilai Nominal (IDR)</th></tr></thead><tbody>');
+      doc.write('<tr><td style="text-align:center;font-weight:bold;">+</td><td><strong>Pendapatan Kotor (Gross Revenue)</strong></td><td class="right">' + getVal('pl-gross') + '</td></tr>');
+      doc.write('<tr><td style="text-align:center;">-</td><td>Potongan Biaya Admin Shopee</td><td class="right">' + getVal('pl-shopee-admin') + '</td></tr>');
+      doc.write('<tr><td style="text-align:center;">-</td><td>Potongan Biaya Admin TikTok Shop</td><td class="right">' + getVal('pl-tiktok-admin') + '</td></tr>');
+      doc.write('<tr><td style="text-align:center;">-</td><td>Total Biaya Iklan / Ads &amp; Voucher</td><td class="right">' + getVal('pl-ads') + '</td></tr>');
+      doc.write('<tr><td style="text-align:center;">-</td><td>Kerugian Retur &amp; Barang Rusak</td><td class="right">' + getVal('pl-returns') + '</td></tr>');
+      doc.write('<tr><td style="text-align:center;">-</td><td>Harga Pokok Penjualan (HPP Modal)</td><td class="right">' + getVal('pl-cogs') + '</td></tr>');
+      doc.write('<tr class="net"><td style="text-align:center;">=</td><td><strong>LABA BERSIH RIIL (NET PROFIT)</strong></td><td class="right">' + getVal('pl-net-profit') + '</td></tr>');
+      doc.write('</tbody></table><script>window.onload=function(){window.print();}<\/script></body></html>');
+      doc.close();
+    };
+
+    // Override exportSalesDetailCSV -> Real Excel (.xlsx) with AutoFilter + Total PCS + Total Value
+    window.exportSalesDetailCSV = function () {
+      var rawItems = window.getAllItemizedSales();
+      var currentUser = window.appState.currentUser || {};
+      if (window.appState.currentRole === 'host') {
+        var myName = (currentUser.name || '').toLowerCase().trim();
+        rawItems = rawItems.filter(function (it) {
+          var op = (it.operator || '').toLowerCase().trim();
+          return op === myName || (myName.indexOf('bambang') !== -1 && op.indexOf('bambang') !== -1);
+        });
+      }
+      if (rawItems.length === 0) {
+        window.showToast('Tidak ada data transaksi untuk diekspor!', 'warning');
+        return;
+      }
+
+      var totalPcs = rawItems.reduce(function (s, i) { return s + (Number(i.qty) || 0); }, 0);
+      var totalOmset = rawItems.reduce(function (s, i) { return s + (Number(i.omset) || 0); }, 0);
+
+      if (typeof XLSX !== 'undefined') {
+        var aoa = [
+          ['WAKTU INDONESIA (WIB)', 'NO REFERENSI', 'SALURAN', 'AKUN TOKO', 'HOST / OPERATOR', 'SKU SPION', 'NAMA PRODUK', 'QTY (PCS)', 'HARGA SATUAN (RP)', 'TOTAL VALUE (RP)', 'STATUS']
+        ];
+        rawItems.forEach(function (it) {
+          aoa.push([
+            window.formatWibDateTime(it.date, it.time),
+            it.refId,
+            it.sourceLabel,
+            it.store,
+            it.operator,
+            it.sku,
+            it.name || '-',
+            Number(it.qty) || 0,
+            Number(it.price) || 0,
+            Number(it.omset) || 0,
+            it.status || 'Selesai'
+          ]);
+        });
+        // Baris TOTAL PCS & TOTAL VALUE
+        aoa.push(['TOTAL KESELURUHAN', '', '', '', '', '', '', totalPcs, '', totalOmset, '']);
+
+        var ws = XLSX.utils.aoa_to_sheet(aoa);
+        // Aktifkan Auto-Filter otomatis di Excel pada baris header A1:K...
+        ws['!autofilter'] = { ref: 'A1:K' + (rawItems.length + 1) };
+        ws['!cols'] = [
+          { wch: 22 }, { wch: 16 }, { wch: 15 }, { wch: 26 }, { wch: 22 },
+          { wch: 15 }, { wch: 36 }, { wch: 12 }, { wch: 18 }, { wch: 20 }, { wch: 16 }
+        ];
+        var wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Penjualan Detail');
+        XLSX.writeFile(wb, 'Laporan_Penjualan_Detail_MJA_' + new Date().toISOString().slice(0, 10) + '.xlsx');
+        window.showToast('✅ Excel (.xlsx) lengkap dengan Filter Otomatis, Total PCS & Total Value berhasil diunduh!', 'success');
+        return;
+      }
+
+      // Fallback CSV dengan Baris Total
+      var csvRows = [
+        '"WAKTU INDONESIA (WIB)","NO REFERENSI","SALURAN","AKUN TOKO","HOST / OPERATOR","SKU SPION","NAMA PRODUK","QTY (PCS)","HARGA SATUAN (RP)","TOTAL VALUE (RP)","STATUS"'
+      ];
+      rawItems.forEach(function (it) {
+        csvRows.push([
+          window.formatWibDateTime(it.date, it.time), it.refId, it.sourceLabel, it.store,
+          it.operator, it.sku, (it.name || '').replace(/"/g, '""'),
+          it.qty, it.price, it.omset, it.status
+        ].map(function (c) { return '"' + c + '"'; }).join(','));
+      });
+      csvRows.push(['TOTAL KESELURUHAN','','','','','','',totalPcs,'',totalOmset,''].map(function(c){return '"'+c+'"';}).join(','));
+      var csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + encodeURIComponent(csvRows.join('\n'));
+      var link = document.createElement('a');
+      link.setAttribute('href', csvContent);
+      link.setAttribute('download', 'Laporan_Penjualan_Detail_MJA_' + new Date().toISOString().slice(0, 10) + '.csv');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    };
+
+    // Override exportSalesDetailPDF -> Include <tfoot> Total PCS & Total Value
+    window.exportSalesDetailPDF = function () {
+      var rawItems = window.getAllItemizedSales();
+      var currentUser = window.appState.currentUser || {};
+      if (window.appState.currentRole === 'host') {
+        var myName = (currentUser.name || '').toLowerCase().trim();
+        rawItems = rawItems.filter(function (it) {
+          var op = (it.operator || '').toLowerCase().trim();
+          return op === myName || (myName.indexOf('bambang') !== -1 && op.indexOf('bambang') !== -1);
+        });
+      }
+      var totalOmset = rawItems.reduce(function (s, i) { return s + (Number(i.omset) || 0); }, 0);
+      var totalPcs = rawItems.reduce(function (s, i) { return s + (Number(i.qty) || 0); }, 0);
+
+      var printWin = window.open('', '_blank', 'width=960,height=700');
+      if (!printWin) { window.print(); return; }
+      var doc = printWin.document;
+      doc.open();
+      doc.write('<!DOCTYPE html><html><head><title>Laporan Penjualan Detail MJA Sales Hub</title><style>');
+      doc.write('body{font-family:Plus Jakarta Sans,Arial,sans-serif;padding:20px;color:#1e293b;}');
+      doc.write('h1{font-size:16px;margin:0 0 4px;color:#0f172a;} .sub{font-size:11px;color:#64748b;margin-bottom:14px;border-bottom:2px solid #0f172a;padding-bottom:8px;}');
+      doc.write('.kpi{display:flex;gap:12px;margin-bottom:14px;} .kpi-box{flex:1;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;padding:8px 12px;}');
+      doc.write('.kpi-box span{font-size:9px;text-transform:uppercase;color:#64748b;display:block;font-weight:bold;} .kpi-box strong{font-size:14px;color:#0f172a;}');
+      doc.write('table{width:100%;border-collapse:collapse;font-size:10px;margin-top:8px;} th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;}');
+      doc.write('th{background:#f1f5f9;font-weight:bold;text-transform:uppercase;font-size:9px;} tfoot td{background:#ecfdf5;font-weight:900;font-size:11px;color:#065f46;border-top:2px solid #0f172a;}');
+      doc.write('.text-right{text-align:right;} .text-center{text-align:center;}');
+      doc.write('</style></head><body>');
+      doc.write('<h1>MJA SALES HUB &mdash; LAPORAN PENJUALAN DETAIL</h1>');
+      doc.write('<div class="sub">Dicetak pada: ' + new Date().toLocaleString('id-ID') + ' WIB | Operator: ' + (currentUser.name || 'Admin') + ' | Total Baris: ' + rawItems.length + '</div>');
+      doc.write('<div class="kpi">');
+      doc.write('<div class="kpi-box"><span>Total Value (Omset)</span><strong>' + window.formatRupiah(totalOmset) + '</strong></div>');
+      doc.write('<div class="kpi-box"><span>Total PCS Terjual</span><strong>' + totalPcs + ' pcs</strong></div>');
+      doc.write('<div class="kpi-box"><span>Total Transaksi</span><strong>' + rawItems.length + ' Baris</strong></div>');
+      doc.write('</div>');
+      doc.write('<table><thead><tr><th>No</th><th>Tanggal & Waktu (WIB)</th><th>No Ref</th><th>Saluran</th><th>Akun Toko</th><th>Host / Operator</th><th>SKU & Nama Spion</th><th class="text-center">Qty (PCS)</th><th class="text-right">Harga</th><th class="text-right">Total Value</th></tr></thead><tbody>');
+      rawItems.forEach(function (it, idx) {
+        doc.write('<tr><td>' + (idx + 1) + '</td><td>' + window.formatWibDateTime(it.date, it.time) + '</td><td>' + it.refId + '</td><td>' + it.sourceLabel + '</td><td>' + it.store + '</td><td>' + it.operator + '</td><td><strong>' + it.sku + '</strong> - ' + (it.name || '') + '</td><td class="text-center">' + it.qty + '</td><td class="text-right">' + window.formatRupiah(it.price) + '</td><td class="text-right"><strong>' + window.formatRupiah(it.omset) + '</strong></td></tr>');
+      });
+      doc.write('</tbody><tfoot><tr><td colspan="7" class="text-right">TOTAL KESELURUHAN:</td><td class="text-center">' + totalPcs + ' pcs</td><td></td><td class="text-right">' + window.formatRupiah(totalOmset) + '</td></tr></tfoot></table>');
+      doc.write('<script>window.onload=function(){window.print();}<\/script></body></html>');
+      doc.close();
+    };
 
 </script><!-- END ENGINE-MJA-V8 -->
 </body>
