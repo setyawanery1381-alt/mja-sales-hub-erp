@@ -1989,9 +1989,18 @@
               <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                 <h4 class="font-bold text-sm text-slate-800 flex items-center space-x-1.5">
                   <span>📸</span>
-                  <span>Arsip Foto Bukti Packing Hari Ini (Tersusun per No. Resi)</span>
+                  <span>Arsip Foto Bukti Packing (Tersusun per No. Resi)</span>
                 </h4>
                 <span class="text-xs text-slate-400 font-mono" id="stage1-logs-count">0 Arsip</span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                <input type="text" id="qc1-filter-search" oninput="window.renderStage1Logs()" placeholder="Cari No. Resi / Produk..." class="col-span-2 sm:col-span-2 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-[11px] font-semibold text-slate-800 outline-none focus:border-emerald-500">
+                <select id="qc1-filter-day" onchange="window.renderStage1Logs()" class="px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-[11px] font-semibold text-slate-700 outline-none"><option value="all">Semua Tgl</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option><option value="31">31</option></select>
+                <select id="qc1-filter-month" onchange="window.renderStage1Logs()" class="px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-[11px] font-semibold text-slate-700 outline-none"><option value="all">Semua Bulan</option><option value="01">Januari</option><option value="02">Februari</option><option value="03">Maret</option><option value="04">April</option><option value="05">Mei</option><option value="06">Juni</option><option value="07">Juli</option><option value="08">Agustus</option><option value="09">September</option><option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option></select>
+                <div class="col-span-2 sm:col-span-1 flex gap-1.5">
+                  <select id="qc1-filter-year" onchange="window.renderStage1Logs()" class="flex-1 px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-[11px] font-semibold text-slate-700 outline-none"><option value="all">Semua Tahun</option><option value="2025">2025</option><option value="2026">2026</option><option value="2027">2027</option></select>
+                  <button type="button" onclick="window.resetQCArchiveFilter('qc1', 'window.renderStage1Logs()')" title="Reset Filter" class="px-2.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-[10px] font-bold whitespace-nowrap">Reset</button>
+                </div>
               </div>
               <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs border-collapse">
@@ -2230,9 +2239,18 @@
                 <!-- Recent Stage 2 Scan Logs -->
                 <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-2">
                   <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <h5 class="font-bold text-xs text-slate-800">Riwayat Scan Serah Terima Hari Ini:</h5>
+                    <h5 class="font-bold text-xs text-slate-800">Riwayat Scan Serah Terima (QC 2):</h5>
                     <span class="text-[11px] text-slate-400 font-mono" id="qc-logs-count">0 Catatan</span>
                   </div>
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                <input type="text" id="qc2-filter-search" oninput="window.renderQCLogs()" placeholder="Cari No. Resi / Produk..." class="col-span-2 sm:col-span-2 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-[11px] font-semibold text-slate-800 outline-none focus:border-emerald-500">
+                <select id="qc2-filter-day" onchange="window.renderQCLogs()" class="px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-[11px] font-semibold text-slate-700 outline-none"><option value="all">Semua Tgl</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option><option value="31">31</option></select>
+                <select id="qc2-filter-month" onchange="window.renderQCLogs()" class="px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-[11px] font-semibold text-slate-700 outline-none"><option value="all">Semua Bulan</option><option value="01">Januari</option><option value="02">Februari</option><option value="03">Maret</option><option value="04">April</option><option value="05">Mei</option><option value="06">Juni</option><option value="07">Juli</option><option value="08">Agustus</option><option value="09">September</option><option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option></select>
+                <div class="col-span-2 sm:col-span-1 flex gap-1.5">
+                  <select id="qc2-filter-year" onchange="window.renderQCLogs()" class="flex-1 px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-[11px] font-semibold text-slate-700 outline-none"><option value="all">Semua Tahun</option><option value="2025">2025</option><option value="2026">2026</option><option value="2027">2027</option></select>
+                  <button type="button" onclick="window.resetQCArchiveFilter('qc2', 'window.renderQCLogs()')" title="Reset Filter" class="px-2.5 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg text-[10px] font-bold whitespace-nowrap">Reset</button>
+                </div>
+              </div>
                   <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs">
                       <thead>
@@ -7841,6 +7859,46 @@
       window.showToast('✅ SUKSES! Foto packing ' + resi + ' tersimpan & sinkron ke seluruh perangkat!', 'success');
     };
 
+    window.resetQCArchiveFilter = function (prefix, callbackStr) {
+      var s = document.getElementById(prefix + '-filter-search');
+      var d = document.getElementById(prefix + '-filter-day');
+      var m = document.getElementById(prefix + '-filter-month');
+      var y = document.getElementById(prefix + '-filter-year');
+      if (s) s.value = '';
+      if (d) d.value = 'all';
+      if (m) m.value = 'all';
+      if (y) y.value = 'all';
+      if (prefix === 'qc1' && typeof window.renderStage1Logs === 'function') window.renderStage1Logs();
+      if (prefix === 'qc2' && typeof window.renderQCLogs === 'function') window.renderQCLogs();
+    };
+
+    window.filterQCArchiveRows = function (items, prefix) {
+      var q = (document.getElementById(prefix + '-filter-search') && document.getElementById(prefix + '-filter-search').value || '').toLowerCase().trim();
+      var dayF = document.getElementById(prefix + '-filter-day') ? document.getElementById(prefix + '-filter-day').value : 'all';
+      var monF = document.getElementById(prefix + '-filter-month') ? document.getElementById(prefix + '-filter-month').value : 'all';
+      var yrF = document.getElementById(prefix + '-filter-year') ? document.getElementById(prefix + '-filter-year').value : 'all';
+      var todayIso = new Date().toISOString().slice(0, 10);
+
+      return items.map(function (item, origIdx) {
+        return { item: item, origIdx: origIdx };
+      }).filter(function (wrap) {
+        var it = wrap.item;
+        var dt = String(it.date || todayIso).slice(0, 10);
+        var parts = dt.split('-');
+        var y = parts[0] || '';
+        var m = parts[1] || '';
+        var d = parts[2] || '';
+        if (dayF !== 'all' && d !== dayF) return false;
+        if (monF !== 'all' && m !== monF) return false;
+        if (yrF !== 'all' && y !== yrF) return false;
+        if (q) {
+          var hay = ((it.resi || '') + ' ' + (it.product || '') + ' ' + (it.store || '') + ' ' + (it.courier || '') + ' ' + (it.operator || '') + ' ' + (it.action || '')).toLowerCase();
+          if (hay.indexOf(q) === -1) return false;
+        }
+        return true;
+      });
+    };
+
     window.renderStage1Logs = function () {
       var tbody = document.getElementById('table-stage1-logs');
       var countEl = document.getElementById('stage1-logs-count');
@@ -7848,23 +7906,27 @@
       tbody.innerHTML = '';
 
       var photos = window.appState.data.qcProofPhotos || [];
-      if (countEl) countEl.textContent = photos.length + ' Arsip';
+      var filtered = window.filterQCArchiveRows(photos, 'qc1');
+      if (countEl) countEl.textContent = filtered.length + ' Arsip';
 
-      if (photos.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">Belum ada foto bukti packing yang tersimpan hari ini.</td></tr>';
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">Tidak ada arsip foto bukti QC 1 yang sesuai filter tanggal / pencarian.</td></tr>';
         return;
       }
 
-      photos.forEach(function (p, idx) {
+      filtered.forEach(function (wrap) {
+        var p = wrap.item;
+        var idx = wrap.origIdx;
         var tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50 transition-colors';
         var thumbHtml = p.photo ? '<div class="flex items-center justify-center gap-1.5"><img src="' + p.photo + '" class="w-10 h-8 object-cover rounded border border-slate-300 cursor-pointer" onclick="window.viewProofPhotoModal(' + idx + ')" title="Klik untuk perbesar"><button type="button" onclick="window.downloadStage1Photo(' + idx + ')" class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-[10px] font-bold cursor-pointer whitespace-nowrap shrink-0" title="Unduh Foto Bukti QC 1">📥 Unduh</button></div>' : '<span class="text-slate-400">Tersimpan</span>';
+        var dateLabel = p.date ? '<div class="text-[10px] text-slate-400">' + p.date + '</div>' : '';
 
-        tr.innerHTML = '<td class="p-2.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">' + p.time + '</td>' +
-          '<td class="p-2.5 font-bold font-mono text-slate-900 whitespace-nowrap">' + p.resi + '</td>' +
-          '<td class="p-2.5 text-slate-700 whitespace-nowrap">' + p.store + '</td>' +
-          '<td class="p-2.5 text-slate-700 whitespace-nowrap font-mono text-[11px]">' + p.courier + '</td>' +
-          '<td class="p-2.5 text-slate-800 text-[11px]">' + p.product + '</td>' +
+        tr.innerHTML = '<td class="p-2.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">' + (p.time || '-') + dateLabel + '</td>' +
+          '<td class="p-2.5 font-bold font-mono text-slate-900 whitespace-nowrap">' + (p.resi || '-') + '</td>' +
+          '<td class="p-2.5 text-slate-700 whitespace-nowrap">' + (p.store || '-') + '</td>' +
+          '<td class="p-2.5 text-slate-700 whitespace-nowrap font-mono text-[11px]">' + (p.courier || '-') + '</td>' +
+          '<td class="p-2.5 text-slate-800 text-[11px]">' + (p.product || '-') + '</td>' +
           '<td class="p-2.5 text-center">' + thumbHtml + '</td>';
 
         tbody.appendChild(tr);
@@ -9270,6 +9332,7 @@
 
         qcEntry = {
           id: 'QC2-' + Date.now(),
+          date: new Date().toISOString().slice(0, 10),
           time: timeNow,
           resi: resi,
           store: matchedOrder.store,
@@ -9297,6 +9360,7 @@
 
         qcEntry = {
           id: 'QC2-' + Date.now(),
+          date: new Date().toISOString().slice(0, 10),
           time: timeNow,
           resi: resi,
           store: detStore,
@@ -9331,7 +9395,8 @@
             courier: qcEntry.courier,
             product: qcEntry.product,
             action: qcEntry.action,
-            time: qcEntry.time
+            time: qcEntry.time,
+            date: qcEntry.date
           })
         }, { onConflict: 'resi_no' }).then(function (res) {
           if (res && res.error) {
@@ -9457,25 +9522,28 @@
       if (!tbody) return;
       tbody.innerHTML = '';
       var logs = window.appState.data.qcLogs || [];
+      var filtered = window.filterQCArchiveRows ? window.filterQCArchiveRows(logs, 'qc2') : logs.map(function (item, origIdx) { return { item: item, origIdx: origIdx }; });
       var qcCnt = document.getElementById('qc-logs-count');
-      if (qcCnt) qcCnt.textContent = logs.length + ' Catatan';
-      if (logs.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400">Belum ada paket yang di-scan hari ini.</td></tr>';
+      if (qcCnt) qcCnt.textContent = filtered.length + ' Catatan';
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400">Tidak ada catatan QC 2 yang sesuai filter tanggal / pencarian.</td></tr>';
         return;
       }
 
-      logs.slice(0, 8).forEach(function (l) {
+      filtered.slice(0, 100).forEach(function (wrap) {
+        var l = wrap.item;
         var tr = document.createElement('tr');
         var badge = '';
         if (l.status === 'valid') badge = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">🟢 Lolos QC</span>';
         else if (l.status === 'double') badge = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">🟡 Dobel Dicegah</span>';
         else badge = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800">⛔ Cancel Dicegah</span>';
 
-        tr.innerHTML = '<td class="p-2.5 text-slate-400 font-mono">' + l.time + '</td>' +
-          '<td class="p-2.5 font-mono font-bold text-slate-800">' + l.resi + '<br><span class="text-[10px] text-indigo-600 font-sans font-medium">' + l.product + '</span></td>' +
-          '<td class="p-2.5 text-slate-600">' + l.store + '</td>' +
+        var dateSub = l.date ? '<div class="text-[10px] text-slate-400">' + l.date + '</div>' : '';
+        tr.innerHTML = '<td class="p-2.5 text-slate-500 font-mono whitespace-nowrap">' + (l.time || '-') + dateSub + '</td>' +
+          '<td class="p-2.5 font-mono font-bold text-slate-800">' + (l.resi || '-') + '<br><span class="text-[10px] text-indigo-600 font-sans font-medium">' + (l.product || '-') + '</span></td>' +
+          '<td class="p-2.5 text-slate-600">' + (l.store || '-') + (l.courier ? '<div class="text-[10px] font-mono text-slate-400">' + l.courier + '</div>' : '') + '</td>' +
           '<td class="p-2.5">' + badge + '</td>' +
-          '<td class="p-2.5 font-semibold text-slate-700">' + l.action + '</td>';
+          '<td class="p-2.5 font-semibold text-slate-700">' + (l.action || '-') + '</td>';
         tbody.appendChild(tr);
       });
     };
@@ -18955,6 +19023,7 @@ window.handleSaveLiveSession = function (e) {
                   product: meta.product || r.sku || 'Produk Tervalidasi',
                   action: meta.action || 'Lolos QC Akhir (Siap Pickup)',
                   notes: r.notes || '',
+                  date: meta.date || (r.created_at ? String(r.created_at).slice(0, 10) : ''),
                   time: meta.time || (r.created_at ? new Date(r.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(/\./g, ':') + ' WIB' : '')
                 };
               });
