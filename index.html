@@ -1938,7 +1938,7 @@
                     </div>
                     <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
                       <span class="text-[10px] text-slate-400 font-bold uppercase block">Jasa Kirim (Ekspedisi)</span>
-                      <span class="font-bold text-slate-900 font-mono" id="qc-stage1-courier">JNE Express Reguler</span>
+                      <span class="font-bold text-slate-900 font-mono" id="qc-stage1-courier">Menunggu Scan Resi...</span>
                     </div>
                   </div>
 
@@ -7648,8 +7648,63 @@
       return (cur.indexOf('Bekasi') !== -1 || cur.indexOf('Cabang 1') !== -1) ? 'MJA Bekasi' : 'MJA Semarang';
     };
 
+    window.detectCourierFromResi = function (val) {
+      val = String(val || '').trim().toUpperCase();
+      if (!val) return 'Menunggu Scan Resi...';
+
+      // Cek kecocokan di data order jika sudah tercatat
+      var matched = (window.appState && window.appState.data && window.appState.data.orders || []).find(function (o) {
+        return (o.resi && o.resi.toUpperCase() === val) || (o.id && o.id.toUpperCase() === val);
+      });
+      if (matched && matched.courier && matched.courier !== '-' && matched.courier !== 'Menunggu Scan Resi...') {
+        return matched.courier;
+      }
+
+      // Deteksi otomatis berdasarkan prefix barcode resi ekspedisi Indonesia
+      if (val.indexOf('SPX') === 0 || val.indexOf('SPX') !== -1) {
+        return 'Shopee Xpress (SPX)';
+      }
+      if (val.indexOf('CM') === 0 || val.indexOf('CN') === 0 || val.indexOf('CGK') === 0 || val.indexOf('DPK') === 0 || val.indexOf('BDO') === 0 || val.indexOf('SOC') === 0 || val.indexOf('SRG') === 0 || val.indexOf('SUB') === 0 || val.indexOf('TGR') === 0 || val.indexOf('TLJR') === 0 || val.indexOf('JNE') !== -1 || /^[0-9]{15,16}$/.test(val)) {
+        return 'JNE Express Reguler';
+      }
+      if (val.indexOf('JT') === 0 || val.indexOf('JP') === 0 || val.indexOf('JX') === 0 || val.indexOf('JD') === 0 || val.indexOf('JNT') !== -1 || val.indexOf('J&T') !== -1) {
+        return 'J&T Express';
+      }
+      if (val.indexOf('JC') === 0 || val.indexOf('200') === 0) {
+        return 'J&T Cargo';
+      }
+      if (val.indexOf('00') === 0 || val.indexOf('TKP') === 0 || val.indexOf('SICEPAT') !== -1) {
+        return 'SiCepat Express';
+      }
+      if (val.indexOf('NINJA') === 0 || val.indexOf('NLID') === 0 || val.indexOf('NJV') === 0) {
+        return 'Ninja Xpress';
+      }
+      if (val.indexOf('ANTERAJA') === 0 || val.indexOf('1000') === 0 || val.indexOf('100') === 0) {
+        return 'Anteraja';
+      }
+      if (val.indexOf('IDE') === 0 || val.indexOf('IDS') === 0 || val.indexOf('IDEX') === 0) {
+        return 'ID Express';
+      }
+      if (val.indexOf('11LP') === 0 || val.indexOf('99LP') === 0 || /^LP[0-9]/.test(val)) {
+        return 'Lion Parcel';
+      }
+      if (val.indexOf('LXAD') === 0 || val.indexOf('LEX') === 0) {
+        return 'Lazada Express (LEX)';
+      }
+      if (val.indexOf('POS') === 0 || val.indexOf('P2') === 0) {
+        return 'Pos Indonesia';
+      }
+      if (val.indexOf('TIKI') !== -1 || val.indexOf('030') === 0 || val.indexOf('660') === 0) {
+        return 'TIKI';
+      }
+      if (val.indexOf('WAHANA') !== -1 || val.indexOf('AGK') === 0) {
+        return 'Wahana Express';
+      }
+      return 'Ekspedisi Reguler';
+    };
+
     window.autoDetectStage1Resi = function (val) {
-      val = val.trim().toUpperCase();
+      val = (val || '').trim().toUpperCase();
       var storeEl = document.getElementById('qc-stage1-store');
       var courierEl = document.getElementById('qc-stage1-courier');
       var prodEl = document.getElementById('qc-stage1-product');
@@ -7659,21 +7714,8 @@
       var activeStore = window.getActiveStoreName();
       storeEl.textContent = activeStore;
 
-      // Deteksi Kurir
-      var courierName = 'Ekspedisi Reguler';
-      if (val.indexOf('CM') === 0 || val.indexOf('JNE') !== -1 || /^[0-9]{15,16}$/.test(val)) {
-        courierName = 'JNE Express Reguler';
-      } else if (val.indexOf('SPX') === 0) {
-        courierName = 'Shopee Xpress (SPX)';
-      } else if (val.indexOf('JT') === 0 || val.indexOf('JP') === 0) {
-        courierName = 'J&T Express';
-      } else if (val.indexOf('00') === 0 || val.indexOf('TKP') === 0) {
-        courierName = 'SiCepat Express';
-      } else if (val.indexOf('NINJA') === 0 || val.indexOf('NLID') === 0) {
-        courierName = 'Ninja Xpress';
-      } else if (val.indexOf('ANTERAJA') === 0 || val.indexOf('100') === 0) {
-        courierName = 'Anteraja';
-      }
+      // Deteksi Kurir otomatis sesuai barcode resi
+      var courierName = window.detectCourierFromResi(val);
       courierEl.textContent = courierName;
 
       // DETEKSI PRODUK DARI DATABASE PESANAN / INVENTORI
@@ -7775,6 +7817,7 @@
       }
 
       document.getElementById('qc-stage1-resi').value = '';
+      window.autoDetectStage1Resi('');
       window.capturedStage1Photo = null;
       window.startQCStage1Camera();
       window.renderStage1Logs();
