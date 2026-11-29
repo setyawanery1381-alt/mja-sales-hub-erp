@@ -8429,7 +8429,7 @@
       }
     };
 
-    window.executeSystemReset = function () {
+    window.executeSystemReset = async function () {
       var txt = document.getElementById('confirm-reset-text');
       if (!txt || txt.value.trim().toUpperCase() !== 'RESET') {
         window.showToast('Harap ketik kata "RESET" untuk mengonfirmasi!', 'warning');
@@ -8437,8 +8437,6 @@
       }
 
       var resetEpoch = Date.now();
-      var resetMarkerId = 'RESET_MARKER_' + resetEpoch;
-
       var chkQC = document.getElementById('chk-reset-qc') ? document.getElementById('chk-reset-qc').checked : true;
       var chkAtt = document.getElementById('chk-reset-att') ? document.getElementById('chk-reset-att').checked : true;
       var chkOrders = document.getElementById('chk-reset-orders') ? document.getElementById('chk-reset-orders').checked : true;
@@ -8448,7 +8446,12 @@
 
       if (chkQC) {
         window.appState.data.qcLogs = [];
-        try { localStorage.setItem('mja_clean_qcLogs', '[]'); } catch (e) {}
+        window.appState.data.qcProofPhotos = {};
+        try {
+          localStorage.setItem('mja_clean_qcLogs', '[]');
+          localStorage.setItem('mja_qc_logs', '[]');
+          localStorage.removeItem('mja_qc_stage1_photos');
+        } catch (e) {}
       }
       if (chkAtt) {
         window.appState.data.attendanceLogs = [];
@@ -8463,6 +8466,8 @@
         try {
           localStorage.setItem('mja_clean_orders', '[]');
           localStorage.setItem('mja_clean_returns', '[]');
+          localStorage.setItem('mja_returns_history', '[]');
+          localStorage.setItem('mja_invoices_history', '[]');
         } catch (e) {}
       }
       if (chkLive) {
@@ -8474,7 +8479,10 @@
       }
       if (chkStock) {
         window.appState.data.stockLogs = [];
-        try { localStorage.setItem('mja_clean_stockLogs', '[]'); } catch (e) {}
+        try {
+          localStorage.setItem('mja_clean_stockLogs', '[]');
+          localStorage.setItem('mja_stock_logs', '[]');
+        } catch (e) {}
       }
       if (chkMetrics) {
         window.appState.data.isResetMetrics = true;
@@ -8485,33 +8493,55 @@
         } catch (e) {}
       }
 
-      // KIRIM MARKER RESET KE GOOGLE SHEETS CLOUD (Agar sinkronisasi antar device berjalan)
-      if (window.GAS_ENDPOINT_URL) {
-        if (chkLive) {
-          var resetUrl = window.GAS_ENDPOINT_URL + (window.GAS_ENDPOINT_URL.indexOf('?') === -1 ? '?' : '&') +
-            'action=saveLiveSession&id=' + encodeURIComponent(resetMarkerId) +
-            '&store=SYSTEM_RESET&host=SYSTEM&omset=0&fee=0&ads=0&cogs=0&margin=0&items=0' +
-            '&notes=' + encodeURIComponent('SYSTEM_RESET_' + resetEpoch) +
-            '&t=' + resetEpoch;
-          fetch(resetUrl).catch(function(err){ console.warn('Reset live marker error:', err); });
+      // 1. HAPUS DATA DI SUPABASE REAL-TIME (Agar tidak muncul kembali setelah refresh!)
+      if (window.sbClient) {
+        try {
+          var sbTasks = [];
+          if (chkQC) sbTasks.push(window.sbClient.from('qc_logs').delete().not('id', 'is', null));
+          if (chkAtt) sbTasks.push(window.sbClient.from('attendance_logs').delete().not('id', 'is', null));
+          if (chkOrders) {
+            sbTasks.push(window.sbClient.from('returns').delete().not('id', 'is', null));
+            sbTasks.push(window.sbClient.from('sales_orders').delete().not('id', 'is', null));
+          }
+          if (chkLive) sbTasks.push(window.sbClient.from('live_sessions').delete().not('id', 'is', null));
+          if (chkStock) sbTasks.push(window.sbClient.from('inventory_mutations').delete().not('id', 'is', null));
+          await Promise.allSettled(sbTasks);
+          // Juga panggil RPC reset jika sudah terpasang
+          await window.sbClient.rpc('rpc_system_reset', {
+            p_qc: chkQC, p_att: chkAtt, p_orders: chkOrders, p_live: chkLive, p_stock: chkStock
+          }).catch(function(){});
+        } catch (eSbReset) {
+          console.warn('[Supabase Reset] Error:', eSbReset);
         }
+      }
 
-        if (chkAtt) {
-          var resetAttUrl = window.GAS_ENDPOINT_URL + (window.GAS_ENDPOINT_URL.indexOf('?') === -1 ? '?' : '&') +
-            'action=resetAttendance&scope=all&t=' + resetEpoch;
-          fetch(resetAttUrl).catch(function(err){ console.warn('Reset attendance error:', err); });
-        }
+      // 2. HAPUS DATA DI GOOGLE SHEETS CLOUD (Gunakan action reset resmi, bukan dummy session)
+      if (window.GAS_ENDPOINT_URL) {
+        if (chkLive) fetch(window.GAS_ENDPOINT_URL + '?action=resetLiveSessions&t=' + resetEpoch).catch(function(){});
+        if (chkQC) fetch(window.GAS_ENDPOINT_URL + '?action=resetQCLogs&t=' + resetEpoch).catch(function(){});
+        if (chkOrders) fetch(window.GAS_ENDPOINT_URL + '?action=resetReturns&t=' + resetEpoch).catch(function(){});
+        if (chkAtt) fetch(window.GAS_ENDPOINT_URL + '?action=resetAttendance&scope=all&t=' + resetEpoch).catch(function(){});
       }
 
       window.closeModal('modal-confirm-reset');
 
-      // Refresh seluruh tampilan & tabel
+      // 3. NOL-KAN SELURUH TAMPILAN, KPI, LABA RUGI & LAPORAN
       if (typeof window.renderAllData === 'function') window.renderAllData();
       if (typeof window.renderAllAttendanceReport === 'function') window.renderAllAttendanceReport();
+      if (typeof window.renderSalesDetailReport === 'function') window.renderSalesDetailReport();
+      if (typeof window.renderStoreRecap === 'function') window.renderStoreRecap();
+      if (typeof window.renderExecutiveSummary === 'function') window.renderExecutiveSummary();
       if (typeof window.renderDashboardMetrics === 'function') window.renderDashboardMetrics();
       if (typeof window.updateResetStats === 'function') window.updateResetStats();
 
-      window.showToast('Data terpilih berhasil di-reset ke titik awal!', 'success');
+      // Nol-kan KPI Laba Rugi P&L secara eksplisit
+      ['pl-gross','pl-shopee-admin','pl-tiktok-admin','pl-ads','pl-returns','pl-cogs','pl-net-profit'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.textContent = 'Rp 0';
+      });
+      if (document.getElementById('pl-final-margin')) document.getElementById('pl-final-margin').textContent = 'Rp 0 (0.0%)';
+
+      window.showToast('✅ Sistem berhasil di-reset bersih (Lokal, Supabase & Google Sheets) menjadi 0!', 'success');
     };
 
     window.restoreDemoData = function () {

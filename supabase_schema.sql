@@ -252,13 +252,15 @@ create index if not exists inventory_mutations_sku_idx on public.inventory_mutat
 create index if not exists inventory_mutations_created_idx on public.inventory_mutations (created_at desc);
 
 alter table public.inventory_mutations enable row level security;
-grant select, insert on public.inventory_mutations to authenticated;
+grant select, insert, delete on public.inventory_mutations to authenticated;
 
 drop policy if exists "inventory_mutations_select" on public.inventory_mutations;
 create policy "inventory_mutations_select" on public.inventory_mutations for select to authenticated using (public.is_active());
 
 drop policy if exists "inventory_mutations_insert" on public.inventory_mutations;
 create policy "inventory_mutations_insert" on public.inventory_mutations for insert to authenticated with check (public.is_active());
+drop policy if exists "inventory_mutations_delete" on public.inventory_mutations;
+create policy "inventory_mutations_delete" on public.inventory_mutations for delete to authenticated using (public.is_admin());
 
 -- ----------------------------------------------------------------------------
 -- J. REKAP SESI LIVE SHOPPING (LIVE_SESSIONS)
@@ -353,7 +355,7 @@ create trigger set_updated_at_sales_orders before update on public.sales_orders
 for each row execute function public.set_updated_at();
 
 alter table public.sales_orders enable row level security;
-grant select, insert, update on public.sales_orders to authenticated;
+grant select, insert, update, delete on public.sales_orders to authenticated;
 
 drop policy if exists "sales_orders_select" on public.sales_orders;
 create policy "sales_orders_select" on public.sales_orders for select to authenticated using (public.is_active());
@@ -601,4 +603,33 @@ insert into public.stores (kode, branch, platform, store_name, fee_admin, fee_on
 on conflict (kode) do nothing;
 
 -- Reload schema PostgREST
+
+-- 3. RPC: Reset Sistem Bersih (Khusus Admin & Owner)
+create or replace function public.rpc_system_reset(
+  p_qc boolean default true,
+  p_att boolean default true,
+  p_orders boolean default true,
+  p_live boolean default true,
+  p_stock boolean default true
+)
+returns jsonb language plpgsql security definer set search_path = '' as $
+begin
+  if not public.is_admin() then
+    raise exception 'Akses ditolak: hanya Admin atau Owner yang berhak melakukan Reset Sistem';
+  end if;
+
+  if p_qc then delete from public.qc_logs; end if;
+  if p_att then delete from public.attendance_logs; end if;
+  if p_orders then
+    delete from public.returns;
+    delete from public.sales_orders;
+  end if;
+  if p_live then delete from public.live_sessions; end if;
+  if p_stock then delete from public.inventory_mutations; end if;
+
+  return jsonb_build_object('success', true, 'message', 'Seluruh tabel transaksi Supabase berhasil di-reset ke 0');
+end;
+$;
+grant execute on function public.rpc_system_reset(boolean, boolean, boolean, boolean, boolean) to authenticated;
+
 notify pgrst, 'reload schema';
