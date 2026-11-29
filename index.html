@@ -7931,7 +7931,7 @@
         var idx = wrap.origIdx;
         var tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50 transition-colors';
-        var thumbHtml = p.photo ? '<div class="flex items-center justify-center gap-1.5"><img src="' + p.photo + '" class="w-9 h-12 object-cover rounded border border-slate-300 cursor-pointer" onclick="window.viewProofPhotoModal(' + idx + ')" title="Klik untuk perbesar"><button type="button" onclick="window.downloadStage1Photo(' + idx + ')" class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-[10px] font-bold cursor-pointer whitespace-nowrap shrink-0" title="Unduh Foto Bukti QC 1">📥 Unduh</button></div>' : '<span class="text-slate-400">Tersimpan</span>';
+        var thumbHtml = p.photo ? '<div class="flex items-center justify-center gap-2 min-w-[120px]"><img src="' + p.photo + '" class="w-9 h-12 min-w-[36px] shrink-0 object-cover rounded border border-slate-300 cursor-pointer shadow-xs" onclick="window.viewProofPhotoModal(' + idx + ')" title="Klik untuk perbesar"><button type="button" onclick="window.downloadStage1Photo(' + idx + ')" class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-[10px] font-bold cursor-pointer whitespace-nowrap shrink-0" title="Unduh Foto Bukti QC 1">📥 Unduh</button></div>' : '<span class="text-slate-400">Tersimpan</span>';
         var dateLabel = p.date ? '<div class="text-[10px] text-slate-400">' + p.date + '</div>' : '';
 
         tr.innerHTML = '<td class="p-2.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">' + (p.time || '-') + dateLabel + '</td>' +
@@ -19881,6 +19881,42 @@ window.handleSaveLiveSession = function (e) {
           blob = await resp.blob();
         }
 
+        var isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+
+        // Di HP / Android WebView: gunakan Native Share Sheet (Simpan ke Galeri/Files) agar tidak terkena blokir "Permission not granted"
+        if (isMobile) {
+          try {
+            var file = new File([blob], filename, { type: blob.type || 'image/jpeg' });
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                files: [file],
+                title: 'Bukti Foto QC 1 - ' + (resi || ''),
+                text: 'Bukti packing QC 1 resi ' + (resi || '')
+              });
+              window.showToast('✅ Pilih "Simpan / Save" atau aplikasi tujuan untuk menyimpan foto.', 'success');
+              return;
+            }
+          } catch (eShare) {
+            if (eShare && eShare.name === 'AbortError') return;
+            console.warn('[Share QC1] Fallback:', eShare);
+          }
+
+          // Jika WebView tidak mendukung navigator.share file, tampilkan foto di modal (tahan gambar untuk simpan, tanpa trigger DownloadManager WebView yang error)
+          var img = document.getElementById('modal-photo-img');
+          var meta = document.getElementById('modal-photo-meta');
+          var modal = document.getElementById('modal-view-photo');
+          if (img && modal) {
+            window.currentModalPhotoMeta = { dataUrl: dataUrl, resi: resi || 'QC1' };
+            img.src = dataUrl;
+            if (meta) meta.textContent = 'Bukti Packing: ' + (resi || '-') + ' (Tahan gambar 1 detik lalu pilih Simpan Gambar)';
+            if (window.resetPhotoModalZoom) window.resetPhotoModalZoom();
+            modal.classList.remove('hidden');
+            window.showToast('ℹ️ Tekan & tahan gambar lalu pilih "Simpan / Download Gambar".', 'info');
+            return;
+          }
+        }
+
+        // Di Laptop / Desktop: langsung unduh file JPG via Blob URL
         var blobUrl = URL.createObjectURL(blob);
         var a = document.createElement('a');
         a.style.display = 'none';
@@ -19894,14 +19930,8 @@ window.handleSaveLiveSession = function (e) {
         }, 10000);
         window.showToast('📥 Foto bukti QC 1 (' + (resi || '') + ') berhasil diunduh!', 'success');
       } catch (err) {
-        console.warn('[Download QC1] Blob download fallback:', err);
-        if (navigator.share) {
-          try {
-            window.open(dataUrl, '_blank');
-            return;
-          } catch (e2) {}
-        }
-        window.showToast('Gagal mengunduh otomatis. Buka foto lalu tahan gambar untuk simpan.', 'warning');
+        console.warn('[Download QC1] Fallback:', err);
+        window.showToast('Buka foto lalu tekan & tahan gambar untuk menyimpan ke HP.', 'warning');
       }
     };
 
