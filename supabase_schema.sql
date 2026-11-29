@@ -37,7 +37,7 @@ before update on public.profiles
 for each row execute function public.set_updated_at();
 
 alter table public.profiles enable row level security;
-
+  
 -- ----------------------------------------------------------------------------
 -- C. FUNGSI HELPER RLS (SECURITY DEFINER — SERVER-SIDE ROLE GUARD)
 -- ----------------------------------------------------------------------------
@@ -229,7 +229,7 @@ drop policy if exists "inventory_items_update" on public.inventory_items;
 create policy "inventory_items_update" on public.inventory_items for update to authenticated using (public.has_role(array['warehouse','finance','host']));
 
 drop policy if exists "inventory_items_delete" on public.inventory_items;
-create policy "inventory_items_delete" on public.inventory_items for delete to authenticated using (public.is_admin());
+create policy "inventory_items_delete" on public.inventory_items for delete to authenticated using (public.has_role(array['warehouse','finance']));
 
 -- ----------------------------------------------------------------------------
 -- I. RIWAYAT MUTASI STOK ANTAR-CABANG (INVENTORY_MUTATIONS)

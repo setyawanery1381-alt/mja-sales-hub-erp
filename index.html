@@ -10823,9 +10823,10 @@
           '<td class="p-3 font-mono font-bold text-center bg-amber-50/50 text-amber-900">' + alloc + '</td>' +
           '<td class="p-3 font-mono font-extrabold text-center bg-emerald-50/60 text-emerald-950">' + avail + '</td>' +
           '<td class="p-3 text-center">' + statusBadge + '</td>' +
-          '<td class="p-3 text-right">' +
-          '<button onclick="window.openTransferStockModal(\'' + i.sku + '\')" class="px-2 py-1 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded text-[11px] font-bold mr-1" title="Transfer Antar Cabang">Mutasi</button>' +
-          '<button onclick="window.openEditStockModal(\'' + i.id + '\')" class="px-2 py-1 bg-[#2F5D50] hover:bg-[#24483E] text-white rounded text-[11px] font-bold">Edit</button>' +
+          '<td class="p-3 text-right whitespace-nowrap">' +
+          '<button onclick="window.openTransferStockModal(\'' + i.sku + '\')" class="px-2 py-1 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded text-[11px] font-bold mr-1 cursor-pointer" title="Transfer Antar Cabang">Mutasi</button>' +
+          '<button onclick="window.openEditStockModal(\'' + i.id + '\')" class="px-2 py-1 bg-[#2F5D50] hover:bg-[#24483E] text-white rounded text-[11px] font-bold mr-1 cursor-pointer">Edit</button>' +
+          '<button onclick="window.deleteInventoryProduct(\'' + i.sku + '\')" class="px-2 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded text-[11px] font-bold cursor-pointer" title="Hapus Produk">Hapus</button>' +
           '</td>';
         tbody.appendChild(tr);
       });
@@ -10836,6 +10837,52 @@
     // =========================================================================
     // FEATURE: REAL INVENTORY & STOCK EDITING DENGAN GROUP
     // =========================================================================
+
+    window.deleteInventoryProduct = async function (sku) {
+      var list = window.appState.data.inventory || [];
+      var item = list.find(function (i) { return i.sku === sku; });
+      if (!item) return;
+
+      var ok = confirm('⚠️ HAPUS PRODUK DARI KATALOG?\n\nProduk: ' + item.name + '\nSKU: ' + item.sku + '\n\nProduk akan dihapus dari aplikasi, Supabase Real-Time, dan Google Spreadsheet.');
+      if (!ok) return;
+
+      window.appState.data.inventory = list.filter(function (i) { return i.sku !== sku; });
+
+      try {
+        localStorage.setItem('mja_inventory_data', JSON.stringify(window.appState.data.inventory));
+        localStorage.setItem('mja_inventory_customized', 'true');
+      } catch (eLs) {}
+
+      if (typeof window.renderInventory === 'function') window.renderInventory();
+      if (typeof window.populateInvoiceProductSelect === 'function') window.populateInvoiceProductSelect();
+
+      // Sinkronkan penghapusan ke Supabase Real-Time
+      if (window.sbClient) {
+        try {
+          var delRes = await window.sbClient.from('inventory_items').delete().eq('kode', sku);
+          if (delRes.error) console.warn('[Supabase Delete Product] Error:', delRes.error);
+        } catch (eSb) {}
+      }
+
+      // Sinkronkan penghapusan ke Google Sheets (mode replace)
+      if (window.GAS_ENDPOINT_URL) {
+        try {
+          fetch(window.GAS_ENDPOINT_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'saveInventory',
+              mode: 'replace',
+              items: window.appState.data.inventory
+            })
+          }).catch(function () {});
+        } catch (eGas) {}
+      }
+
+      window.showToast('🗑️ Produk "' + item.name + '" berhasil dihapus.', 'success');
+    };
+
     window.openEditStock = function (itemId) {
       var item = (window.appState.data.inventory || []).find(function (i) { return i.id === itemId; });
       if (!item) return;
