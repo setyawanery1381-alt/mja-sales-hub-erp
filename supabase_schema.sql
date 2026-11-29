@@ -618,7 +618,7 @@ begin
     raise exception 'Akses ditolak: hanya Admin atau Owner yang berhak melakukan Reset Sistem';
   end if;
 
-  if p_qc then delete from public.qc_logs where id is not null; end if;
+  if p_qc then delete from public.qc_logs where id is not null; delete from public.qc_stage1_proofs where id is not null; end if;
   if p_att then delete from public.attendance_logs where id is not null; end if;
   if p_orders then
     delete from public.returns where id is not null;
@@ -631,5 +631,41 @@ begin
 end;
 $;
 grant execute on function public.rpc_system_reset(boolean, boolean, boolean, boolean, boolean) to authenticated;
+
+
+-- ----------------------------------------------------------------------------
+-- L2. BUKTI FOTO QC TAHAP 1 PACKING (QC_STAGE1_PROOFS — REALTIME BANDING RETUR)
+-- ----------------------------------------------------------------------------
+create table if not exists public.qc_stage1_proofs (
+  id uuid primary key default gen_random_uuid(),
+  proof_code text unique not null,
+  resi_no text not null,
+  store_name text default '',
+  courier text default '',
+  product_name text default '',
+  operator_name text default '',
+  proof_date date not null default current_date,
+  proof_time text default '',
+  photo_url text default '',
+  created_at timestamptz not null default now(),
+  created_by uuid default auth.uid() references auth.users(id) on delete set null
+);
+
+create index if not exists qc_stage1_resi_idx on public.qc_stage1_proofs (resi_no);
+create index if not exists qc_stage1_created_idx on public.qc_stage1_proofs (created_at desc);
+
+alter table public.qc_stage1_proofs enable row level security;
+grant select, insert, delete on public.qc_stage1_proofs to authenticated;
+
+drop policy if exists "qc_stage1_select" on public.qc_stage1_proofs;
+create policy "qc_stage1_select" on public.qc_stage1_proofs for select to authenticated using (public.is_active());
+
+drop policy if exists "qc_stage1_insert" on public.qc_stage1_proofs;
+create policy "qc_stage1_insert" on public.qc_stage1_proofs for insert to authenticated with check (public.has_role(array['warehouse','finance']));
+
+drop policy if exists "qc_stage1_delete" on public.qc_stage1_proofs;
+create policy "qc_stage1_delete" on public.qc_stage1_proofs for delete to authenticated using (public.has_role(array['warehouse','finance']));
+
+do $ begin alter publication supabase_realtime add table public.qc_stage1_proofs; exception when duplicate_object then null; end $;
 
 notify pgrst, 'reload schema';

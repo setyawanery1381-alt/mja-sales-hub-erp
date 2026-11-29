@@ -7479,6 +7479,23 @@
         window.stopQCCamera();
         setTimeout(function () { window.startQCStage1Camera(); }, 150);
         window.renderStage1Logs();
+
+      // Sinkronisasi Real-Time QC Tahap 1 (Foto Bukti Fisik) ke Supabase
+      if (window.sbClient) {
+        window.sbClient.from('qc_stage1_proofs').upsert({
+          proof_code: newProof.id,
+          resi_no: newProof.resi,
+          store_name: newProof.store,
+          courier: newProof.courier,
+          product_name: newProof.product,
+          operator_name: newProof.operator,
+          proof_date: newProof.date,
+          proof_time: newProof.time,
+          photo_url: newProof.photo
+        }, { onConflict: 'proof_code' }).then(function (res) {
+          if (res && res.error) console.warn('[Supabase QC1] Error:', res.error);
+        });
+      }
       } else {
         if (tab1) tab1.classList.add('hidden');
         if (tab2) tab2.classList.remove('hidden');
@@ -8503,7 +8520,7 @@
       if (window.sbClient) {
         try {
           var sbTasks = [];
-          if (chkQC) sbTasks.push(window.sbClient.from('qc_logs').delete().not('id', 'is', null));
+          if (chkQC) { sbTasks.push(window.sbClient.from('qc_logs').delete().not('id', 'is', null)); sbTasks.push(window.sbClient.from('qc_stage1_proofs').delete().not('id', 'is', null)); }
           if (chkAtt) sbTasks.push(window.sbClient.from('attendance_logs').delete().not('id', 'is', null));
           if (chkOrders) {
             sbTasks.push(window.sbClient.from('returns').delete().not('id', 'is', null));
@@ -18616,6 +18633,49 @@ window.handleSaveLiveSession = function (e) {
               });
             }
 
+            // E0. QC Stage 1 Proofs (Foto Bukti Packing)
+            var qc1Res = await sb.from('qc_stage1_proofs').select('*').order('created_at', { ascending: false }).limit(100);
+            if (!qc1Res.error && Array.isArray(qc1Res.data)) {
+              window.appState.data.qcProofPhotos = qc1Res.data.map(function (r) {
+                return {
+                  id: r.proof_code,
+                  resi: r.resi_no,
+                  store: r.store_name,
+                  courier: r.courier,
+                  product: r.product_name,
+                  operator: r.operator_name,
+                  date: r.proof_date,
+                  time: r.proof_time,
+                  photo: r.photo_url || ''
+                };
+              });
+            }
+
+            // E1. Inventory Mutations (Histori Revisi & Mutasi Stok)
+            var mutRes = await sb.from('inventory_mutations').select('*').order('created_at', { ascending: false }).limit(150);
+            if (!mutRes.error && Array.isArray(mutRes.data)) {
+              var daysId = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+              var monthsId = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+              window.appState.data.stockLogs = mutRes.data.map(function (m) {
+                var dt = m.created_at ? new Date(m.created_at) : new Date();
+                return {
+                  id: m.id,
+                  day: daysId[dt.getDay()],
+                  date: String(dt.getDate()).padStart(2, '0'),
+                  month: monthsId[dt.getMonth()],
+                  year: dt.getFullYear(),
+                  time: dt.toLocaleTimeString('id-ID', { hour12: false, timeZone: 'Asia/Jakarta' }).replace(/\./g, ':') + ' WIB',
+                  sku: m.sku,
+                  name: m.sku,
+                  type: m.mutation_type === 'out' || m.mutation_type === 'live_sale' ? 'Pengurangan (-' + m.qty + ')' : 'Penambahan (+' + m.qty + ')',
+                  diff: (m.mutation_type === 'out' || m.mutation_type === 'live_sale') ? -m.qty : m.qty,
+                  finalStock: '-',
+                  operator: (m.notes || '').split('|')[0].trim() || 'Staff',
+                  notes: m.notes || ''
+                };
+              });
+            }
+
             // E. QC Logs
             var qcRes = await sb.from('qc_logs').select('*').order('created_at', { ascending: false }).limit(250);
             if (!qcRes.error && Array.isArray(qcRes.data)) {
@@ -18695,6 +18755,8 @@ window.handleSaveLiveSession = function (e) {
           try { if (typeof window.renderOrdersTable === 'function') window.renderOrdersTable(); } catch (e) {}
           try { if (typeof window.renderQCStats === 'function') window.renderQCStats(); } catch (e) {}
           try { if (typeof window.renderQCLogs === 'function') window.renderQCLogs(); } catch (e) {}
+          try { if (typeof window.renderStage1Logs === 'function') window.renderStage1Logs(); } catch (e) {}
+          try { if (typeof window.renderStockLogs === 'function') window.renderStockLogs(); } catch (e) {}
           try { if (typeof window.renderReturnsHistory === 'function') window.renderReturnsHistory(); } catch (e) {}
           try { if (typeof window.renderAttendanceLogs === 'function') window.renderAttendanceLogs(); } catch (e) {}
           try { if (typeof window.renderAllAttendanceReport === 'function') window.renderAllAttendanceReport(); } catch (e) {}
@@ -18707,7 +18769,7 @@ window.handleSaveLiveSession = function (e) {
           var self = this;
           if (this.realtimeChannel) return;
 
-          var tables = ['app_settings', 'inventory_items', 'live_sessions', 'sales_orders', 'qc_logs', 'returns', 'attendance_logs'];
+          var tables = ['app_settings', 'inventory_items', 'inventory_mutations', 'live_sessions', 'sales_orders', 'qc_logs', 'qc_stage1_proofs', 'returns', 'attendance_logs'];
           var channel = sb.channel('mja-realtime-sync');
 
           tables.forEach(function (tbl) {
