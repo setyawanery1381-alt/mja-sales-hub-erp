@@ -1846,7 +1846,7 @@
                 </div>
 
                 <!-- Stage 1 Camera Viewport -->
-                <div class="relative bg-slate-950 rounded-xl overflow-hidden border border-slate-800 aspect-[4/3] flex flex-col items-center justify-center text-center shadow-inner group">
+                <div class="relative bg-slate-950 rounded-xl overflow-hidden border border-slate-800 aspect-[3/4] max-w-sm mx-auto w-full flex flex-col items-center justify-center text-center shadow-inner group">
                   <video id="qc-stage1-video" autoplay playsinline webkit-playsinline muted class="w-full h-full object-cover bg-black"></video>
                   <canvas id="qc-stage1-canvas" class="hidden"></canvas>
                   <img id="qc-stage1-preview" class="hidden w-full h-full object-cover absolute inset-0 z-10" alt="Preview Foto Packing">
@@ -7598,14 +7598,26 @@
 
       if (!canvas) return;
 
-      var w = 640;
-      var h = 480;
+      var w = 600;
+      var h = 800;
       canvas.width = w;
       canvas.height = h;
       var ctx = canvas.getContext('2d');
 
-      if (video && video.videoWidth) {
-        ctx.drawImage(video, 0, 0, w, h);
+      if (video && video.videoWidth && video.videoHeight) {
+        var vw = video.videoWidth;
+        var vh = video.videoHeight;
+        var targetRatio = w / h; // 3:4 (0.75)
+        var srcRatio = vw / vh;
+        var sx = 0, sy = 0, sw = vw, sh = vh;
+        if (srcRatio > targetRatio) {
+          sw = vh * targetRatio;
+          sx = (vw - sw) / 2;
+        } else if (srcRatio < targetRatio) {
+          sh = vw / targetRatio;
+          sy = (vh - sh) / 2;
+        }
+        ctx.drawImage(video, sx, sy, sw, sh, 0, 0, w, h);
       } else {
         ctx.fillStyle = '#1F2937';
         ctx.fillRect(0, 0, w, h);
@@ -7919,7 +7931,7 @@
         var idx = wrap.origIdx;
         var tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50 transition-colors';
-        var thumbHtml = p.photo ? '<div class="flex items-center justify-center gap-1.5"><img src="' + p.photo + '" class="w-10 h-8 object-cover rounded border border-slate-300 cursor-pointer" onclick="window.viewProofPhotoModal(' + idx + ')" title="Klik untuk perbesar"><button type="button" onclick="window.downloadStage1Photo(' + idx + ')" class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-[10px] font-bold cursor-pointer whitespace-nowrap shrink-0" title="Unduh Foto Bukti QC 1">📥 Unduh</button></div>' : '<span class="text-slate-400">Tersimpan</span>';
+        var thumbHtml = p.photo ? '<div class="flex items-center justify-center gap-1.5"><img src="' + p.photo + '" class="w-9 h-12 object-cover rounded border border-slate-300 cursor-pointer" onclick="window.viewProofPhotoModal(' + idx + ')" title="Klik untuk perbesar"><button type="button" onclick="window.downloadStage1Photo(' + idx + ')" class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-[10px] font-bold cursor-pointer whitespace-nowrap shrink-0" title="Unduh Foto Bukti QC 1">📥 Unduh</button></div>' : '<span class="text-slate-400">Tersimpan</span>';
         var dateLabel = p.date ? '<div class="text-[10px] text-slate-400">' + p.date + '</div>' : '';
 
         tr.innerHTML = '<td class="p-2.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">' + (p.time || '-') + dateLabel + '</td>' +
