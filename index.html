@@ -8385,73 +8385,124 @@
   // =========================================================================
   window.stage1ZxingReader = null;
   window.stage1FacingMode = 'environment';
+  window._stage1ScanLocked = false;
+  window._stage1ScanTimer = null;
 
   window.startStage1BarcodeScan = function () {
     var vp = document.getElementById('qc-stage1-scanner-viewport');
     var video = document.getElementById('qc-stage1-scanner-video');
     if (!vp || !video) return;
 
+    if (window.unlockAudioBeep) window.unlockAudioBeep();
+    window._stage1ScanLocked = false;
+    window.stopStage1BarcodeScan();
     vp.classList.remove('hidden');
 
+    var constraints = {
+      video: {
+        facingMode: { ideal: window.stage1FacingMode },
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+        focusMode: { ideal: 'continuous' }
+      },
+      audio: false
+    };
+
+    // Prioritas 1: Native BarcodeDetector + HD Autofocus (Sangat cepat & agresif di HP Android/Chrome)
+    if (window.qcBarcodeDetector && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      navigator.mediaDevices.getUserMedia(constraints).then(function (stream) {
+        window.stage1ScannerStream = stream;
+        video.srcObject = stream;
+        video.play();
+
+        // Terapkan continuous autofocus jika didukung kamera
+        try {
+          var track = stream.getVideoTracks()[0];
+          if (track && track.applyConstraints) {
+            track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(function () {});
+          }
+        } catch (eAf) {}
+
+        window.runStage1NativeScanLoop();
+        window.showToast('📷 Scanner cepat aktif! Arahkan ke barcode resi.', 'success');
+      }).catch(function (err) {
+        window.startStage1ZXingFallback(vp, video);
+      });
+      return;
+    }
+
+    window.startStage1ZXingFallback(vp, video);
+  };
+
+  window.startStage1ZXingFallback = function (vp, video) {
     if (typeof ZXing !== 'undefined') {
       try {
-        if (window.stage1ZxingReader) window.stage1ZxingReader.reset();
-        window.stage1ZxingReader = new ZXing.BrowserMultiFormatReader();
-        window.stage1ZxingReader.decodeFromVideoDevice(null, video, function (result, err) {
+        var hints = null;
+        if (ZXing.DecodeHintType && ZXing.BarcodeFormat) {
+          hints = new Map();
+          hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+          hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+            ZXing.BarcodeFormat.CODE_128,
+            ZXing.BarcodeFormat.CODE_39,
+            ZXing.BarcodeFormat.EAN_13,
+            ZXing.BarcodeFormat.ITF,
+            ZXing.BarcodeFormat.QR_CODE,
+            ZXing.BarcodeFormat.CODABAR
+          ]);
+        }
+        window.stage1ZxingReader = hints ? new ZXing.BrowserMultiFormatReader(hints, 80) : new ZXing.BrowserMultiFormatReader();
+        window.stage1ZxingReader.decodeFromConstraints({
+          video: {
+            facingMode: { ideal: window.stage1FacingMode },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          }
+        }, video, function (result, err) {
           if (result && result.getText()) {
             var scannedResi = result.getText().trim();
-            if (scannedResi) {
-              window.onStage1BarcodeScanned(scannedResi);
-            }
+            if (scannedResi) window.onStage1BarcodeScanned(scannedResi);
           }
         });
-        window.showToast('📷 Scanner barcode resi aktif! Arahkan ke label paket.', 'success');
+        window.showToast('📷 Scanner barcode aktif! Arahkan ke label paket.', 'success');
         return;
       } catch (eZ) {
         console.warn('ZXing Stage 1 error:', eZ);
       }
     }
-
-    // Fallback getUserMedia
-    navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: window.stage1FacingMode } },
-      audio: false
-    }).then(function (stream) {
-      window.stage1ScannerStream = stream;
-      video.srcObject = stream;
-      video.play();
-      window.runStage1NativeScanLoop();
-      window.showToast('📷 Scanner barcode resi aktif! Arahkan ke label paket.', 'success');
-    }).catch(function (err) {
-      window.showToast('Gagal membuka kamera scanner: ' + err.message, 'error');
-      vp.classList.add('hidden');
-    });
+    window.showToast('Kamera scanner tidak didukung di browser ini.', 'error');
+    vp.classList.add('hidden');
   };
 
   window.runStage1NativeScanLoop = function () {
     var video = document.getElementById('qc-stage1-scanner-video');
     var vp = document.getElementById('qc-stage1-scanner-viewport');
-    if (!video || !vp || vp.classList.contains('hidden')) return;
+    if (!video || !vp || vp.classList.contains('hidden') || window._stage1ScanLocked) return;
 
     if (window.qcBarcodeDetector && video.readyState >= 2) {
       window.qcBarcodeDetector.detect(video).then(function (barcodes) {
-        if (barcodes && barcodes.length > 0) {
-          var resi = barcodes[0].rawValue.trim();
+        if (!window._stage1ScanLocked && barcodes && barcodes.length > 0) {
+          var resi = (barcodes[0].rawValue || '').trim();
           if (resi) {
             window.onStage1BarcodeScanned(resi);
+            return;
           }
         }
       }).catch(function () {});
     }
 
-    if (!vp.classList.contains('hidden')) {
-      requestAnimationFrame(window.runStage1NativeScanLoop);
+    if (!vp.classList.contains('hidden') && !window._stage1ScanLocked) {
+      window._stage1ScanTimer = setTimeout(function () {
+        requestAnimationFrame(window.runStage1NativeScanLoop);
+      }, 40);
     }
   };
 
   window.onStage1BarcodeScanned = function (resi) {
+    if (window._stage1ScanLocked) return;
+    window._stage1ScanLocked = true;
+
     window.playBeep('beep');
-    if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+    if (navigator.vibrate) navigator.vibrate([100, 40, 100]);
 
     var rInput = document.getElementById('qc-stage1-resi');
     if (rInput) {
@@ -8464,6 +8515,10 @@
   };
 
   window.stopStage1BarcodeScan = function () {
+    if (window._stage1ScanTimer) {
+      clearTimeout(window._stage1ScanTimer);
+      window._stage1ScanTimer = null;
+    }
     if (window.stage1ZxingReader) {
       try { window.stage1ZxingReader.reset(); } catch (e) { }
       window.stage1ZxingReader = null;
@@ -9104,11 +9159,28 @@
       window.renderStoreRecap();
     };
 
-    window.playBeep = function (type) {
+    window.unlockAudioBeep = function () {
       try {
         var AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        var ctx = new AudioCtx();
+        if (!AudioCtx) return null;
+        if (!window._mjaAudioCtx) window._mjaAudioCtx = new AudioCtx();
+        if (window._mjaAudioCtx.state === 'suspended') {
+          window._mjaAudioCtx.resume().catch(function () {});
+        }
+        return window._mjaAudioCtx;
+      } catch (e) { return null; }
+    };
+
+    window.playBeep = function (type) {
+      try {
+        var ctx = window.unlockAudioBeep ? window.unlockAudioBeep() : null;
+        if (!ctx) {
+          var AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          ctx = new AudioCtx();
+        }
+        if (ctx.state === 'suspended') ctx.resume().catch(function () {});
+
         var osc = ctx.createOscillator();
         var gain = ctx.createGain();
         osc.connect(gain);
@@ -9116,20 +9188,27 @@
 
         if (type === 'success') {
           osc.frequency.setValueAtTime(880, ctx.currentTime);
-          gain.gain.setValueAtTime(0.15, ctx.currentTime);
+          gain.gain.setValueAtTime(0.22, ctx.currentTime);
           osc.start();
-          osc.stop(ctx.currentTime + 0.15);
+          osc.stop(ctx.currentTime + 0.16);
         } else if (type === 'warning') {
           osc.frequency.setValueAtTime(440, ctx.currentTime);
-          gain.gain.setValueAtTime(0.2, ctx.currentTime);
+          gain.gain.setValueAtTime(0.22, ctx.currentTime);
           osc.start();
           osc.stop(ctx.currentTime + 0.3);
-        } else if (type === 'danger') {
+        } else if (type === 'danger' || type === 'error') {
           osc.type = 'sawtooth';
           osc.frequency.setValueAtTime(220, ctx.currentTime);
           gain.gain.setValueAtTime(0.25, ctx.currentTime);
           osc.start();
           osc.stop(ctx.currentTime + 0.45);
+        } else {
+          // Crisp barcode scanner beep ('beep' / default)
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(1320, ctx.currentTime);
+          gain.gain.setValueAtTime(0.28, ctx.currentTime);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.14);
         }
       } catch (err) { }
     };
