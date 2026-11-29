@@ -7367,7 +7367,7 @@
         status: 'Active'
       };
 
-      window.appState.data.users.push(newUser);
+      window.appState.data.users.unshift(newUser);
       window.renderUsers();
 
       window.showToast('Registrasi berhasil! Selamat bertugas di MJA Hub, ' + name, 'success');
@@ -13527,7 +13527,11 @@
     }
 
     sessions.sort(function (a, b) {
-      if (sortVal === 'date-desc') return (b.date || '').localeCompare(a.date || '');
+      if (sortVal === 'date-desc') {
+        var dCmp = (b.date || '').localeCompare(a.date || '');
+        if (dCmp !== 0) return dCmp;
+        return String(b.createdAt || b.inputTime || b.endTime || b.startTime || b.time || '').localeCompare(String(a.createdAt || a.inputTime || a.endTime || a.startTime || a.time || ''));
+      }
       if (sortVal === 'date-asc') return (a.date || '').localeCompare(b.date || '');
       if (sortVal === 'omset-desc') return (Number(b.omset) || 0) - (Number(a.omset) || 0);
       if (sortVal === 'omset-asc') return (Number(a.omset) || 0) - (Number(b.omset) || 0);
@@ -14737,7 +14741,11 @@
 
     // Sorting
     filtered.sort(function (a, b) {
-      if (sortVal === 'date-desc') return (b.date + b.time).localeCompare(a.date + a.time);
+      if (sortVal === 'date-desc') {
+        var dCmp = (b.date || '').localeCompare(a.date || '');
+        if (dCmp !== 0) return dCmp;
+        return String(b.createdAt || b.time || '').localeCompare(String(a.createdAt || a.time || ''));
+      }
       if (sortVal === 'date-asc') return (a.date + a.time).localeCompare(b.date + b.time);
       if (sortVal === 'omset-desc') return b.omset - a.omset;
       if (sortVal === 'omset-asc') return a.omset - b.omset;
@@ -16558,9 +16566,9 @@
 
     // Urutkan waktu terbaru
     filtered.sort(function (a, b) {
-      var dA = (a.date || '') + ' ' + (a.time || '');
-      var dB = (b.date || '') + ' ' + (b.time || '');
-      return dB.localeCompare(dA);
+      var dCmp = (b.date || '').localeCompare(a.date || '');
+      if (dCmp !== 0) return dCmp;
+      return String(b.createdAt || b.time || '').localeCompare(String(a.createdAt || a.time || ''));
     });
 
     var totalOmset = filtered.reduce(function (s, i) { return s + (i.omset || 0); }, 0);
@@ -18654,7 +18662,7 @@ window.handleSaveLiveSession = function (e) {
             }
 
             // B. Inventory Items
-            var invRes = await sb.from('inventory_items').select('*').order('kode', { ascending: true });
+            var invRes = await sb.from('inventory_items').select('*').order('updated_at', { ascending: false }).order('created_at', { ascending: false });
             if (!invRes.error && Array.isArray(invRes.data) && invRes.data.length > 0) {
               window.appState.data.inventory = invRes.data.map(function (r) {
                 return {
@@ -18673,7 +18681,7 @@ window.handleSaveLiveSession = function (e) {
             }
 
             // C. Live Sessions
-            var liveRes = await sb.from('live_sessions').select('*').order('session_date', { ascending: false }).limit(200);
+            var liveRes = await sb.from('live_sessions').select('*').order('session_date', { ascending: false }).order('created_at', { ascending: false }).limit(200);
             if (!liveRes.error && Array.isArray(liveRes.data)) {
               window.appState.data.liveSessions = liveRes.data.map(function (r) {
                 return {
