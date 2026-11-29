@@ -6436,6 +6436,7 @@
 
     // Multi-Device Auto-Sync: Polling latar belakang berkala (tiap 20 detik) untuk sinkronisasi otomatis Admin, Finance, Owner & Gudang
     setInterval(function () {
+      if ((window.MJA_SB && window.MJA_SB.isConnected) || localStorage.getItem('mja_system_was_reset') === 'true') return;
       try {
         if (typeof window.fetchRemoteAttendance === 'function') window.fetchRemoteAttendance(true);
         if (typeof window.syncLiveSessionsFromGAS === 'function') window.syncLiveSessionsFromGAS(false);
@@ -6449,6 +6450,7 @@
     // Google Apps Script Live Gateway for Multi-Device Real-time Database (Google Sheets)
     window.GAS_ENDPOINT_URL = "https://script.google.com/macros/s/AKfycbyYsAdWrghBnmrr-m4_s88Ixfj-o9V_n97x15shaJgwoVaQhRLKD98r3lqofrVm3bfg/exec";
     setTimeout(function() {
+      if ((window.MJA_SB && window.MJA_SB.isConnected) || localStorage.getItem('mja_system_was_reset') === 'true') return;
       if (typeof window.syncRemoteInventory === 'function') window.syncRemoteInventory(false);
       if (typeof window.syncLiveSessionsFromGAS === 'function') window.syncLiveSessionsFromGAS(false);
       if (typeof window.syncRemoteQCLogs === 'function') window.syncRemoteQCLogs(false);
@@ -6506,6 +6508,7 @@
 
     // Auto-sync polling dari Google Sheets setiap 7 detik saat membuka menu presensi
     setInterval(function () {
+      if ((window.MJA_SB && window.MJA_SB.isConnected) || localStorage.getItem('mja_system_was_reset') === 'true') return;
       if (window.appState && window.appState.isAuth) {
         // Polling live sessions dari Google Sheets tiap 3 detik agar PC admin & HP host langsung terkoneksi tanpa delay
         if (typeof window.syncLiveSessionsFromGAS === 'function') {
@@ -6520,9 +6523,9 @@
       }
     }, 3000);
 
-    // Bersihkan flag reset usang agar data riil dari Google Sheets langsung tampil
+    // Pertahankan flag reset agar data lama tidak muncul ulang
     try {
-      localStorage.removeItem('mja_system_was_reset');
+      if (false) localStorage.removeItem('mja_system_was_reset');
       localStorage.removeItem('mja_metrics_is_reset');
     } catch (eCleanMock) { }
 
@@ -8370,6 +8373,7 @@
   }, 1000);
 
   setInterval(function () {
+    if ((window.MJA_SB && window.MJA_SB.isConnected) || localStorage.getItem('mja_system_was_reset') === 'true') return;
     window.syncAllQCAndReturns(false);
   }, 10000);
 
@@ -8409,6 +8413,7 @@
       var txt = document.getElementById('confirm-reset-text');
       if (txt) txt.value = '';
       if (typeof window.updateResetStats === 'function') window.updateResetStats();
+      if (typeof window.initCharts === 'function') { try { window.initCharts(); } catch (eC) {} }
 
       // Pastikan semua pilihan checklist data siap dan tercentang default
       var checkIds = ['chk-reset-qc', 'chk-reset-att', 'chk-reset-orders', 'chk-reset-live', 'chk-reset-stocklogs', 'chk-reset-metrics'];
@@ -18552,7 +18557,7 @@ window.handleSaveLiveSession = function (e) {
 
             // C. Live Sessions
             var liveRes = await sb.from('live_sessions').select('*').order('session_date', { ascending: false }).limit(200);
-            if (!liveRes.error && Array.isArray(liveRes.data) && liveRes.data.length > 0) {
+            if (!liveRes.error && Array.isArray(liveRes.data)) {
               window.appState.data.liveSessions = liveRes.data.map(function (r) {
                 return {
                   id: r.session_code,
@@ -18583,7 +18588,7 @@ window.handleSaveLiveSession = function (e) {
 
             // D. Sales Orders & Quick POS Invoices
             var ordRes = await sb.from('sales_orders').select('*').order('created_at', { ascending: false }).limit(250);
-            if (!ordRes.error && Array.isArray(ordRes.data) && ordRes.data.length > 0) {
+            if (!ordRes.error && Array.isArray(ordRes.data)) {
               window.appState.data.orders = ordRes.data.map(function (r) {
                 return {
                   id: r.order_no,
@@ -18613,7 +18618,7 @@ window.handleSaveLiveSession = function (e) {
 
             // E. QC Logs
             var qcRes = await sb.from('qc_logs').select('*').order('created_at', { ascending: false }).limit(250);
-            if (!qcRes.error && Array.isArray(qcRes.data) && qcRes.data.length > 0) {
+            if (!qcRes.error && Array.isArray(qcRes.data)) {
               window.appState.data.qcLogs = qcRes.data.map(function (r) {
                 return {
                   id: r.qc_code,
@@ -18631,7 +18636,7 @@ window.handleSaveLiveSession = function (e) {
 
             // F. Returns
             var retRes = await sb.from('returns').select('*').order('created_at', { ascending: false }).limit(200);
-            if (!retRes.error && Array.isArray(retRes.data) && retRes.data.length > 0) {
+            if (!retRes.error && Array.isArray(retRes.data)) {
               window.appState.data.returns = retRes.data.map(function (r) {
                 return {
                   id: r.return_code,
@@ -18651,7 +18656,7 @@ window.handleSaveLiveSession = function (e) {
 
             // G. Attendance Logs
             var attRes = await sb.from('attendance_logs').select('*').order('created_at', { ascending: false }).limit(250);
-            if (!attRes.error && Array.isArray(attRes.data) && attRes.data.length > 0) {
+            if (!attRes.error && Array.isArray(attRes.data)) {
               window.appState.data.attendanceLogs = attRes.data.map(function (r) {
                 return {
                   id: r.att_code,
@@ -19014,7 +19019,7 @@ window.handleSaveLiveSession = function (e) {
               if (ok) {
                 MJA_SB.loadAllFromSupabase().then(function (loaded) {
                   // Jika baru pertama kali migrasi dan tabel masih kosong, lakukan migrasi non-destruktif
-                  if (loaded && (!window.appState.data.liveSessions || window.appState.data.liveSessions.length === 0)) {
+                  if (loaded && localStorage.getItem('mja_system_was_reset') !== 'true' && (!window.appState.data.liveSessions || window.appState.data.liveSessions.length === 0)) {
                     MJA_SB.migrateExistingToSupabase(false);
                   }
                 });
