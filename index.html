@@ -9257,46 +9257,91 @@
 
       orderDetail.classList.remove('hidden');
 
+      var qcEntry = null;
       if (matchedOrder) {
         matchedOrder.qcPassed = true;
         matchedOrder.status = 'qc2_passed';
+        var ordCourier = (matchedOrder.courier && matchedOrder.courier !== '-') ? matchedOrder.courier : (window.detectCourierFromResi ? window.detectCourierFromResi(resi) : 'Ekspedisi Reguler');
         storeEl.textContent = matchedOrder.store;
-        courierEl.textContent = matchedOrder.courier + ' (' + resi + ')';
+        courierEl.textContent = ordCourier + ' (' + resi + ')';
         prodEl.textContent = matchedOrder.product + ' [Qty: ' + matchedOrder.qty + '] | Penerima: ' + (matchedOrder.buyer || '-');
         actEl.className = 'font-bold px-2.5 py-1 rounded text-xs bg-emerald-600 text-white';
         actEl.textContent = 'SIAP MASUK MANIFEST SERAH TERIMA';
 
-        logs.unshift({
+        qcEntry = {
+          id: 'QC2-' + Date.now(),
           time: timeNow,
           resi: resi,
           store: matchedOrder.store,
-          courier: matchedOrder.courier,
+          courier: ordCourier,
           status: 'valid',
           action: 'Lolos QC Akhir (Siap Pickup)',
-          product: matchedOrder.product
-        });
+          product: matchedOrder.product,
+          sku: matchedOrder.sku || '',
+          orderNo: matchedOrder.id || ''
+        };
+        logs.unshift(qcEntry);
       } else {
-        storeEl.textContent = 'Shopee Official Store A1 (Pusat)';
-        courierEl.textContent = 'JNE Express Reguler (' + resi + ')';
-        prodEl.textContent = 'Spion Retract Avanza Set Kanan-Kiri';
+        var qc1Match = (window.appState.data.qcProofPhotos || []).find(function (p) {
+          return p.resi && p.resi.toUpperCase() === resi;
+        });
+        var detStore = (qc1Match && qc1Match.store) ? qc1Match.store : (window.getActiveStoreName ? window.getActiveStoreName() : 'MJA Semarang');
+        var detCourier = (qc1Match && qc1Match.courier && qc1Match.courier !== 'Menunggu Scan Resi...') ? qc1Match.courier : (window.detectCourierFromResi ? window.detectCourierFromResi(resi) : 'Ekspedisi Reguler');
+        var detProd = (qc1Match && qc1Match.product) ? qc1Match.product : 'Produk Tervalidasi QC 1';
+
+        storeEl.textContent = detStore;
+        courierEl.textContent = detCourier + ' (' + resi + ')';
+        prodEl.textContent = detProd;
         actEl.className = 'font-bold px-2.5 py-1 rounded text-xs bg-emerald-600 text-white';
         actEl.textContent = 'SIAP MASUK MANIFEST SERAH TERIMA';
 
-        logs.unshift({
+        qcEntry = {
+          id: 'QC2-' + Date.now(),
           time: timeNow,
           resi: resi,
-          store: 'Shopee Official Store A1 (Pusat)',
-          courier: 'JNE Express',
+          store: detStore,
+          courier: detCourier,
           status: 'valid',
           action: 'Lolos QC Akhir (Siap Pickup)',
-          product: 'Spion Retract Avanza'
-        });
+          product: detProd,
+          sku: '',
+          orderNo: ''
+        };
+        logs.unshift(qcEntry);
       }
 
       // Simpan permanen ke localStorage
       try {
         localStorage.setItem('mja_qc_logs', JSON.stringify(logs.slice(0, 100)));
       } catch (eLS) { }
+
+      // Sinkronisasi Real-Time QC Tahap 2 ke Supabase (qc_logs)
+      if (window.sbClient && qcEntry) {
+        var qcChecker = (window.appState.currentUser && window.appState.currentUser.name) || 'Staff Gudang';
+        window.sbClient.from('qc_logs').upsert({
+          qc_code: qcEntry.id,
+          resi_no: qcEntry.resi,
+          order_no: qcEntry.orderNo || '',
+          sku: qcEntry.sku || '',
+          stage: 'QC 2 (Packing Final)',
+          status: qcEntry.status || 'valid',
+          checker_name: qcChecker,
+          notes: JSON.stringify({
+            store: qcEntry.store,
+            courier: qcEntry.courier,
+            product: qcEntry.product,
+            action: qcEntry.action,
+            time: qcEntry.time
+          })
+        }, { onConflict: 'resi_no' }).then(function (res) {
+          if (res && res.error) {
+            console.warn('[Supabase QC2] Error:', res.error);
+          }
+        });
+        if (matchedOrder && matchedOrder.id) {
+          window.sbClient.from('sales_orders').update({ status_qc: 'qc2_passed' }).eq('order_code', matchedOrder.id).then(function () {});
+        }
+      }
 
       // Sinkronisasi Multi-Perangkat (Kirim ke Cloud Google Apps Script)
       if (window.GAS_ENDPOINT_URL) {
@@ -9412,6 +9457,8 @@
       if (!tbody) return;
       tbody.innerHTML = '';
       var logs = window.appState.data.qcLogs || [];
+      var qcCnt = document.getElementById('qc-logs-count');
+      if (qcCnt) qcCnt.textContent = logs.length + ' Catatan';
       if (logs.length === 0) {
         tbody.innerHTML = '<tr><td colspan="5" class="p-6 text-center text-slate-400">Belum ada paket yang di-scan hari ini.</td></tr>';
         return;
@@ -18891,16 +18938,24 @@ window.handleSaveLiveSession = function (e) {
             var qcRes = await sb.from('qc_logs').select('*').order('created_at', { ascending: false }).limit(250);
             if (!qcRes.error && Array.isArray(qcRes.data)) {
               window.appState.data.qcLogs = qcRes.data.map(function (r) {
+                var meta = {};
+                try {
+                  if (r.notes && r.notes.trim().indexOf('{') === 0) meta = JSON.parse(r.notes);
+                } catch (eN) {}
                 return {
                   id: r.qc_code,
                   resi: r.resi_no,
                   orderNo: r.order_no,
                   sku: r.sku,
                   stage: r.stage,
-                  status: r.status,
+                  status: r.status || 'valid',
                   checker: r.checker_name,
+                  store: meta.store || 'MJA Pusat',
+                  courier: meta.courier || (window.detectCourierFromResi ? window.detectCourierFromResi(r.resi_no) : 'Ekspedisi'),
+                  product: meta.product || r.sku || 'Produk Tervalidasi',
+                  action: meta.action || 'Lolos QC Akhir (Siap Pickup)',
                   notes: r.notes || '',
-                  time: r.created_at ? new Date(r.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB' : ''
+                  time: meta.time || (r.created_at ? new Date(r.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(/\./g, ':') + ' WIB' : '')
                 };
               });
             }
