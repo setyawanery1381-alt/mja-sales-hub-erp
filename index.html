@@ -5367,23 +5367,34 @@
     </div>
   </div>
   <div id="modal-view-photo"
-    class="fixed inset-0 bg-[#1F2937]/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-md max-w-sm w-full shadow-2xl overflow-hidden border border-[#E5E7EB] p-4 space-y-3">
-      <div class="flex justify-between items-center pb-2 border-b border-[#E5E7EB]">
-        <div class="flex items-center space-x-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-[#2F5D50]"></span>
-          <h4 class="font-heading font-bold text-xs text-[#1F2937]">Bukti Foto Asli Kamera Live</h4>
+    class="fixed inset-0 bg-[#1F2937]/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-xl max-w-lg w-full shadow-2xl overflow-hidden border border-[#E5E7EB] p-4 space-y-3">
+      <div class="flex justify-between items-center pb-2 border-b border-[#E5E7EB] gap-2">
+        <div class="flex items-center space-x-2 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#2F5D50] shrink-0"></span>
+          <h4 class="font-heading font-bold text-xs text-[#1F2937] truncate">Bukti Foto Asli Kamera Live</h4>
         </div>
-        <button onclick="window.closeModal('modal-view-photo')"
-          class="h-8 w-8 flex items-center justify-center rounded-md bg-[#F9FAFB] hover:bg-[#E5E7EB] text-[#1F2937] text-base font-bold">&times;</button>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" onclick="window.adjustPhotoModalZoom(-0.5)" title="Perkecil"
+            class="h-7 px-2 rounded bg-[#F3F4F6] hover:bg-[#E5E7EB] text-[#1F2937] text-xs font-bold border border-[#E5E7EB]">-</button>
+          <button type="button" onclick="window.resetPhotoModalZoom()" id="modal-photo-zoom-label" title="Reset Zoom"
+            class="h-7 px-2 rounded bg-[#F9FAFB] hover:bg-[#E5E7EB] text-[#1F2937] text-[10px] font-mono font-bold border border-[#E5E7EB]">100%</button>
+          <button type="button" onclick="window.adjustPhotoModalZoom(0.5)" title="Perbesar"
+            class="h-7 px-2 rounded bg-[#F3F4F6] hover:bg-[#E5E7EB] text-[#1F2937] text-xs font-bold border border-[#E5E7EB]">+</button>
+          <button type="button" onclick="window.downloadModalPhoto()" title="Unduh Foto"
+            class="h-7 px-2.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold whitespace-nowrap">📥 Unduh</button>
+          <button type="button" onclick="window.closeModal('modal-view-photo')"
+            class="h-7 w-7 flex items-center justify-center rounded bg-[#F9FAFB] hover:bg-[#E5E7EB] text-[#1F2937] text-base font-bold">&times;</button>
+        </div>
       </div>
-      <div class="bg-[#F9FAFB] rounded-md overflow-hidden border border-[#E5E7EB] p-1">
-        <img id="modal-photo-img" src="" class="w-full rounded-md object-cover shadow-sm aspect-[4/3]"
+      <div id="modal-photo-scroll-wrap" class="bg-[#111827]/5 rounded-lg overflow-auto border border-[#E5E7EB] p-1 max-h-[65vh] flex items-center justify-center" style="touch-action: pan-x pan-y pinch-zoom;">
+        <img id="modal-photo-img" src="" onclick="window.togglePhotoModalZoom()" title="Klik foto untuk Zoom In / Out"
+          class="w-full rounded-md object-contain shadow-sm cursor-zoom-in transition-transform duration-150 origin-top-left"
           alt="Foto Kamera">
       </div>
       <div class="bg-[#F9FAFB] p-2.5 rounded-md border border-[#E5E7EB]">
         <p class="text-[11px] text-[#1F2937] text-center font-mono font-bold" id="modal-photo-meta"></p>
-        
+        <p class="text-[10px] text-[#6B7280] text-center mt-1">Ketuk foto atau gunakan tombol + / - untuk memperbesar (zoom) gambar</p>
       </div>
     </div>
   </div>
@@ -7473,22 +7484,7 @@
         setTimeout(function () { window.startQCStage1Camera(); }, 150);
         window.renderStage1Logs();
 
-      // Sinkronisasi Real-Time QC Tahap 1 (Foto Bukti Fisik) ke Supabase
-      if (window.sbClient) {
-        window.sbClient.from('qc_stage1_proofs').upsert({
-          proof_code: newProof.id,
-          resi_no: newProof.resi,
-          store_name: newProof.store,
-          courier: newProof.courier,
-          product_name: newProof.product,
-          operator_name: newProof.operator,
-          proof_date: newProof.date,
-          proof_time: newProof.time,
-          photo_url: newProof.photo
-        }, { onConflict: 'proof_code' }).then(function (res) {
-          if (res && res.error) console.warn('[Supabase QC1] Error:', res.error);
-        });
-      }
+
       } else {
         if (tab1) tab1.classList.add('hidden');
         if (tab2) tab2.classList.remove('hidden');
@@ -7787,6 +7783,26 @@
       if (!window.appState.data.qcProofPhotos) window.appState.data.qcProofPhotos = [];
       window.appState.data.qcProofPhotos.unshift(newProof);
 
+      // Sinkronisasi Real-Time QC Tahap 1 (Foto Bukti Fisik) ke Supabase
+      if (window.sbClient) {
+        window.sbClient.from('qc_stage1_proofs').upsert({
+          proof_code: newProof.id,
+          resi_no: newProof.resi,
+          store_name: newProof.store,
+          courier: newProof.courier,
+          product_name: newProof.product,
+          operator_name: newProof.operator,
+          proof_date: newProof.date,
+          proof_time: newProof.time,
+          photo_url: newProof.photo
+        }, { onConflict: 'proof_code' }).then(function (res) {
+          if (res && res.error) {
+            console.warn('[Supabase QC1] Error:', res.error);
+            window.showToast('Gagal sinkron QC 1 ke Supabase: ' + (res.error.message || 'Error'), 'warning');
+          }
+        });
+      }
+
       // Simpan permanen ke localStorage perangkat
       try {
         localStorage.setItem('mja_qc_stage1_photos', JSON.stringify(window.appState.data.qcProofPhotos.slice(0, 50)));
@@ -7842,7 +7858,7 @@
       photos.forEach(function (p, idx) {
         var tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50 transition-colors';
-        var thumbHtml = p.photo ? '<div class="flex items-center justify-center gap-1.5"><img src="' + p.photo + '" class="w-10 h-8 object-cover rounded border border-slate-300 cursor-pointer" onclick="window.viewProofPhotoModal(' + idx + ')" title="Klik untuk perbesar"><button type="button" onclick="window.downloadStage1Photo(' + idx + ')" class="px-2 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-[10px] font-bold cursor-pointer" title="Unduh Foto Bukti QC 1">📥 Unduh</button></div>' : '<span class="text-slate-400">Tersimpan</span>';
+        var thumbHtml = p.photo ? '<div class="flex items-center justify-center gap-1.5"><img src="' + p.photo + '" class="w-10 h-8 object-cover rounded border border-slate-300 cursor-pointer" onclick="window.viewProofPhotoModal(' + idx + ')" title="Klik untuk perbesar"><button type="button" onclick="window.downloadStage1Photo(' + idx + ')" class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-[10px] font-bold cursor-pointer whitespace-nowrap shrink-0" title="Unduh Foto Bukti QC 1">📥 Unduh</button></div>' : '<span class="text-slate-400">Tersimpan</span>';
 
         tr.innerHTML = '<td class="p-2.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">' + p.time + '</td>' +
           '<td class="p-2.5 font-bold font-mono text-slate-900 whitespace-nowrap">' + p.resi + '</td>' +
@@ -7915,15 +7931,59 @@
       window.showToast('Foto bukti banding berhasil diunduh ke HP/komputer!', 'success');
     };
 
+    window.modalPhotoZoomLevel = 1;
+    window.currentModalPhotoMeta = { dataUrl: '', resi: '' };
+
+    window.applyPhotoModalZoom = function (scale) {
+      window.modalPhotoZoomLevel = Math.max(1, Math.min(4, scale || 1));
+      var img = document.getElementById('modal-photo-img');
+      var lbl = document.getElementById('modal-photo-zoom-label');
+      if (img) {
+        if (window.modalPhotoZoomLevel > 1) {
+          img.style.width = (window.modalPhotoZoomLevel * 100) + '%';
+          img.style.maxWidth = 'none';
+          img.classList.remove('cursor-zoom-in');
+          img.classList.add('cursor-zoom-out');
+        } else {
+          img.style.width = '100%';
+          img.style.maxWidth = '100%';
+          img.classList.remove('cursor-zoom-out');
+          img.classList.add('cursor-zoom-in');
+        }
+      }
+      if (lbl) lbl.textContent = Math.round(window.modalPhotoZoomLevel * 100) + '%';
+    };
+
+    window.adjustPhotoModalZoom = function (delta) {
+      window.applyPhotoModalZoom((window.modalPhotoZoomLevel || 1) + delta);
+    };
+
+    window.resetPhotoModalZoom = function () {
+      window.applyPhotoModalZoom(1);
+    };
+
+    window.togglePhotoModalZoom = function () {
+      window.applyPhotoModalZoom((window.modalPhotoZoomLevel || 1) > 1 ? 1 : 2);
+    };
+
+    window.downloadModalPhoto = function () {
+      var img = document.getElementById('modal-photo-img');
+      var src = (window.currentModalPhotoMeta && window.currentModalPhotoMeta.dataUrl) || (img ? img.src : '');
+      var resi = (window.currentModalPhotoMeta && window.currentModalPhotoMeta.resi) || 'Bukti_Foto';
+      window.downloadProofDataUrl(src, resi);
+    };
+
     window.viewProofPhotoModal = function (idx) {
       var photos = window.appState.data.qcProofPhotos || [];
       var item = photos[idx];
       if (!item || !item.photo) return;
 
+      window.currentModalPhotoMeta = { dataUrl: item.photo, resi: item.resi || 'QC1' };
       var img = document.getElementById('modal-photo-img');
       var meta = document.getElementById('modal-photo-meta');
       if (img) img.src = item.photo;
       if (meta) meta.textContent = 'Bukti Packing: ' + item.resi + ' (' + item.store + ') - ' + item.time + ' | ' + item.operator;
+      window.resetPhotoModalZoom();
       var modal = document.getElementById('modal-view-photo');
       if (modal) modal.classList.remove('hidden');
     };
@@ -19582,18 +19642,52 @@ window.handleSaveLiveSession = function (e) {
     // =========================================================================
     // QC 1 PHOTO DOWNLOAD + EXCEL BACKUP QC 1 & QC 2 + ADMIN FEE BREAKDOWN MODAL
     // =========================================================================
-    window.downloadProofDataUrl = function (dataUrl, resi) {
+    window.downloadProofDataUrl = async function (dataUrl, resi) {
       if (!dataUrl) {
         window.showToast('Foto bukti belum tersedia untuk diunduh!', 'warning');
         return;
       }
-      var a = document.createElement('a');
-      a.href = dataUrl;
-      a.download = 'Bukti_QC1_' + (resi || Date.now()).replace(/[^A-Za-z0-9_-]/g, '') + '.jpg';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.showToast('📥 Mengunduh foto bukti QC 1 (' + (resi || '') + ')...', 'success');
+      var filename = 'Bukti_QC1_' + String(resi || Date.now()).replace(/[^A-Za-z0-9_-]/g, '') + '.jpg';
+      try {
+        var blob = null;
+        if (dataUrl.indexOf('data:') === 0) {
+          var parts = dataUrl.split(',');
+          var mimeMatch = parts[0].match(/:(.*?);/);
+          var mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+          var bstr = atob(parts[1]);
+          var n = bstr.length;
+          var u8arr = new Uint8Array(n);
+          while (n--) {
+            u8arr[n] = bstr.charCodeAt(n);
+          }
+          blob = new Blob([u8arr], { type: mime });
+        } else {
+          var resp = await fetch(dataUrl);
+          blob = await resp.blob();
+        }
+
+        var blobUrl = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = blobUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () {
+          try { document.body.removeChild(a); } catch (e) {}
+          try { URL.revokeObjectURL(blobUrl); } catch (e) {}
+        }, 10000);
+        window.showToast('📥 Foto bukti QC 1 (' + (resi || '') + ') berhasil diunduh!', 'success');
+      } catch (err) {
+        console.warn('[Download QC1] Blob download fallback:', err);
+        if (navigator.share) {
+          try {
+            window.open(dataUrl, '_blank');
+            return;
+          } catch (e2) {}
+        }
+        window.showToast('Gagal mengunduh otomatis. Buka foto lalu tahan gambar untuk simpan.', 'warning');
+      }
     };
 
     window.downloadStage1Photo = function (idx) {
