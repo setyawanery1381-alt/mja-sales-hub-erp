@@ -618,14 +618,14 @@ begin
     raise exception 'Akses ditolak: hanya Admin atau Owner yang berhak melakukan Reset Sistem';
   end if;
 
-  if p_qc then delete from public.qc_logs; end if;
-  if p_att then delete from public.attendance_logs; end if;
+  if p_qc then delete from public.qc_logs where id is not null; end if;
+  if p_att then delete from public.attendance_logs where id is not null; end if;
   if p_orders then
-    delete from public.returns;
-    delete from public.sales_orders;
+    delete from public.returns where id is not null;
+    delete from public.sales_orders where id is not null;
   end if;
-  if p_live then delete from public.live_sessions; end if;
-  if p_stock then delete from public.inventory_mutations; end if;
+  if p_live then delete from public.live_sessions where id is not null; end if;
+  if p_stock then delete from public.inventory_mutations where id is not null; end if;
 
   return jsonb_build_object('success', true, 'message', 'Seluruh tabel transaksi Supabase berhasil di-reset ke 0');
 end;
