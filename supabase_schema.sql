@@ -260,7 +260,7 @@ create policy "inventory_mutations_select" on public.inventory_mutations for sel
 drop policy if exists "inventory_mutations_insert" on public.inventory_mutations;
 create policy "inventory_mutations_insert" on public.inventory_mutations for insert to authenticated with check (public.is_active());
 drop policy if exists "inventory_mutations_delete" on public.inventory_mutations;
-create policy "inventory_mutations_delete" on public.inventory_mutations for delete to authenticated using (public.is_admin());
+create policy "inventory_mutations_delete" on public.inventory_mutations for delete to authenticated using (public.has_role(array['warehouse','finance']));
 
 -- ----------------------------------------------------------------------------
 -- J. REKAP SESI LIVE SHOPPING (LIVE_SESSIONS)
@@ -614,8 +614,8 @@ create or replace function public.rpc_system_reset(
 )
 returns jsonb language plpgsql security definer set search_path = '' as $
 begin
-  if not public.is_admin() then
-    raise exception 'Akses ditolak: hanya Admin atau Owner yang berhak melakukan Reset Sistem';
+  if public.current_app_role() <> 'admin' then
+    raise exception 'Akses ditolak: hanya Admin IT yang berhak melakukan Reset Sistem';
   end if;
 
   if p_qc then delete from public.qc_logs where id is not null; delete from public.qc_stage1_proofs where id is not null; end if;

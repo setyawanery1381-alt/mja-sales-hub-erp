@@ -2579,6 +2579,7 @@
                     <th class="p-2.5 text-center">Mutasi</th>
                     <th class="p-2.5 text-right">Stok Akhir</th>
                     <th class="p-2.5">Keterangan Aktivitas</th>
+                    <th class="p-2.5 text-right">Aksi</th>
                   </tr>
                 </thead>
                 <tbody id="table-stock-logs" class="divide-y divide-slate-100 font-medium">
@@ -4160,7 +4161,7 @@
           </div>
 
           <!-- RESET & GO-LIVE SYSTEM CONTROL CARD (Permintaan Klien: Mulai Operasional dari Awal) -->
-          <div class="bg-white p-5 rounded-2xl border border-rose-200 shadow-sm space-y-4">
+          <div id="admin-reset-system-panel" class="bg-white p-5 rounded-2xl border border-rose-200 shadow-sm space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-rose-100 pb-3">
               <div class="flex items-center space-x-3">
                 <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold text-xl border border-rose-200">
@@ -4172,7 +4173,7 @@
                 </div>
               </div>
               <span class="px-2.5 py-1 rounded-md text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                Fitur Khusus Admin / Owner
+                Fitur Khusus Admin IT
               </span>
             </div>
 
@@ -4203,7 +4204,7 @@
                 <p class="text-[11px] text-rose-700 mt-0.5">Tindakan ini akan mengosongkan riwayat pesanan, log QC packing, presensi, sesi live, dan mutasi stok agar bersih siap pakai.</p>
               </div>
               <div class="flex items-center space-x-2 shrink-0">
-                <button type="button" onclick="var m=document.getElementById('modal-confirm-reset'); if(m){m.classList.remove('hidden'); m.style.setProperty('display','flex','important');} window.openResetConfirmationModal();" class="h-10 px-4 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center space-x-1.5 active:scale-95 cursor-pointer">
+                <button type="button" onclick="window.openResetConfirmationModal();" class="h-10 px-4 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center space-x-1.5 active:scale-95 cursor-pointer">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                   <span>Reset Sistem ke Nol (Mulai Awal)</span>
                 </button>
@@ -8124,7 +8125,7 @@
       if (countEl) countEl.textContent = logs.length + ' Catatan Mutasi';
 
       if (logs.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400">Belum ada riwayat mutasi stok.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-slate-400">Belum ada riwayat mutasi stok.</td></tr>';
         return;
       }
 
@@ -8148,10 +8149,76 @@
           '<span class="px-2 py-0.5 rounded-full text-xs font-bold ' + badgeColor + '">' + sign + log.diff + ' pcs</span>' +
           '</td>' +
           '<td class="p-2.5 text-right font-extrabold text-slate-900 whitespace-nowrap">' + log.finalStock + ' pcs</td>' +
-          '<td class="p-2.5 text-slate-600 text-[11px]">' + (log.notes || '-') + '</td>';
+          '<td class="p-2.5 text-slate-600 text-[11px]">' + (log.notes || '-') + '</td>' +
+          '<td class="p-2.5 text-right whitespace-nowrap">' +
+          '<button type="button" onclick="window.deleteStockLogItem(\'' + log.id + '\')" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded text-[11px] font-bold cursor-pointer" title="Hapus Log & Kembalikan Stok">Hapus</button>' +
+          '</td>';
 
         tbody.appendChild(tr);
       });
+    };
+
+    window.deleteStockLogItem = async function (logId) {
+      var logs = window.appState.data.stockLogs || [];
+      var log = logs.find(function (l) { return String(l.id) === String(logId); });
+      if (!log) return;
+
+      var diff = Number(log.diff) || 0;
+      var reverseQty = -diff; // Contoh: -5 pcs (dari Host Live) -> +5 pcs dikembalikan ke stok!
+      var reverseLabel = reverseQty >= 0 ? ('+' + reverseQty + ' pcs (dikembalikan)') : (reverseQty + ' pcs (dikurangi)');
+
+      var ok = confirm('⚠️ HAPUS RIWAYAT & KEMBALIKAN STOK INVENTORI?\n\n' +
+        'SKU: ' + log.sku + '\n' +
+        'Mutasi Awal: ' + (diff >= 0 ? '+' : '') + diff + ' pcs\n' +
+        'Penyesuaian Stok Otomatis: ' + reverseLabel + '\n\n' +
+        'Stok di katalog Inventori akan otomatis disesuaikan dan disinkronkan ke Supabase & Google Sheets.');
+      if (!ok) return;
+
+      // 1. Kembalikan stok di window.appState.data.inventory
+      var invList = window.appState.data.inventory || [];
+      var inv = invList.find(function (i) { return i.sku === log.sku; });
+      if (inv && reverseQty !== 0) {
+        var curPhys = inv.physicalStock !== undefined ? Number(inv.physicalStock) : Number(inv.stock || 0);
+        var newPhys = Math.max(0, curPhys + reverseQty);
+        inv.physicalStock = newPhys;
+        inv.stockA = Math.max(0, (inv.stockA !== undefined ? Number(inv.stockA) : curPhys) + reverseQty);
+        inv.stock = Math.max(0, newPhys - (Number(inv.allocatedStock) || 0));
+      }
+
+      // 2. Hapus log dari stockLogs & simpan ke localStorage
+      window.appState.data.stockLogs = logs.filter(function (l) { return String(l.id) !== String(logId); });
+      try {
+        localStorage.setItem('mja_stock_logs', JSON.stringify(window.appState.data.stockLogs));
+        localStorage.setItem('mja_inventory_data', JSON.stringify(window.appState.data.inventory));
+        localStorage.setItem('mja_inventory_customized', 'true');
+      } catch (eLs) {}
+
+      // 3. Sinkronkan ke Supabase (hapus mutasi + update stok produk)
+      if (window.sbClient) {
+        try {
+          await window.sbClient.from('inventory_mutations').delete().eq('id', logId);
+        } catch (eDelMut) {}
+        if (inv) {
+          try {
+            await window.sbClient.from('inventory_items').update({ stock_a: inv.stockA }).eq('kode', inv.sku);
+          } catch (eUpdInv) {}
+        }
+      }
+
+      // 4. Sinkronkan ke Google Sheets
+      if (window.GAS_ENDPOINT_URL) {
+        fetch(window.GAS_ENDPOINT_URL, {
+          method: 'POST', mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'saveInventory', mode: 'replace', items: window.appState.data.inventory })
+        }).catch(function () {});
+      }
+
+      if (typeof window.renderInventory === 'function') window.renderInventory();
+      window.renderStockLogs();
+      if (typeof window.populateInvoiceProductSelect === 'function') window.populateInvoiceProductSelect();
+
+      window.showToast('🗑️ Riwayat mutasi dihapus & stok ' + log.sku + ' dikembalikan (' + reverseLabel + ')!', 'success');
     };
 
     // Handlers for downloadInventoryExcelTemplate & handleInventoryExcelUpload are consolidated in Section 4 below.
@@ -8410,6 +8477,11 @@
     // FEATURE: RESET SISTEM & GO-LIVE DARI AWAL UNTUK KLIEN (PERMINTAAN KLIEN)
     // =========================================================================
     window.updateResetStats = function () {
+      var resetPanel = document.getElementById('admin-reset-system-panel');
+      if (resetPanel) {
+        if (window.appState && window.appState.currentRole === 'admin') resetPanel.classList.remove('hidden');
+        else resetPanel.classList.add('hidden');
+      }
       var qcEl = document.getElementById('reset-stat-qc');
       var attEl = document.getElementById('reset-stat-att');
       var ordEl = document.getElementById('reset-stat-orders');
@@ -8427,6 +8499,10 @@
     };
 
     window.openResetConfirmationModal = function () {
+      if (window.appState.currentRole !== 'admin') {
+        window.showToast('Akses Ditolak: Fitur Reset Sistem hanya boleh diakses oleh Admin IT!', 'error');
+        return;
+      }
       var txt = document.getElementById('confirm-reset-text');
       if (txt) txt.value = '';
       if (typeof window.updateResetStats === 'function') window.updateResetStats();
@@ -8453,6 +8529,10 @@
     };
 
     window.executeSystemReset = async function () {
+      if (window.appState.currentRole !== 'admin') {
+        window.showToast('Akses Ditolak: Hanya Admin IT yang berhak melakukan Reset Sistem!', 'error');
+        return;
+      }
       var txt = document.getElementById('confirm-reset-text');
       if (!txt || txt.value.trim().toUpperCase() !== 'RESET') {
         window.showToast('Harap ketik kata "RESET" untuk mengonfirmasi!', 'warning');
