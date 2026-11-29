@@ -432,7 +432,7 @@ drop policy if exists "returns_insert" on public.returns;
 create policy "returns_insert" on public.returns for insert to authenticated with check (public.has_role(array['warehouse','finance']));
 
 drop policy if exists "returns_delete" on public.returns;
-create policy "returns_delete" on public.returns for delete to authenticated using (public.is_admin());
+create policy "returns_delete" on public.returns for delete to authenticated using (public.has_role(array['warehouse','finance']));
 
 -- ----------------------------------------------------------------------------
 -- N. PRESENSI KARYAWAN GPS 10M & KAMERA LIVE (ATTENDANCE_LOGS)

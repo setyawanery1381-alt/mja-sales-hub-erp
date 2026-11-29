@@ -2391,6 +2391,7 @@
                       <th class="p-3">Kondisi</th>
                       <th class="p-3">Efek ke Stok & Omset</th>
                       <th class="p-3">Catatan</th>
+                      <th class="p-3 text-right">Aksi</th>
                     </tr>
                   </thead>
                   <tbody id="table-returns-history" class="divide-y divide-slate-100 font-medium">
@@ -8515,12 +8516,11 @@
         }
       }
 
-      // 2. HAPUS DATA DI GOOGLE SHEETS CLOUD (Gunakan action reset resmi, bukan dummy session)
+      // 2. HAPUS DATA DI GOOGLE SHEETS CLOUD (Tunggu resetAllData selesai!)
       if (window.GAS_ENDPOINT_URL) {
-        if (chkLive) fetch(window.GAS_ENDPOINT_URL + '?action=resetLiveSessions&t=' + resetEpoch).catch(function(){});
-        if (chkQC) fetch(window.GAS_ENDPOINT_URL + '?action=resetQCLogs&t=' + resetEpoch).catch(function(){});
-        if (chkOrders) fetch(window.GAS_ENDPOINT_URL + '?action=resetReturns&t=' + resetEpoch).catch(function(){});
-        if (chkAtt) fetch(window.GAS_ENDPOINT_URL + '?action=resetAttendance&scope=all&t=' + resetEpoch).catch(function(){});
+        try {
+          await fetch(window.GAS_ENDPOINT_URL + '?action=resetAllData&t=' + resetEpoch).catch(function(){});
+        } catch (eG) {}
       }
 
       window.closeModal('modal-confirm-reset');
@@ -8535,7 +8535,7 @@
       if (typeof window.updateResetStats === 'function') window.updateResetStats();
 
       // Nol-kan KPI Laba Rugi P&L secara eksplisit
-      ['pl-gross','pl-shopee-admin','pl-tiktok-admin','pl-ads','pl-returns','pl-cogs','pl-net-profit'].forEach(function(id) {
+      ['pl-gross','pl-admin-shopee','pl-admin-tiktok','pl-voucher','pl-returns','pl-net-marketplace','pl-cogs','pl-ads'].forEach(function(id) {
         var el = document.getElementById(id);
         if (el) el.textContent = 'Rp 0';
       });
@@ -10665,20 +10665,46 @@
       window.renderOrderTable();
     };
 
-    // Render Returns History
+    // Render Returns History + Delete Button
     window.renderReturnsHistory = function () {
       var tbody = document.getElementById('table-returns-history');
       if (!tbody) return;
       tbody.innerHTML = '';
-      window.appState.data.returns.forEach(function (r) {
+      var retList = window.appState.data.returns || [];
+      if (retList.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-slate-400 italic">Belum ada data paket retur.</td></tr>';
+        return;
+      }
+      retList.forEach(function (r) {
         var tr = document.createElement('tr');
-        tr.innerHTML = '<td class="p-3 text-slate-400">' + r.time + '</td>' +
-          '<td class="p-3 font-mono font-bold">' + r.resi + '</td>' +
-          '<td class="p-3">' + (r.condition === 'restock_good' ? '<span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded font-bold text-[10px]">Restock Gudang (+1)</span>' : '<span class="px-2 py-0.5 bg-rose-100 text-rose-800 rounded font-bold text-[10px]">Reject/Loss (+0)</span>') + '</td>' +
-          '<td class="p-3 text-slate-700 font-semibold">' + r.effect + '</td>' +
-          '<td class="p-3 text-slate-400 italic">' + r.notes + '</td>';
+        var waktu = r.time || r.date || '-';
+        var efek = r.effect || r.action || (r.condition === 'restock_good' || (r.condition || '').indexOf('Bagus') !== -1 ? 'Restock ke Gudang (+1)' : 'Klaim Asuransi Ekspedisi');
+        var catatan = r.notes || r.reason || '-';
+        var isGood = (r.condition === 'restock_good' || (r.condition || '').indexOf('Bagus') !== -1);
+        tr.innerHTML = '<td class="p-3 text-slate-500 whitespace-nowrap">' + waktu + '</td>' +
+          '<td class="p-3 font-mono font-bold text-slate-800">' + (r.resi || '-') + '</td>' +
+          '<td class="p-3">' + (isGood ? '<span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded font-bold text-[10px]">Restock Gudang (+1)</span>' : '<span class="px-2 py-0.5 bg-rose-100 text-rose-800 rounded font-bold text-[10px]">Reject/Loss (+0)</span>') + '</td>' +
+          '<td class="p-3 text-slate-700 font-semibold">' + efek + '</td>' +
+          '<td class="p-3 text-slate-500 italic">' + catatan + '</td>' +
+          '<td class="p-3 text-right whitespace-nowrap"><button type="button" onclick="window.deleteReturnItem(\'' + (r.resi || '') + '\')" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded text-[11px] font-bold cursor-pointer">Hapus</button></td>';
         tbody.appendChild(tr);
       });
+    };
+
+    window.deleteReturnItem = async function (resi) {
+      if (!resi) return;
+      if (!confirm('Hapus catatan retur resi "' + resi + '" dari sistem & Supabase?')) return;
+      window.appState.data.returns = (window.appState.data.returns || []).filter(function (r) { return r.resi !== resi; });
+      try {
+        localStorage.setItem('mja_returns_history', JSON.stringify(window.appState.data.returns));
+        localStorage.setItem('mja_clean_returns', JSON.stringify(window.appState.data.returns));
+      } catch (e) {}
+      if (window.sbClient) {
+        try { await window.sbClient.from('returns').delete().eq('resi_no', resi); } catch (eSb) {}
+      }
+      window.renderReturnsHistory();
+      if (typeof window.renderDashboardMetrics === 'function') window.renderDashboardMetrics();
+      window.showToast('🗑️ Data retur resi ' + resi + ' berhasil dihapus!', 'success');
     };
 
     // =========================================================================
@@ -19147,13 +19173,15 @@ window.handleSaveLiveSession = function (e) {
         ['Dicetak Pada', new Date().toLocaleString('id-ID') + ' WIB'],
         [],
         ['Ref', 'Komponen Arus Keuangan', 'Nilai Nominal (IDR)'],
-        ['+', 'Pendapatan Kotor (Gross Revenue)', getVal('pl-gross')],
-        ['-', 'Potongan Biaya Admin 5 Toko Shopee', getVal('pl-shopee-admin')],
-        ['-', 'Potongan Biaya Admin TikTok Shop Live', getVal('pl-tiktok-admin')],
-        ['-', 'Total Biaya Iklan / Ads & Affiliate', getVal('pl-ads')],
-        ['-', 'Kerugian Paket Retur & Barang Pecah', getVal('pl-returns')],
-        ['-', 'Harga Pokok Penjualan (HPP Modal)', getVal('pl-cogs')],
-        ['=', 'LABA BERSIH RIIL (NET PROFIT)', getVal('pl-net-profit')]
+        ['+', 'PENDAPATAN KOTOR (GROSS REVENUE)', getVal('pl-gross')],
+        ['-', 'Potongan Biaya Admin 5 Toko Shopee', getVal('pl-admin-shopee')],
+        ['-', 'Potongan Komisi TikTok Shop Live', getVal('pl-admin-tiktok')],
+        ['-', 'Biaya Voucher Diskon Toko', getVal('pl-voucher')],
+        ['-', 'Pembatalan Omset dari Paket Retur', getVal('pl-returns')],
+        ['=', 'PENDAPATAN BERSIH SETELAH MARKETPLACE', getVal('pl-net-marketplace')],
+        ['-', 'Total Harga Pokok Penjualan (HPP / COGS)', getVal('pl-cogs')],
+        ['-', 'Biaya Iklan (Shopee Ads + TikTok Live Ads)', getVal('pl-ads')],
+        ['=', 'LABA BERSIH OPERASIONAL RIIL (NET PROFIT)', getVal('pl-final-margin')]
       ];
       var csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + encodeURIComponent(rows.map(function (r) {
         return r.map(function (c) { return '"' + String(c || '').replace(/"/g, '""') + '"'; }).join(',');
@@ -19164,7 +19192,7 @@ window.handleSaveLiveSession = function (e) {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      window.showToast('✅ Laporan Laba Rugi (CSV) berhasil diunduh!', 'success');
+      window.showToast('✅ Laporan Laba Rugi (CSV) lengkap berhasil diunduh!', 'success');
     };
 
     window.exportFinancialPDF = function () {
@@ -19180,18 +19208,20 @@ window.handleSaveLiveSession = function (e) {
       doc.write('body{font-family:Plus Jakarta Sans,Arial,sans-serif;padding:28px;color:#1e293b;}');
       doc.write('h1{font-size:18px;margin:0 0 4px;color:#0f172a;} .sub{font-size:11px;color:#64748b;margin-bottom:18px;border-bottom:2px solid #0f172a;padding-bottom:8px;}');
       doc.write('table{width:100%;border-collapse:collapse;font-size:12px;} th,td{border:1px solid #cbd5e1;padding:10px 12px;} th{background:#f1f5f9;text-align:left;text-transform:uppercase;font-size:10px;}');
-      doc.write('.right{text-align:right;font-family:monospace;font-weight:bold;} .net{background:#ecfdf5;font-weight:900;font-size:14px;color:#065f46;}');
+      doc.write('.right{text-align:right;font-family:monospace;font-weight:bold;} .subrow{background:#eef2ff;font-weight:bold;color:#1e1b4b;} .net{background:#ecfdf5;font-weight:900;font-size:14px;color:#065f46;}');
       doc.write('</style></head><body>');
       doc.write('<h1>MJA SALES HUB &mdash; LAPORAN LABA RUGI OPERASIONAL (P&L)</h1>');
-      doc.write('<div class="sub">Dicetak pada: ' + new Date().toLocaleString('id-ID') + ' WIB | Single Source of Truth (Supabase Realtime)</div>');
-      doc.write('<table><thead><tr><th style="width:40px;text-align:center;">Ref</th><th>Komponen Arus Keuangan</th><th style="text-align:right;width:200px;">Nilai Nominal (IDR)</th></tr></thead><tbody>');
-      doc.write('<tr><td style="text-align:center;font-weight:bold;">+</td><td><strong>Pendapatan Kotor (Gross Revenue)</strong></td><td class="right">' + getVal('pl-gross') + '</td></tr>');
-      doc.write('<tr><td style="text-align:center;">-</td><td>Potongan Biaya Admin Shopee</td><td class="right">' + getVal('pl-shopee-admin') + '</td></tr>');
-      doc.write('<tr><td style="text-align:center;">-</td><td>Potongan Biaya Admin TikTok Shop</td><td class="right">' + getVal('pl-tiktok-admin') + '</td></tr>');
-      doc.write('<tr><td style="text-align:center;">-</td><td>Total Biaya Iklan / Ads &amp; Voucher</td><td class="right">' + getVal('pl-ads') + '</td></tr>');
-      doc.write('<tr><td style="text-align:center;">-</td><td>Kerugian Retur &amp; Barang Rusak</td><td class="right">' + getVal('pl-returns') + '</td></tr>');
-      doc.write('<tr><td style="text-align:center;">-</td><td>Harga Pokok Penjualan (HPP Modal)</td><td class="right">' + getVal('pl-cogs') + '</td></tr>');
-      doc.write('<tr class="net"><td style="text-align:center;">=</td><td><strong>LABA BERSIH RIIL (NET PROFIT)</strong></td><td class="right">' + getVal('pl-net-profit') + '</td></tr>');
+      doc.write('<div class="sub">Dicetak pada: ' + new Date().toLocaleString('id-ID') + ' WIB | Format Akuntansi Multi-Toko (Shopee &amp; TikTok Shop Live)</div>');
+      doc.write('<table><thead><tr><th style="width:40px;text-align:center;">Ref</th><th>Komponen Arus Keuangan</th><th style="text-align:right;width:220px;">Nilai Nominal (IDR)</th></tr></thead><tbody>');
+      doc.write('<tr><td style="text-align:center;font-weight:bold;">+</td><td><strong>PENDAPATAN KOTOR (GROSS REVENUE)</strong></td><td class="right">' + getVal('pl-gross') + '</td></tr>');
+      doc.write('<tr><td style="text-align:center;">-</td><td>Potongan Biaya Admin 5 Toko Shopee</td><td class="right">' + getVal('pl-admin-shopee') + '</td></tr>');
+      doc.write('<tr><td style="text-align:center;">-</td><td>Potongan Komisi TikTok Shop Live</td><td class="right">' + getVal('pl-admin-tiktok') + '</td></tr>');
+      doc.write('<tr><td style="text-align:center;">-</td><td>Biaya Voucher Diskon Toko</td><td class="right">' + getVal('pl-voucher') + '</td></tr>');
+      doc.write('<tr><td style="text-align:center;">-</td><td>Pembatalan Omset dari Paket Retur</td><td class="right">' + getVal('pl-returns') + '</td></tr>');
+      doc.write('<tr class="subrow"><td style="text-align:center;">=</td><td><strong>PENDAPATAN BERSIH SETELAH MARKETPLACE</strong></td><td class="right">' + getVal('pl-net-marketplace') + '</td></tr>');
+      doc.write('<tr><td style="text-align:center;">-</td><td>Total Harga Pokok Penjualan (HPP / COGS)</td><td class="right">' + getVal('pl-cogs') + '</td></tr>');
+      doc.write('<tr><td style="text-align:center;">-</td><td>Biaya Iklan (Shopee Ads + TikTok Live Ads)</td><td class="right">' + getVal('pl-ads') + '</td></tr>');
+      doc.write('<tr class="net"><td style="text-align:center;">=</td><td><strong>LABA BERSIH OPERASIONAL RIIL (NET PROFIT)</strong></td><td class="right">' + getVal('pl-final-margin') + '</td></tr>');
       doc.write('</tbody></table><script>window.onload=function(){window.print();}<\/script></body></html>');
       doc.close();
     };
@@ -19314,6 +19344,21 @@ window.handleSaveLiveSession = function (e) {
       doc.write('<script>window.onload=function(){window.print();}<\/script></body></html>');
       doc.close();
     };
+
+
+    // Guard: Jika sistem sudah di-reset oleh Admin, pastikan data awal/mock tidak muncul kembali
+    try {
+      if (localStorage.getItem('mja_system_was_reset') === 'true') {
+        var cOrders = localStorage.getItem('mja_clean_orders');
+        var cLive = localStorage.getItem('mja_clean_liveSessions');
+        var cRet = localStorage.getItem('mja_clean_returns');
+        var cQc = localStorage.getItem('mja_clean_qcLogs');
+        if (cOrders === '[]' && window.appState && window.appState.data) window.appState.data.orders = [];
+        if (cLive === '[]' && window.appState && window.appState.data) window.appState.data.liveSessions = [];
+        if (cRet === '[]' && window.appState && window.appState.data) window.appState.data.returns = [];
+        if (cQc === '[]' && window.appState && window.appState.data) window.appState.data.qcLogs = [];
+      }
+    } catch (eBootRst) {}
 
 </script><!-- END ENGINE-MJA-V8 -->
 </body>
