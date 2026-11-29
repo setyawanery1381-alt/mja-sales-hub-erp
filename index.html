@@ -1782,6 +1782,11 @@
                 <svg class="w-4 h-4 text-emerald-100" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
                 <span>🔄 Segarkan Cloud</span>
               </button>
+              <button type="button" onclick="window.exportQCExcelBackup()"
+                class="h-9 px-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-md shadow-sm transition-all flex items-center space-x-1.5 active:scale-95 cursor-pointer"
+                title="Ekspor Backup Excel Data QC 1 & QC 2">
+                <span>📊 Ekspor Excel QC 1 &amp; 2</span>
+              </button>
               <button type="button" onclick="window.exportQCManifest()"
                 class="h-9 px-3 bg-[#2F5D50] hover:bg-[#254A40] text-white font-bold text-xs rounded-md shadow-sm transition-all flex items-center space-x-1.5 active:scale-95">
                 <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -4816,22 +4821,14 @@
                 class="w-full h-9 px-2 bg-white border border-slate-300 rounded-lg font-bold text-slate-800 text-center" title="Puncak penonton / viewers tertinggi saat siaran">
             </div>
           </div>
-          <!-- Field Analitik Penonton: Avg, Unik, Followers Baru -->
-          <div class="grid grid-cols-3 gap-2 pt-1.5 border-t border-slate-200/70">
-            <div>
-              <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Avg Penonton</label>
-              <input type="number" id="modal-live-viewers-avg" value="520" placeholder="520" min="0"
-                class="w-full h-8 px-2 bg-white border border-slate-300 rounded-md font-semibold text-slate-800 text-center">
-            </div>
-            <div>
-              <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Penonton Unik</label>
-              <input type="number" id="modal-live-viewers-unique" value="3800" placeholder="3800" min="0"
-                class="w-full h-8 px-2 bg-white border border-slate-300 rounded-md font-semibold text-slate-800 text-center">
-            </div>
-            <div>
-              <label class="block text-[10px] font-semibold text-slate-500 mb-0.5">Followers Baru</label>
-              <input type="number" id="modal-live-followers-new" value="85" placeholder="85" min="0"
-                class="w-full h-8 px-2 bg-white border border-slate-300 rounded-md font-semibold text-slate-800 text-center">
+          <!-- Field Followers Baru (Avg & Unik disederhanakan) -->
+          <div class="pt-1.5 border-t border-slate-200/70">
+            <input type="hidden" id="modal-live-viewers-avg" value="0">
+            <input type="hidden" id="modal-live-viewers-unique" value="0">
+            <div class="flex items-center justify-between gap-3">
+              <label class="text-[11px] font-semibold text-slate-600">Followers Baru Didapat (Opsional):</label>
+              <input type="number" id="modal-live-followers-new" value="0" placeholder="0" min="0"
+                class="w-28 h-8 px-2 bg-white border border-slate-300 rounded-md font-semibold text-slate-800 text-center">
             </div>
           </div>
         </div>
@@ -4845,7 +4842,7 @@
           </div>
           <div class="col-span-1 sm:col-span-2 grid grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
             <div>
-              <label class="block text-[10px] font-bold text-slate-700 mb-0.5">Jumlah Order <span class="text-rose-600">*</span></label>
+              <label class="block text-[10px] font-bold text-slate-700 mb-0.5" title="Total pesanan / checkout (CO) pembeli selama sesi live">Jumlah Order / CO Pembeli <span class="text-rose-600">*</span></label>
               <input type="number" id="modal-live-orders-count" value="45" placeholder="45" min="0" required
                 class="w-full h-8 px-2 bg-white border border-slate-300 rounded-md font-bold text-slate-800 text-center">
             </div>
@@ -7802,7 +7799,7 @@
       photos.forEach(function (p, idx) {
         var tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50 transition-colors';
-        var thumbHtml = p.photo ? '<img src="' + p.photo + '" class="w-10 h-8 object-cover rounded border border-slate-300 mx-auto cursor-pointer" onclick="window.viewProofPhotoModal(' + idx + ')">' : '<span class="text-slate-400">Tersimpan</span>';
+        var thumbHtml = p.photo ? '<div class="flex items-center justify-center gap-1.5"><img src="' + p.photo + '" class="w-10 h-8 object-cover rounded border border-slate-300 cursor-pointer" onclick="window.viewProofPhotoModal(' + idx + ')" title="Klik untuk perbesar"><button type="button" onclick="window.downloadStage1Photo(' + idx + ')" class="px-2 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-[10px] font-bold cursor-pointer" title="Unduh Foto Bukti QC 1">📥 Unduh</button></div>' : '<span class="text-slate-400">Tersimpan</span>';
 
         tr.innerHTML = '<td class="p-2.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">' + p.time + '</td>' +
           '<td class="p-2.5 font-bold font-mono text-slate-900 whitespace-nowrap">' + p.resi + '</td>' +
@@ -13640,7 +13637,10 @@
     document.getElementById('lr-detail-viewers-avg').textContent = 'Avg: ' + (s.avgViewers || Math.round((s.viewers || 0) * 0.4));
 
     document.getElementById('lr-detail-cogs').textContent = window.formatRupiah(cogs);
-    document.getElementById('lr-detail-fee').textContent = window.formatRupiah(fee);
+    var lrFeeEl = document.getElementById('lr-detail-fee');
+    if (lrFeeEl) {
+      lrFeeEl.innerHTML = window.formatRupiah(fee) + ' <button type="button" onclick="window.openAdminFeeDetailModal(\'' + s.id + '\')" class="ml-1.5 px-1.5 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded text-[10px] font-bold hover:bg-indigo-100 cursor-pointer">🔍 Rincian</button>';
+    }
     document.getElementById('lr-detail-voucher').textContent = window.formatRupiah(s.otherCosts || s.voucher || 0);
     document.getElementById('lr-detail-rate-hour').textContent = window.formatRupiah(omsetPerHour) + ' / Jam';
 
@@ -15187,6 +15187,29 @@
     </div>
   </div>
 
+
+
+  <!-- MODAL: RINCIAN DETAIL BIAYA ADMIN MARKETPLACE (Finance & Owner) -->
+  <div id="modal-admin-fee-detail"
+    class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
+    onclick="if(event.target === this) window.closeModal('modal-admin-fee-detail')">
+    <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200 my-auto flex flex-col max-h-[90dvh]">
+      <div class="bg-slate-900 px-5 py-3.5 flex items-center justify-between text-white shrink-0">
+        <div>
+          <h4 class="font-bold text-sm">Rincian Detail Biaya Admin &amp; Potongan Platform</h4>
+          <p class="text-[11px] text-slate-300">Transparansi perhitungan potongan admin marketplace per transaksi</p>
+        </div>
+        <button onclick="window.closeModal('modal-admin-fee-detail')" class="text-slate-400 hover:text-white text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+      <div id="admin-fee-detail-body" class="p-5 overflow-y-auto space-y-4 text-xs">
+        <!-- Populated dynamically -->
+      </div>
+      <div class="p-3 bg-slate-50 border-t border-slate-200 flex justify-end shrink-0">
+        <button type="button" onclick="window.closeModal('modal-admin-fee-detail')"
+          class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-lg text-xs cursor-pointer">Tutup</button>
+      </div>
+    </div>
+  </div>
 
   <div id="modal-change-password"
     class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-[100000] hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto" style="padding-bottom: max(env(safe-area-inset-bottom, 0px), 52px);">
@@ -19503,6 +19526,132 @@ window.handleSaveLiveSession = function (e) {
         if (cQc === '[]' && window.appState && window.appState.data) window.appState.data.qcLogs = [];
       }
     } catch (eBootRst) {}
+
+
+    // =========================================================================
+    // QC 1 PHOTO DOWNLOAD + EXCEL BACKUP QC 1 & QC 2 + ADMIN FEE BREAKDOWN MODAL
+    // =========================================================================
+    window.downloadProofDataUrl = function (dataUrl, resi) {
+      if (!dataUrl) {
+        window.showToast('Foto bukti belum tersedia untuk diunduh!', 'warning');
+        return;
+      }
+      var a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = 'Bukti_QC1_' + (resi || Date.now()).replace(/[^A-Za-z0-9_-]/g, '') + '.jpg';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.showToast('📥 Mengunduh foto bukti QC 1 (' + (resi || '') + ')...', 'success');
+    };
+
+    window.downloadStage1Photo = function (idx) {
+      var photos = window.appState.data.qcProofPhotos || [];
+      var p = photos[idx];
+      if (!p || !p.photo) {
+        window.showToast('Foto tidak ditemukan!', 'warning');
+        return;
+      }
+      window.downloadProofDataUrl(p.photo, p.resi);
+    };
+
+    window.exportQCExcelBackup = function () {
+      var qc1 = window.appState.data.qcProofPhotos || [];
+      var qc2 = window.appState.data.qcLogs || [];
+      if (qc1.length === 0 && qc2.length === 0) {
+        window.showToast('Belum ada data QC 1 maupun QC 2 untuk diekspor!', 'warning');
+        return;
+      }
+      if (typeof XLSX === 'undefined') {
+        window.showToast('Library Excel belum termuat. Silakan refresh halaman.', 'error');
+        return;
+      }
+
+      var wb = XLSX.utils.book_new();
+
+      // Sheet 1: QC 1 Bukti Packing
+      var rows1 = [['No', 'Tanggal', 'Jam WIB', 'No. Resi', 'Toko', 'Kurir', 'Produk Spion', 'Petugas', 'Status Foto']];
+      qc1.forEach(function (p, i) {
+        rows1.push([i + 1, p.date || '-', p.time || '-', p.resi || '-', p.store || '-', p.courier || '-', p.product || '-', p.operator || '-', p.photo ? 'Tersedia (Arsip Web/Cloud)' : 'Tidak Ada']);
+      });
+      var ws1 = XLSX.utils.aoa_to_sheet(rows1);
+      if (qc1.length > 0) ws1['!autofilter'] = { ref: 'A1:I' + (qc1.length + 1) };
+      ws1['!cols'] = [{ wch: 5 }, { wch: 12 }, { wch: 12 }, { wch: 18 }, { wch: 22 }, { wch: 18 }, { wch: 34 }, { wch: 20 }, { wch: 22 }];
+      XLSX.utils.book_append_sheet(wb, ws1, 'QC 1 Bukti Packing');
+
+      // Sheet 2: QC 2 Validasi Kirim
+      var rows2 = [['No', 'Jam Scan', 'No. Resi', 'No. Pesanan', 'Tahap QC', 'Status Validasi', 'Petugas', 'Catatan']];
+      qc2.forEach(function (q, i) {
+        rows2.push([i + 1, q.time || '-', q.resi || '-', q.orderNo || '-', q.stage || 'QC 2', q.status || '-', q.checker || '-', q.notes || '-']);
+      });
+      var ws2 = XLSX.utils.aoa_to_sheet(rows2);
+      if (qc2.length > 0) ws2['!autofilter'] = { ref: 'A1:H' + (qc2.length + 1) };
+      ws2['!cols'] = [{ wch: 5 }, { wch: 14 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 20 }, { wch: 20 }, { wch: 30 }];
+      XLSX.utils.book_append_sheet(wb, ws2, 'QC 2 Validasi Kirim');
+
+      XLSX.writeFile(wb, 'Backup_Data_QC1_QC2_MJA_' + new Date().toISOString().slice(0, 10) + '.xlsx');
+      window.showToast('✅ Backup Excel QC 1 & QC 2 berhasil diunduh!', 'success');
+    };
+
+    window.openAdminFeeDetailModal = function (sessionId) {
+      var sessions = window.appState.data.liveSessions || [];
+      var targetList = sessionId ? sessions.filter(function (s) { return s.id === sessionId; }) : sessions;
+      var body = document.getElementById('admin-fee-detail-body');
+      if (!body) return;
+
+      if (targetList.length === 0) {
+        body.innerHTML = '<div class="p-6 text-center text-slate-400 italic">Belum ada data transaksi sesi live untuk dirinci.</div>';
+        window.openModal('modal-admin-fee-detail');
+        return;
+      }
+
+      var htmlOut = '';
+      targetList.forEach(function (s) {
+        var omset = Number(s.omset) || 0;
+        var totalFee = Number(s.fee) || 0;
+        var pctTotal = omset > 0 ? ((totalFee / omset) * 100) : 9.5;
+        // Breakdown proporsional komponen marketplace (5.5% Admin Dasar, 3.0% Gratis Ongkir Xtra, 1.0% Biaya Layanan = 9.5%)
+        var adminBase = Math.round(totalFee * (5.5 / 9.5));
+        var ongkirFee = Math.round(totalFee * (3.0 / 9.5));
+        var serviceFee = totalFee - adminBase - ongkirFee;
+
+        var pctBase = omset > 0 ? ((adminBase / omset) * 100).toFixed(2) : '5.50';
+        var pctOngkir = omset > 0 ? ((ongkirFee / omset) * 100).toFixed(2) : '3.00';
+        var pctService = omset > 0 ? ((serviceFee / omset) * 100).toFixed(2) : '1.00';
+
+        htmlOut += '<div class="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">' +
+          '<div class="bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">' +
+            '<div><span class="font-mono font-black text-indigo-700">' + (s.id || '-') + '</span> &bull; <strong class="text-slate-800">' + (s.store || '-') + '</strong></div>' +
+            '<div class="text-[11px] text-slate-500">Host: <strong>' + (s.host || '-') + '</strong> &bull; ' + (s.date || '-') + '</div>' +
+          '</div>' +
+          '<div class="p-4 space-y-2">' +
+            '<div class="flex justify-between text-slate-600 pb-2 border-b border-slate-100">' +
+              '<span>Omset Kotor Transaksi:</span>' +
+              '<span class="font-mono font-bold text-slate-900">' + window.formatRupiah(omset) + '</span>' +
+            '</div>' +
+            '<div class="flex justify-between text-slate-700">' +
+              '<span>1. Komisi / Biaya Admin Dasar Platform (~' + pctBase + '%):</span>' +
+              '<span class="font-mono font-semibold text-rose-600">' + window.formatRupiah(adminBase) + '</span>' +
+            '</div>' +
+            '<div class="flex justify-between text-slate-700">' +
+              '<span>2. Program Gratis Ongkir Xtra / Bebas Ongkir (~' + pctOngkir + '%):</span>' +
+              '<span class="font-mono font-semibold text-rose-600">' + window.formatRupiah(ongkirFee) + '</span>' +
+            '</div>' +
+            '<div class="flex justify-between text-slate-700">' +
+              '<span>3. Biaya Layanan &amp; Proses Sistem (~' + pctService + '%):</span>' +
+              '<span class="font-mono font-semibold text-rose-600">' + window.formatRupiah(serviceFee) + '</span>' +
+            '</div>' +
+            '<div class="flex justify-between pt-2 border-t border-slate-200 font-black text-slate-900 bg-rose-50/60 p-2 rounded-lg">' +
+              '<span>TOTAL POTONGAN BIAYA ADMIN (' + pctTotal.toFixed(1) + '%):</span>' +
+              '<span class="font-mono text-rose-700 text-sm">' + window.formatRupiah(totalFee) + '</span>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      });
+
+      body.innerHTML = htmlOut;
+      window.openModal('modal-admin-fee-detail');
+    };
 
 </script><!-- END ENGINE-MJA-V8 -->
 </body>
