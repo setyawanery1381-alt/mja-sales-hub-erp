@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261130_v29';
+      var APP_BUILD_VER = '20261130_v30';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -17922,10 +17922,7 @@ window.handleSaveLiveSession = function (e) {
       };
       scan(window.appState && window.appState.data && window.appState.data.liveSessions);
       scan(window.appState && window.appState.data && window.appState.data.deletedSalesLogs);
-      try {
-        var delRefs = JSON.parse(localStorage.getItem('mja_deleted_sales_refs') || '[]');
-        scan(delRefs);
-      } catch (eG) {}
+
       return 'LS-' + String(maxNum + 1).padStart(2, '0');
     };
 
@@ -19598,15 +19595,24 @@ window.handleSaveLiveSession = function (e) {
               });
             }
 
-            var _delSalesRefs = [];
-            try { _delSalesRefs = JSON.parse(localStorage.getItem('mja_deleted_sales_refs') || '[]'); } catch (eDs) {}
+            try { localStorage.removeItem('mja_deleted_sales_refs'); } catch (eDs) {}
 
-            // C. Live Sessions
+            // C. Live Sessions (Single Source of Truth dari Supabase - identik di semua device!)
             var liveRes = await sb.from('live_sessions').select('*').order('session_date', { ascending: false }).order('created_at', { ascending: false }).limit(200);
             if (!liveRes.error && Array.isArray(liveRes.data)) {
               window.appState.data.liveSessions = liveRes.data.filter(function (r) {
-                return r.notes !== '__DELETED__' && _delSalesRefs.indexOf(String(r.session_code)) === -1;
+                return r.notes !== '__DELETED__';
               }).map(function (r) {
+                var parsedSold = Array.isArray(r.sold_products) ? r.sold_products : [];
+                var cleanNote = r.notes || '';
+                if (cleanNote && cleanNote.trim().indexOf('{') === 0) {
+                  try {
+                    var nObj = JSON.parse(cleanNote);
+                    if (parsedSold.length === 0 && Array.isArray(nObj.soldProducts)) parsedSold = nObj.soldProducts;
+                    cleanNote = nObj.note || '';
+                  } catch (eN) {}
+                }
+                var computedQty = Number(r.total_items_sold) || (parsedSold.length > 0 ? parsedSold.reduce(function(a,b){ return a + (Number(b.qty)||0); }, 0) : 0);
                 return {
                   id: r.session_code,
                   date: r.session_date,
@@ -19623,13 +19629,13 @@ window.handleSaveLiveSession = function (e) {
                   voucher: Number(r.store_voucher) || 0,
                   cogs: Number(r.total_cogs) || 0,
                   margin: Number(r.net_margin) || 0,
-                  qty: Number(r.total_items_sold) || 0,
-                  items: Number(r.total_items_sold) || 0,
-                  soldProducts: Array.isArray(r.sold_products) ? r.sold_products : [],
+                  qty: computedQty,
+                  items: computedQty,
+                  soldProducts: parsedSold,
                   createdAt: r.created_at,
                   updatedAt: r.updated_at || r.created_at,
                   inputTime: r.created_at ? new Date(r.created_at).toLocaleTimeString('id-ID', { hour12: false, timeZone: 'Asia/Jakarta' }).replace(/\./g, ':') + ' WIB' : (r.start_time ? r.start_time + ':00 WIB' : ''),
-                  notes: r.notes || '',
+                  notes: cleanNote,
                   proof: r.proof_url || ''
                 };
               });
@@ -19639,7 +19645,7 @@ window.handleSaveLiveSession = function (e) {
             var ordRes = await sb.from('sales_orders').select('*').order('created_at', { ascending: false }).limit(250);
             if (!ordRes.error && Array.isArray(ordRes.data)) {
               window.appState.data.orders = ordRes.data.filter(function (r) {
-                return r.notes !== '__DELETED__' && r.status_qc !== 'deleted' && _delSalesRefs.indexOf(String(r.order_code)) === -1 && _delSalesRefs.indexOf(String(r.resi_no || '')) === -1;
+                return r.notes !== '__DELETED__' && r.status_qc !== 'deleted';
               }).map(function (r) {
                 return {
                   id: r.order_no,
