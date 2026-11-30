@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261130_v27';
+      var APP_BUILD_VER = '20261130_v28';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -18036,6 +18036,35 @@ window.handleSaveLiveSession = function (e) {
       localStorage.setItem('mja_clean_liveSessions', JSON.stringify(window.appState.data.liveSessions));
     } catch (eLs) { }
 
+    // Sinkronisasi Real-Time Langsung ke Supabase (live_sessions) agar Laptop Admin/Finance/Owner langsung terupdate
+    if (window.sbClient) {
+      window.sbClient.from('live_sessions').upsert({
+        session_code: newSession.id,
+        store_name: newSession.store,
+        host_name: newSession.host,
+        session_date: newSession.date,
+        start_time: newSession.startTime || '09:00',
+        end_time: newSession.endTime || '12:00',
+        duration_text: newSession.duration || '2 Jam',
+        peak_viewers: Number(newSession.viewers) || 0,
+        gross_revenue: Number(newSession.omset) || 0,
+        platform_fee: Number(newSession.fee) || 0,
+        ads_cost: Number(newSession.ads) || 0,
+        store_voucher: 0,
+        total_cogs: Number(newSession.cogs) || 0,
+        net_margin: Number(newSession.margin) || 0,
+        total_items_sold: Number(newSession.items) || 0,
+        sold_products: Array.isArray(newSession.soldProducts) ? newSession.soldProducts : [],
+        notes: newSession.notes || '',
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'session_code' }).then(function (res) {
+        if (res && res.error) {
+          console.warn('[Supabase LiveSession] Error:', res.error);
+          window.showToast('Gagal sinkron live ke Supabase: ' + (res.error.message || 'Error'), 'warning');
+        }
+      });
+    }
+
     // Kirim Jam Live ke Google Spreadsheet (User Req 2)
     if (window.GAS_ENDPOINT_URL) {
       try {
@@ -19666,7 +19695,7 @@ window.handleSaveLiveSession = function (e) {
                 var nt = String(m.notes || '');
                 var resetMatch = nt.match(/SYSTEM_RESET_EPOCH:(\d+)/);
                 if (resetMatch && resetMatch[1]) {
-                  var rEpoch = Number(resetMatch[1]) || 0;
+                  var rEpoch = m.created_at ? new Date(m.created_at).getTime() : (Number(resetMatch[1]) || 0);
                   if (rEpoch > latestResetEpoch) latestResetEpoch = rEpoch;
                 }
                 var matchRef = nt.match(/hapus Penjualan Detail \(([^)]+)\)/i);
@@ -20024,9 +20053,21 @@ window.handleSaveLiveSession = function (e) {
               }, { onConflict: 'att_code' });
             } else if (action === 'saveLiveSession') {
               var itemsArr = [];
+              var parsedNotesText = payload.notes || '';
               try {
-                itemsArr = typeof payload.items === 'string' ? JSON.parse(payload.items) : (payload.items || []);
-              } catch (e) {}
+                if (typeof payload.notes === 'string' && payload.notes.trim().indexOf('{') === 0) {
+                  var nObj = JSON.parse(payload.notes);
+                  if (Array.isArray(nObj.soldProducts)) itemsArr = nObj.soldProducts;
+                  parsedNotesText = nObj.note || '';
+                }
+              } catch (eN) {}
+              if (itemsArr.length === 0) {
+                try {
+                  var rawIt = typeof payload.items === 'string' ? JSON.parse(payload.items) : payload.items;
+                  if (Array.isArray(rawIt)) itemsArr = rawIt;
+                } catch (e) {}
+              }
+              var totalSoldQty = Number(payload.qty) || (Array.isArray(itemsArr) && itemsArr.length > 0 ? itemsArr.reduce(function(a,b){ return a + (Number(b.qty)||0); }, 0) : Number(payload.items) || 0);
               await sb.from('live_sessions').upsert({
                 session_code: String(payload.id || ('LS-' + Date.now())),
                 store_name: payload.store || 'TikTok Shop Live',
@@ -20042,9 +20083,9 @@ window.handleSaveLiveSession = function (e) {
                 store_voucher: Number(payload.voucher) || 0,
                 total_cogs: Number(payload.cogs) || 0,
                 net_margin: Number(payload.margin) || 0,
-                total_items_sold: Number(payload.qty) || 0,
+                total_items_sold: totalSoldQty,
                 sold_products: itemsArr,
-                notes: payload.notes || '',
+                notes: parsedNotesText,
                 updated_at: new Date().toISOString()
               }, { onConflict: 'session_code' });
             } else if (action === 'deleteLiveSession') {
