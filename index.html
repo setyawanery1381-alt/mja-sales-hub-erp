@@ -214,6 +214,32 @@
         font-size: 12.5px !important;
       }
     }
+    /* Active Bottom Nav Indicator on Mobile */
+    #mobile-bottom-nav .bnav-item {
+      position: relative !important;
+      border-radius: 10px !important;
+      transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease !important;
+    }
+    #mobile-bottom-nav .bnav-item.bnav-active {
+      background-color: #EEF2FF !important;
+      color: #2B3A9F !important;
+      font-weight: 800 !important;
+    }
+    #mobile-bottom-nav .bnav-item.bnav-active svg {
+      color: #2B3A9F !important;
+      stroke-width: 2.3 !important;
+    }
+    #mobile-bottom-nav .bnav-item.bnav-active::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 26px;
+      height: 3px;
+      border-radius: 999px;
+      background-color: #2B3A9F;
+    }
   </style>
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
@@ -222,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261129_v14';
+      var APP_BUILD_VER = '20261130_v15';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -20205,8 +20231,67 @@ window.handleSaveLiveSession = function (e) {
         });
       };
 
+      window.updateMobileBottomNavActive = function (sectionId) {
+        var bnav = document.getElementById('mobile-bottom-nav');
+        if (!bnav) return;
+        var items = bnav.querySelectorAll('.bnav-item');
+        items.forEach(function (btn) {
+          btn.classList.remove('bnav-active', 'bg-[#EAF0FF]', 'text-[#2B3A9F]', 'font-bold');
+          if (!btn.classList.contains('text-[#6B7280]')) btn.classList.add('text-[#6B7280]');
+        });
+
+        var targetSec = sectionId || (window.appState && window.appState.currentSection) || '';
+        if (!targetSec) {
+          var visible = document.querySelector('.content-section:not(.hidden)');
+          if (visible) targetSec = visible.id;
+        }
+        if (targetSec) {
+          var activeBtn = document.getElementById('bnav-' + targetSec);
+          if (activeBtn) {
+            activeBtn.classList.remove('text-[#6B7280]');
+            activeBtn.classList.add('bnav-active');
+          }
+        }
+      };
+
+      // Hook navigateTo, renderBottomNav, and toggleMobileDrawer so bottom nav always stays highlighted
+      var _origNavForBnav = window.navigateTo;
+      if (typeof _origNavForBnav === 'function') {
+        window.navigateTo = function (sectionId) {
+          var res = _origNavForBnav.apply(this, arguments);
+          setTimeout(function () { window.updateMobileBottomNavActive(sectionId); }, 10);
+          return res;
+        };
+      }
+      var _origRenderBnav = window.renderBottomNav;
+      if (typeof _origRenderBnav === 'function') {
+        window.renderBottomNav = function () {
+          var res = _origRenderBnav.apply(this, arguments);
+          setTimeout(function () { window.updateMobileBottomNavActive(); }, 10);
+          return res;
+        };
+      }
+      var _origToggleDrawer = window.toggleMobileDrawer;
+      if (typeof _origToggleDrawer === 'function') {
+        window.toggleMobileDrawer = function () {
+          var res = _origToggleDrawer.apply(this, arguments);
+          setTimeout(function () {
+            var drawer = document.getElementById('mobile-drawer');
+            var moreBtn = document.getElementById('bnav-btn-more') || document.getElementById('bnav-btn-more-initial');
+            if (drawer && !drawer.classList.contains('hidden') && moreBtn) {
+              document.querySelectorAll('#mobile-bottom-nav .bnav-item').forEach(function (b) { b.classList.remove('bnav-active'); });
+              moreBtn.classList.add('bnav-active');
+            } else {
+              window.updateMobileBottomNavActive();
+            }
+          }, 20);
+          return res;
+        };
+      }
+
       document.addEventListener('DOMContentLoaded', function () {
         window.enhanceMobileTableCards();
+        setTimeout(function () { window.updateMobileBottomNavActive(); }, 120);
         var timer = null;
         var observer = new MutationObserver(function () {
           if (timer) clearTimeout(timer);
