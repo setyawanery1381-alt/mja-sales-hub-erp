@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261130_v18';
+      var APP_BUILD_VER = '20261130_v19';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -7016,8 +7016,8 @@
     // Role Allowed Sections Helper
     window.getRoleAllowedSections = function (role) {
       if (role === 'warehouse') {
-        // GUDANG: Order & Cetak Resi, Inventori Stok, Scan QC Kirim, Penerimaan Retur, dan Absensi
-        return ['section-orders', 'section-inventory', 'section-qc-scan', 'section-returns', 'section-attendance'];
+        // GUDANG: Semua operasional gudang + Penjualan Detail & Laporan Live (tanpa Admin IT)
+        return ['section-orders', 'section-inventory', 'section-qc-scan', 'section-returns', 'section-sales-detail', 'section-live-reports', 'section-attendance'];
       } else if (role === 'host') {
         // HOST LIVE: Khusus menu rekap sesi live, penjualan detail, dan absensi
         return ['section-live', 'section-attendance', 'section-sales-detail'];
@@ -16173,7 +16173,7 @@
   // 3. RBAC & NAVIGASI SISTEM LENGKAP
   window.getRoleAllowedSections = function (role) {
     if (role === 'warehouse') {
-      return ['section-orders', 'section-inventory', 'section-qc-scan', 'section-returns', 'section-attendance'];
+      return ['section-orders', 'section-inventory', 'section-qc-scan', 'section-returns', 'section-sales-detail', 'section-live-reports', 'section-attendance'];
     } else if (role === 'host') {
       return ['section-live', 'section-sales-detail', 'section-attendance'];
     } else if (role === 'finance') {
@@ -16283,7 +16283,7 @@
     } else if (sectionId === 'section-live' && role !== 'host') {
       window.showToast('Akses Ditolak: Menu Rekap Sesi Live hanya bisa diakses dan dilakukan oleh user Host Live!', 'error');
       sectionId = allowed[0] || 'section-dashboard';
-    } else if (sectionId === 'section-live-reports' && (role === 'host' || role === 'warehouse')) {
+    } else if (sectionId === 'section-live-reports' && role === 'host') {
       window.showToast('Akses Terbatas: Menu Laporan Live hanya dapat diakses oleh Manajemen/Admin!', 'warning');
       sectionId = allowed[0] || 'section-attendance';
     } else if (allowed.indexOf(sectionId) === -1) {
