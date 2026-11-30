@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261130_v21';
+      var APP_BUILD_VER = '20261130_v22';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -4288,6 +4288,37 @@
                 </thead>
                 <tbody id="sd-table-body" class="divide-y divide-slate-100">
                   <!-- Dynamically populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Audit Log Penghapusan Penjualan (Transparansi Owner, Finance, Admin IT & Gudang) -->
+          <div class="bg-white p-4 rounded-xl border border-rose-200 shadow-sm space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <div>
+                <h4 class="font-bold text-sm text-slate-800 flex items-center gap-1.5">
+                  <span>🗑️</span>
+                  <span>Laporan Detail Penghapusan Penjualan</span>
+                </h4>
+                <p class="text-[11px] text-slate-500">Mencatat siapa yang menghapus, waktu lengkap (jam, menit, detik, tanggal, bulan, tahun), dan nominal/stok yang dikembalikan</p>
+              </div>
+              <span id="sd-deleted-audit-count" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">0 Dihapus</span>
+            </div>
+            <div class="border border-slate-200 rounded-xl overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead class="bg-rose-50/70 text-rose-900 font-bold border-b border-rose-200 uppercase text-[10px] tracking-wider whitespace-nowrap">
+                  <tr>
+                    <th class="p-2.5">Waktu Hapus (Hari, Tgl, Bln, Thn &amp; Jam:Mnt:Dtk)</th>
+                    <th class="p-2.5">Dihapus Oleh</th>
+                    <th class="p-2.5">No Ref &amp; Saluran</th>
+                    <th class="p-2.5">Toko &amp; Host Asal</th>
+                    <th class="p-2.5">SKU &amp; Qty Dikembalikan</th>
+                    <th class="p-2.5 text-right">Omset Dihapus</th>
+                  </tr>
+                </thead>
+                <tbody id="sd-deleted-audit-body" class="divide-y divide-slate-100">
+                  <tr><td colspan="6" class="p-4 text-center text-slate-400 italic">Belum ada riwayat penghapusan penjualan.</td></tr>
                 </tbody>
               </table>
             </div>
@@ -17089,7 +17120,15 @@
       var safeSrc = String(it.source || '').replace(/'/g, "\\'");
       var safeRef = String(it.refId || '').replace(/'/g, "\\'");
       var safeSku = String(it.sku || '').replace(/'/g, "\\'");
+      var safeName = String(it.name || '-').replace(/'/g, "\\'");
+      var safeStore = String(it.store || '-').replace(/'/g, "\\'");
+      var safeOp = String(it.operator || '-').replace(/'/g, "\\'");
       var safeQty = Number(it.qty) || 0;
+      var safeOmset = Number(it.omset) || 0;
+      var canDeleteSales = (currentRole === 'warehouse' || currentRole === 'admin');
+      var actionCellHtml = canDeleteSales
+        ? '<button type="button" onclick="window.deleteSalesDetailItem(\'' + safeSrc + '\', \'' + safeRef + '\', \'' + safeSku + '\', ' + safeQty + ', ' + safeOmset + ', \'' + safeStore + '\', \'' + safeOp + '\', \'' + safeName + '\')" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded text-[11px] font-bold cursor-pointer" title="Hapus & Kembalikan Stok ke Inventori">Hapus</button>'
+        : '<span class="text-[10px] text-slate-400 italic">Gudang / IT</span>';
 
       return '<tr class="hover:bg-slate-50 transition-colors">' +
         '<td class="p-3 font-mono text-[11px] text-slate-700 whitespace-nowrap">' + wibFormatted + '</td>' +
@@ -17104,25 +17143,120 @@
         '<td class="p-3 text-center font-bold text-slate-900 whitespace-nowrap">' + it.qty + ' pcs</td>' +
         '<td class="p-3 text-right text-slate-600 whitespace-nowrap">' + window.formatRupiah(it.price) + '</td>' +
         '<td class="p-3 text-right font-black text-emerald-700 whitespace-nowrap">' + window.formatRupiah(it.omset) + '</td>' +
-        '<td class="p-3 text-right whitespace-nowrap">' +
-          '<button type="button" onclick="window.deleteSalesDetailItem(\'' + safeSrc + '\', \'' + safeRef + '\', \'' + safeSku + '\', ' + safeQty + ')" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded text-[11px] font-bold cursor-pointer" title="Hapus & Kembalikan Stok ke Inventori">Hapus</button>' +
-        '</td>' +
+        '<td class="p-3 text-right whitespace-nowrap">' + actionCellHtml + '</td>' +
         '</tr>';
+    }).join('');
+    if (typeof window.renderDeletedSalesAuditLogs === 'function') window.renderDeletedSalesAuditLogs();
+  };
+
+  window.renderDeletedSalesAuditLogs = function () {
+    var tbody = document.getElementById('sd-deleted-audit-body');
+    var countEl = document.getElementById('sd-deleted-audit-count');
+    if (!tbody) return;
+
+    var logs = (window.appState && window.appState.data && window.appState.data.deletedSalesLogs) || [];
+    if (logs.length === 0) {
+      try {
+        var saved = localStorage.getItem('mja_deleted_sales_audit_logs');
+        if (saved) {
+          var parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            logs = parsed;
+            window.appState.data.deletedSalesLogs = parsed;
+          }
+        }
+      } catch (eL) {}
+    }
+
+    if (countEl) countEl.textContent = logs.length + ' Dihapus';
+    if (logs.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-slate-400 italic">Belum ada riwayat penghapusan penjualan.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = logs.map(function (l) {
+      var roleBadge = l.deletedRole === 'Admin IT'
+        ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">Admin IT</span>'
+        : '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">' + (l.deletedRole || 'Gudang') + '</span>';
+      var srcBadge = l.source === 'live' ? 'Live Sesi' : 'Order POS';
+      return '<tr class="hover:bg-rose-50/30 transition-colors">' +
+        '<td class="p-2.5 whitespace-nowrap">' +
+          '<div class="font-bold text-slate-800">' + (l.dateFull || '-') + '</div>' +
+          '<div class="text-[11px] font-mono font-bold text-rose-700">' + (l.timeFull || '-') + '</div>' +
+        '</td>' +
+        '<td class="p-2.5 whitespace-nowrap">' +
+          '<div class="font-bold text-slate-900">' + (l.deletedBy || '-') + '</div>' +
+          '<div class="mt-0.5">' + roleBadge + '</div>' +
+        '</td>' +
+        '<td class="p-2.5 whitespace-nowrap">' +
+          '<div class="font-mono font-bold text-slate-900">' + (l.refId || '-') + '</div>' +
+          '<div class="text-[10px] text-slate-500">' + srcBadge + '</div>' +
+        '</td>' +
+        '<td class="p-2.5">' +
+          '<div class="font-semibold text-slate-800">' + (l.store || '-') + '</div>' +
+          '<div class="text-[10px] text-slate-500">Host/Op: ' + (l.operator || '-') + '</div>' +
+        '</td>' +
+        '<td class="p-2.5">' +
+          '<div class="font-bold text-slate-900">' + (l.sku || '-') + ' <span class="text-emerald-700">(+' + (l.qty || 0) + ' pcs)</span></div>' +
+          '<div class="text-[10px] text-slate-500">' + (l.name || '-') + '</div>' +
+        '</td>' +
+        '<td class="p-2.5 text-right font-black text-rose-700 whitespace-nowrap">' + window.formatRupiah(l.omset || 0) + '</td>' +
+      '</tr>';
     }).join('');
   };
 
-  window.deleteSalesDetailItem = async function (source, refId, sku, qty) {
+  window.deleteSalesDetailItem = async function (source, refId, sku, qty, omset, storeName, origOp, itemName) {
+    var role = window.appState.currentRole || 'warehouse';
+    if (role !== 'warehouse' && role !== 'admin') {
+      window.showToast('Akses Ditolak: Hapus Penjualan Detail hanya diizinkan untuk Gudang dan Admin IT!', 'error');
+      return;
+    }
+
     qty = Number(qty) || 0;
+    omset = Number(omset) || 0;
     var ok = confirm('⚠️ HAPUS DETAIL PENJUALAN & KEMBALIKAN STOK?\n\n' +
       'No Ref: ' + refId + '\n' +
       'SKU: ' + sku + ' (' + qty + ' pcs)\n\n' +
-      'Stok sebanyak ' + qty + ' pcs akan otomatis dikembalikan ke Katalog Inventori dan disinkronkan ke Supabase.');
+      'Stok sebanyak ' + qty + ' pcs akan otomatis dikembalikan ke Katalog Inventori, riwayat penghapusan dicatat, dan disinkronkan ke Supabase.');
     if (!ok) return;
+
+    var now = new Date();
+    var days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    var months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    var opName = (window.appState.currentUser && window.appState.currentUser.name) || (role === 'admin' ? 'Admin IT' : 'Gudang');
+    var roleLabel = role === 'admin' ? 'Admin IT' : 'Gudang';
+    var dateFull = days[now.getDay()] + ', ' + String(now.getDate()).padStart(2, '0') + ' ' + months[now.getMonth()] + ' ' + now.getFullYear();
+    var timeFull = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + ':' + String(now.getSeconds()).padStart(2, '0') + ' WIB';
+
+    var auditEntry = {
+      id: 'DEL-' + Date.now(),
+      deletedBy: opName,
+      deletedRole: roleLabel,
+      dateFull: dateFull,
+      timeFull: timeFull,
+      refId: refId,
+      source: source,
+      store: storeName || '-',
+      operator: origOp || '-',
+      sku: sku,
+      name: itemName || sku,
+      qty: qty,
+      omset: omset,
+      createdAt: now.toISOString()
+    };
+    if (!window.appState.data.deletedSalesLogs) window.appState.data.deletedSalesLogs = [];
+    window.appState.data.deletedSalesLogs.unshift(auditEntry);
+    try {
+      localStorage.setItem('mja_deleted_sales_audit_logs', JSON.stringify(window.appState.data.deletedSalesLogs.slice(0, 150)));
+    } catch (eAud) {}
 
     // 1. Kembalikan stok ke Inventori
     var invList = window.appState.data.inventory || [];
     var inv = invList.find(function (i) { return i.sku === sku; });
     var restoredStock = null;
+    var mutNoteText = 'Pengembalian stok dari hapus Penjualan Detail (' + refId + ')';
+    var auditPayloadStr = mutNoteText + ' | AUDIT_JSON:' + JSON.stringify(auditEntry);
+
     if (inv && qty > 0) {
       var curPhys = inv.physicalStock !== undefined ? Number(inv.physicalStock) : Number(inv.stock || 0);
       var newPhys = curPhys + qty;
@@ -17132,10 +17266,6 @@
       restoredStock = inv.stock;
 
       // Catat di Riwayat Mutasi Stok
-      var now = new Date();
-      var days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-      var months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-      var opName = (window.appState.currentUser && window.appState.currentUser.name) || 'Admin';
       var mutId = 'MUT-' + Date.now();
       var mutEntry = {
         id: mutId,
@@ -17143,13 +17273,13 @@
         date: now.getDate(),
         month: months[now.getMonth()],
         year: now.getFullYear(),
-        time: now.toTimeString().slice(0, 8) + ' WIB',
+        time: timeFull,
         operator: opName,
         sku: inv.sku,
         name: inv.name || sku,
         diff: qty,
         finalStock: inv.stock,
-        notes: 'Pengembalian stok dari hapus Penjualan Detail (' + refId + ')'
+        notes: mutNoteText
       };
       if (!window.appState.data.stockLogs) window.appState.data.stockLogs = [];
       window.appState.data.stockLogs.unshift(mutEntry);
@@ -17160,14 +17290,19 @@
             stock_a: inv.stockA,
             updated_at: new Date().toISOString()
           }).eq('kode', inv.sku);
-          await window.sbClient.from('inventory_mutations').insert({
-            sku: inv.sku,
-            mutation_type: 'in',
-            qty: qty,
-            notes: opName + ' | ' + mutEntry.notes
-          });
         } catch (eSbInv) { console.warn('[Supabase Restore Stock] Error:', eSbInv); }
       }
+    }
+
+    if (window.sbClient) {
+      try {
+        await window.sbClient.from('inventory_mutations').insert({
+          sku: sku || 'SALES-DEL',
+          mutation_type: 'in',
+          qty: Math.max(1, qty),
+          notes: opName + ' | ' + auditPayloadStr
+        });
+      } catch (eSbMut) { console.warn('[Supabase Audit Delete Sales] Error:', eSbMut); }
     }
 
     // 2. Hapus item / transaksi dari liveSessions atau orders
@@ -19456,11 +19591,23 @@ window.handleSaveLiveSession = function (e) {
             var mutRes = await sb.from('inventory_mutations').select('*').order('created_at', { ascending: false }).limit(150);
             if (!mutRes.error && Array.isArray(mutRes.data)) {
               var remoteDeletedRefs = [];
+              var parsedAuditLogs = [];
               mutRes.data.forEach(function (m) {
                 var nt = String(m.notes || '');
                 var matchRef = nt.match(/hapus Penjualan Detail \(([^)]+)\)/i);
                 if (matchRef && matchRef[1]) remoteDeletedRefs.push(String(matchRef[1]).trim());
+                var auditIdx = nt.indexOf('AUDIT_JSON:');
+                if (auditIdx !== -1) {
+                  try {
+                    var obj = JSON.parse(nt.slice(auditIdx + 11));
+                    if (obj && obj.refId) parsedAuditLogs.push(obj);
+                  } catch (ePa) {}
+                }
               });
+              if (parsedAuditLogs.length > 0) {
+                window.appState.data.deletedSalesLogs = parsedAuditLogs;
+                try { localStorage.setItem('mja_deleted_sales_audit_logs', JSON.stringify(parsedAuditLogs.slice(0, 150))); } catch (eSa) {}
+              }
               if (remoteDeletedRefs.length > 0) {
                 window.appState.data.liveSessions = (window.appState.data.liveSessions || []).filter(function (s) {
                   return remoteDeletedRefs.indexOf(String(s.id)) === -1;
@@ -19486,7 +19633,7 @@ window.handleSaveLiveSession = function (e) {
                   diff: (m.mutation_type === 'out' || m.mutation_type === 'live_sale') ? -m.qty : m.qty,
                   finalStock: '-',
                   operator: (m.notes || '').split('|')[0].trim() || 'Staff',
-                  notes: m.notes || ''
+                  notes: String(m.notes || '').split(' | AUDIT_JSON:')[0]
                 };
               });
             }
@@ -19591,6 +19738,7 @@ window.handleSaveLiveSession = function (e) {
           try { if (typeof window.renderAttendanceLogs === 'function') window.renderAttendanceLogs(); } catch (e) {}
           try { if (typeof window.renderAllAttendanceReport === 'function') window.renderAllAttendanceReport(); } catch (e) {}
           try { if (typeof window.renderSalesDetailReport === 'function') window.renderSalesDetailReport(); } catch (e) {}
+          try { if (typeof window.renderDeletedSalesAuditLogs === 'function') window.renderDeletedSalesAuditLogs(); } catch (e) {}
           try { if (typeof window.renderDashboardMetrics === 'function') window.renderDashboardMetrics(); } catch (e) {}
         },
 
