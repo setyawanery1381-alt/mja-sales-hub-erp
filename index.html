@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261130_v20';
+      var APP_BUILD_VER = '20261130_v21';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -14754,6 +14754,7 @@
   // 1. SINKRONISASI DUA ARAH SESI LIVE DARI GOOGLE SPREADSHEET
     window.syncLiveSessionsFromGAS = function (isManual) {
     if (!window.GAS_ENDPOINT_URL) return;
+    if (!isManual && window.MJA_SB && window.MJA_SB.isConnected) return;
 
     if (isManual) {
       window.showToast('Menghubungkan ke Google Spreadsheet...', 'info');
@@ -14766,7 +14767,11 @@
       .then(function (res) { return res.json(); })
       .then(function (data) {
         if (data && data.success) {
-          var rawSessions = data.sessions || [];
+          var _delRefsGas = [];
+          try { _delRefsGas = JSON.parse(localStorage.getItem('mja_deleted_sales_refs') || '[]'); } catch (eDg) {}
+          var rawSessions = (data.sessions || []).filter(function (s) {
+            return _delRefsGas.indexOf(String(s.id)) === -1;
+          });
 
           // DETEKSI MARKER RESET TERAKHIR DARI GOOGLE SHEETS
           var lastResetIdx = -1;
@@ -17201,6 +17206,11 @@
             if (delSales.indexOf(String(refId)) === -1) delSales.push(String(refId));
             localStorage.setItem('mja_deleted_sales_refs', JSON.stringify(delSales));
           } catch (eDelLS) {}
+          if (window.GAS_ENDPOINT_URL) {
+            try {
+              fetch(window.GAS_ENDPOINT_URL + '?action=deleteLiveSession&id=' + encodeURIComponent(refId) + '&t=' + Date.now()).catch(function () {});
+            } catch (eGasDel) {}
+          }
           if (window.sbClient) {
             try {
               var delRes = await window.sbClient.from('live_sessions').delete().eq('session_code', refId).select();
@@ -19551,6 +19561,12 @@ window.handleSaveLiveSession = function (e) {
               });
             }
 
+            try {
+              localStorage.setItem('mja_live_sessions', JSON.stringify(window.appState.data.liveSessions || []));
+              localStorage.setItem('mja_clean_liveSessions', JSON.stringify(window.appState.data.liveSessions || []));
+              localStorage.setItem('mja_orders', JSON.stringify(window.appState.data.orders || []));
+              localStorage.setItem('mja_clean_orders', JSON.stringify(window.appState.data.orders || []));
+            } catch (eSyncLS) {}
             this.hasLoadedInitial = true;
             this.triggerAllRenders();
             console.log('[Supabase] Semua modul berhasil dimuat!');
