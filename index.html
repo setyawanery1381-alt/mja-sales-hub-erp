@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261130_v25';
+      var APP_BUILD_VER = '20261130_v26';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -16285,7 +16285,7 @@
       }
     }
 
-    // Strict Guard: Pastikan akses Gudang (dan semua peran non-admin) tidak pernah mendapat menu Admin IT
+    // Strict Guard: Pastikan akses Gudang (dan semua peran non-admin) tidak pernah mendapat menu Admin IT, dan pulihkan untuk Admin IT
     if (role !== 'admin') {
       ['it-admin-nav-item', 'nav-section-users', 'drawer-item-section-users', 'section-users'].forEach(function (adminElId) {
         var el = document.getElementById(adminElId);
@@ -16294,6 +16294,16 @@
           el.style.display = 'none';
         }
       });
+    } else {
+      ['it-admin-nav-item', 'nav-section-users', 'drawer-item-section-users'].forEach(function (adminElId) {
+        var el = document.getElementById(adminElId);
+        if (el) {
+          el.classList.remove('hidden');
+          el.style.display = '';
+        }
+      });
+      var secUsers = document.getElementById('section-users');
+      if (secUsers) secUsers.style.display = '';
     }
 
     // Sembunyikan tombol ekspor untuk role Gudang & Host Live
