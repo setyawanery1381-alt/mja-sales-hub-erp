@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261130_v17';
+      var APP_BUILD_VER = '20261130_v18';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -17200,8 +17200,23 @@
           }
         } else {
           sessions.splice(sIdx, 1);
+          try {
+            var delSales = JSON.parse(localStorage.getItem('mja_deleted_sales_refs') || '[]');
+            if (delSales.indexOf(String(refId)) === -1) delSales.push(String(refId));
+            localStorage.setItem('mja_deleted_sales_refs', JSON.stringify(delSales));
+          } catch (eDelLS) {}
           if (window.sbClient) {
-            try { await window.sbClient.from('live_sessions').delete().eq('session_code', refId); } catch (eD) {}
+            try {
+              var delRes = await window.sbClient.from('live_sessions').delete().eq('session_code', refId).select();
+              if (delRes.error || !delRes.data || delRes.data.length === 0) {
+                await window.sbClient.from('live_sessions').update({
+                  notes: '__DELETED__',
+                  gross_revenue: 0,
+                  total_items_sold: 0,
+                  sold_products: []
+                }).eq('session_code', refId);
+              }
+            } catch (eD) {}
           }
         }
       }
@@ -17233,8 +17248,25 @@
           }
         } else {
           orders.splice(oIdx, 1);
+          try {
+            var delOrdSales = JSON.parse(localStorage.getItem('mja_deleted_sales_refs') || '[]');
+            if (orderCode && delOrdSales.indexOf(String(orderCode)) === -1) delOrdSales.push(String(orderCode));
+            if (refId && delOrdSales.indexOf(String(refId)) === -1) delOrdSales.push(String(refId));
+            localStorage.setItem('mja_deleted_sales_refs', JSON.stringify(delOrdSales));
+          } catch (eDelOrdLS) {}
           if (window.sbClient && orderCode) {
-            try { await window.sbClient.from('sales_orders').delete().eq('order_code', orderCode); } catch (eDo) {}
+            try {
+              var delOrdRes = await window.sbClient.from('sales_orders').delete().eq('order_code', orderCode).select();
+              if (delOrdRes.error || !delOrdRes.data || delOrdRes.data.length === 0) {
+                await window.sbClient.from('sales_orders').update({
+                  notes: '__DELETED__',
+                  status_qc: 'deleted',
+                  total_amount: 0,
+                  qty: 0,
+                  items_json: []
+                }).eq('order_code', orderCode);
+              }
+            } catch (eDo) {}
           }
         }
       }
@@ -19328,10 +19360,15 @@ window.handleSaveLiveSession = function (e) {
               });
             }
 
+            var _delSalesRefs = [];
+            try { _delSalesRefs = JSON.parse(localStorage.getItem('mja_deleted_sales_refs') || '[]'); } catch (eDs) {}
+
             // C. Live Sessions
             var liveRes = await sb.from('live_sessions').select('*').order('session_date', { ascending: false }).order('created_at', { ascending: false }).limit(200);
             if (!liveRes.error && Array.isArray(liveRes.data)) {
-              window.appState.data.liveSessions = liveRes.data.map(function (r) {
+              window.appState.data.liveSessions = liveRes.data.filter(function (r) {
+                return r.notes !== '__DELETED__' && _delSalesRefs.indexOf(String(r.session_code)) === -1;
+              }).map(function (r) {
                 return {
                   id: r.session_code,
                   date: r.session_date,
@@ -19362,7 +19399,9 @@ window.handleSaveLiveSession = function (e) {
             // D. Sales Orders & Quick POS Invoices
             var ordRes = await sb.from('sales_orders').select('*').order('created_at', { ascending: false }).limit(250);
             if (!ordRes.error && Array.isArray(ordRes.data)) {
-              window.appState.data.orders = ordRes.data.map(function (r) {
+              window.appState.data.orders = ordRes.data.filter(function (r) {
+                return r.notes !== '__DELETED__' && r.status_qc !== 'deleted' && _delSalesRefs.indexOf(String(r.order_code)) === -1 && _delSalesRefs.indexOf(String(r.resi_no || '')) === -1;
+              }).map(function (r) {
                 return {
                   id: r.order_no,
                   orderNo: r.order_no,
