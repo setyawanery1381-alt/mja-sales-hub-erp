@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261130_v24';
+      var APP_BUILD_VER = '20261130_v25';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -8950,7 +8950,7 @@
 
       if (chkQC) {
         window.appState.data.qcLogs = [];
-        window.appState.data.qcProofPhotos = {};
+        window.appState.data.qcProofPhotos = [];
         try {
           localStorage.setItem('mja_clean_qcLogs', '[]');
           localStorage.setItem('mja_qc_logs', '[]');
@@ -8976,10 +8976,14 @@
       }
       if (chkLive) {
         window.appState.data.liveSessions = [];
+        window.appState.data.deletedSalesLogs = [];
         try {
           localStorage.setItem('mja_clean_liveSessions', '[]');
           localStorage.setItem('mja_live_sessions', '[]');
+          localStorage.removeItem('mja_deleted_sales_refs');
+          localStorage.removeItem('mja_deleted_sales_audit_logs');
         } catch (e) {}
+        if (typeof window.renderDeletedSalesAuditLogs === 'function') window.renderDeletedSalesAuditLogs();
       }
       if (chkStock) {
         window.appState.data.stockLogs = [];
