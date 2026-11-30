@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261130_v19';
+      var APP_BUILD_VER = '20261130_v20';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -7016,8 +7016,8 @@
     // Role Allowed Sections Helper
     window.getRoleAllowedSections = function (role) {
       if (role === 'warehouse') {
-        // GUDANG: Semua operasional gudang + Penjualan Detail & Laporan Live (tanpa Admin IT)
-        return ['section-orders', 'section-inventory', 'section-qc-scan', 'section-returns', 'section-sales-detail', 'section-live-reports', 'section-attendance'];
+        // GUDANG: Dashboard Eksekutif + operasional gudang + Penjualan Detail & Laporan Live (tanpa Admin IT)
+        return ['section-dashboard', 'section-orders', 'section-inventory', 'section-qc-scan', 'section-returns', 'section-sales-detail', 'section-live-reports', 'section-attendance'];
       } else if (role === 'host') {
         // HOST LIVE: Khusus menu rekap sesi live, penjualan detail, dan absensi
         return ['section-live', 'section-attendance', 'section-sales-detail'];
@@ -16173,7 +16173,7 @@
   // 3. RBAC & NAVIGASI SISTEM LENGKAP
   window.getRoleAllowedSections = function (role) {
     if (role === 'warehouse') {
-      return ['section-orders', 'section-inventory', 'section-qc-scan', 'section-returns', 'section-sales-detail', 'section-live-reports', 'section-attendance'];
+      return ['section-dashboard', 'section-orders', 'section-inventory', 'section-qc-scan', 'section-returns', 'section-sales-detail', 'section-live-reports', 'section-attendance'];
     } else if (role === 'host') {
       return ['section-live', 'section-sales-detail', 'section-attendance'];
     } else if (role === 'finance') {
@@ -17156,14 +17156,10 @@
             updated_at: new Date().toISOString()
           }).eq('kode', inv.sku);
           await window.sbClient.from('inventory_mutations').insert({
-            mutation_code: mutId,
             sku: inv.sku,
-            product_name: inv.name || sku,
-            mutation_type: 'RESTORE_DELETE_SALES',
-            qty_change: qty,
-            stock_after: inv.stock,
-            operator_name: opName,
-            notes: mutEntry.notes
+            mutation_type: 'in',
+            qty: qty,
+            notes: opName + ' | ' + mutEntry.notes
           });
         } catch (eSbInv) { console.warn('[Supabase Restore Stock] Error:', eSbInv); }
       }
@@ -19449,6 +19445,20 @@ window.handleSaveLiveSession = function (e) {
             // E1. Inventory Mutations (Histori Revisi & Mutasi Stok)
             var mutRes = await sb.from('inventory_mutations').select('*').order('created_at', { ascending: false }).limit(150);
             if (!mutRes.error && Array.isArray(mutRes.data)) {
+              var remoteDeletedRefs = [];
+              mutRes.data.forEach(function (m) {
+                var nt = String(m.notes || '');
+                var matchRef = nt.match(/hapus Penjualan Detail \(([^)]+)\)/i);
+                if (matchRef && matchRef[1]) remoteDeletedRefs.push(String(matchRef[1]).trim());
+              });
+              if (remoteDeletedRefs.length > 0) {
+                window.appState.data.liveSessions = (window.appState.data.liveSessions || []).filter(function (s) {
+                  return remoteDeletedRefs.indexOf(String(s.id)) === -1;
+                });
+                window.appState.data.orders = (window.appState.data.orders || []).filter(function (o) {
+                  return remoteDeletedRefs.indexOf(String(o.id)) === -1 && remoteDeletedRefs.indexOf(String(o.resi || '')) === -1;
+                });
+              }
               var daysId = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
               var monthsId = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
               window.appState.data.stockLogs = mutRes.data.map(function (m) {

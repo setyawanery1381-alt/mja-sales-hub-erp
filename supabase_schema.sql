@@ -311,7 +311,7 @@ drop policy if exists "live_sessions_update" on public.live_sessions;
 create policy "live_sessions_update" on public.live_sessions for update to authenticated using (public.has_role(array['host','finance','owner']));
 
 drop policy if exists "live_sessions_delete" on public.live_sessions;
-create policy "live_sessions_delete" on public.live_sessions for delete to authenticated using (public.has_role(array['admin','owner','finance','host']));
+create policy "live_sessions_delete" on public.live_sessions for delete to authenticated using (public.has_role(array['admin','owner','finance','host','warehouse']));
 
 -- ----------------------------------------------------------------------------
 -- K. TRANSAKSI PENJUALAN & QUICK POS INVOICE (SALES_ORDERS)
