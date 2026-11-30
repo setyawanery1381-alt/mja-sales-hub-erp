@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261130_v28';
+      var APP_BUILD_VER = '20261130_v29';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -19842,7 +19842,15 @@ window.handleSaveLiveSession = function (e) {
               });
             }
 
+            var hasActiveSales = ((window.appState.data.liveSessions || []).length > 0) || ((window.appState.data.orders || []).length > 0);
+            if (window.appState && window.appState.data) {
+              window.appState.data.isResetMetrics = !hasActiveSales;
+            }
             try {
+              if (hasActiveSales) {
+                localStorage.removeItem('mja_system_was_reset');
+                localStorage.removeItem('mja_metrics_is_reset');
+              }
               localStorage.setItem('mja_live_sessions', JSON.stringify(window.appState.data.liveSessions || []));
               localStorage.setItem('mja_clean_liveSessions', JSON.stringify(window.appState.data.liveSessions || []));
               localStorage.setItem('mja_orders', JSON.stringify(window.appState.data.orders || []));
@@ -19876,9 +19884,16 @@ window.handleSaveLiveSession = function (e) {
           try { if (typeof window.renderDashboardMetrics === 'function') window.renderDashboardMetrics(); } catch (e) {}
         },
 
-        // 4. Subscribe Supabase Realtime WebSocket (Update seketika lintas perangkat!)
+        // 4. Subscribe Supabase Realtime WebSocket + resilient 8s sync fallback
         subscribeRealtime: function () {
           var self = this;
+          if (!this._pollTimer) {
+            this._pollTimer = setInterval(function () {
+              if (self.isConnected && window.appState && window.appState.isAuth && !document.hidden) {
+                self.loadAllFromSupabase();
+              }
+            }, 8000);
+          }
           if (this.realtimeChannel) return;
 
           var tables = ['app_settings', 'inventory_items', 'inventory_mutations', 'live_sessions', 'sales_orders', 'qc_logs', 'qc_stage1_proofs', 'returns', 'attendance_logs'];
