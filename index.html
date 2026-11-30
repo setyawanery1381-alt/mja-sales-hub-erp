@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261130_v22';
+      var APP_BUILD_VER = '20261130_v23';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -13157,8 +13157,8 @@
     var user = window.appState.currentUser;
     var role = user ? user.role : 'admin';
 
-    // Guard hak akses: Hanya Admin, Owner, & Finance
-    if (role === 'host' || role === 'warehouse') {
+    // Guard hak akses: Manajemen, Admin, Finance, & Gudang (hanya Host Live yang dibatasi)
+    if (role === 'host') {
       var allowedSecs = (typeof window.getRoleAllowedSections === 'function') ? window.getRoleAllowedSections(role) : ['section-live'];
       if (window.appState.currentSection === 'section-live-reports') {
         window.showToast('Akses Terbatas: Menu Laporan Live hanya dapat diakses oleh Manajemen & Admin!', 'warning');
