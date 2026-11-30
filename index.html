@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261130_v26';
+      var APP_BUILD_VER = '20261130_v27';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -9014,10 +9014,43 @@
           if (chkLive) sbTasks.push(window.sbClient.from('live_sessions').delete().not('id', 'is', null));
           if (chkStock) sbTasks.push(window.sbClient.from('inventory_mutations').delete().not('id', 'is', null));
           await Promise.allSettled(sbTasks);
-          // Juga panggil RPC reset jika sudah terpasang
-          await window.sbClient.rpc('rpc_system_reset', {
-            p_qc: chkQC, p_att: chkAtt, p_orders: chkOrders, p_live: chkLive, p_stock: chkStock
-          }).catch(function(){});
+          // Fallback soft-delete jika RLS delete pada live_sessions/sales_orders terbatas
+          if (chkLive) {
+            try {
+              await window.sbClient.from('live_sessions').update({
+                notes: '__DELETED__',
+                gross_revenue: 0,
+                total_items_sold: 0,
+                sold_products: []
+              }).not('id', 'is', null);
+            } catch (eFallbackLive) {}
+          }
+          if (chkOrders) {
+            try {
+              await window.sbClient.from('sales_orders').update({
+                notes: '__DELETED__',
+                status_qc: 'deleted',
+                total_amount: 0,
+                qty: 0,
+                items_json: []
+              }).not('id', 'is', null);
+            } catch (eFallbackOrd) {}
+          }
+          // Tulis penanda global SYSTEM_RESET_EPOCH ke Supabase agar seluruh perangkat (Laptop 2 & HP) langsung ikut 0!
+          try {
+            await window.sbClient.from('inventory_mutations').insert({
+              sku: 'SYSTEM-RESET',
+              mutation_type: 'in',
+              qty: 1,
+              notes: 'SYSTEM_RESET_EPOCH:' + resetEpoch
+            });
+          } catch (eResetMarker) {}
+          // Juga panggil RPC reset jika sudah terpasang (tanpa .catch langsung pada PostgrestBuilder)
+          try {
+            await window.sbClient.rpc('rpc_system_reset', {
+              p_qc: chkQC, p_att: chkAtt, p_orders: chkOrders, p_live: chkLive, p_stock: chkStock
+            });
+          } catch (eRpc) {}
         } catch (eSbReset) {
           console.warn('[Supabase Reset] Error:', eSbReset);
         }
@@ -19628,8 +19661,14 @@ window.handleSaveLiveSession = function (e) {
             if (!mutRes.error && Array.isArray(mutRes.data)) {
               var remoteDeletedMap = {};
               var parsedAuditLogs = [];
+              var latestResetEpoch = 0;
               mutRes.data.forEach(function (m) {
                 var nt = String(m.notes || '');
+                var resetMatch = nt.match(/SYSTEM_RESET_EPOCH:(\d+)/);
+                if (resetMatch && resetMatch[1]) {
+                  var rEpoch = Number(resetMatch[1]) || 0;
+                  if (rEpoch > latestResetEpoch) latestResetEpoch = rEpoch;
+                }
                 var matchRef = nt.match(/hapus Penjualan Detail \(([^)]+)\)/i);
                 var delTs = m.created_at ? new Date(m.created_at).getTime() : 0;
                 if (matchRef && matchRef[1]) {
@@ -19650,6 +19689,20 @@ window.handleSaveLiveSession = function (e) {
                 window.appState.data.deletedSalesLogs = parsedAuditLogs;
                 try { localStorage.setItem('mja_deleted_sales_audit_logs', JSON.stringify(parsedAuditLogs.slice(0, 150))); } catch (eSa) {}
               }
+              if (latestResetEpoch > 0) {
+                window.appState.data.liveSessions = (window.appState.data.liveSessions || []).filter(function (s) {
+                  var sTs = new Date(s.updatedAt || s.createdAt || s.inputTimestamp || 0).getTime();
+                  return sTs > latestResetEpoch;
+                });
+                window.appState.data.orders = (window.appState.data.orders || []).filter(function (o) {
+                  var oTs = new Date(o.updatedAt || o.createdAt || 0).getTime();
+                  return oTs > latestResetEpoch;
+                });
+                parsedAuditLogs = parsedAuditLogs.filter(function (a) {
+                  var aTs = new Date(a.createdAt || 0).getTime();
+                  return aTs > latestResetEpoch;
+                });
+              }
               if (Object.keys(remoteDeletedMap).length > 0) {
                 window.appState.data.liveSessions = (window.appState.data.liveSessions || []).filter(function (s) {
                   var dTs = remoteDeletedMap[String(s.id)];
@@ -19666,7 +19719,11 @@ window.handleSaveLiveSession = function (e) {
               }
               var daysId = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
               var monthsId = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-              window.appState.data.stockLogs = mutRes.data.map(function (m) {
+              window.appState.data.stockLogs = mutRes.data.filter(function (m) {
+                if (m.sku === 'SYSTEM-RESET' || String(m.notes || '').indexOf('SYSTEM_RESET_EPOCH:') !== -1) return false;
+                if (latestResetEpoch > 0 && m.created_at && new Date(m.created_at).getTime() <= latestResetEpoch) return false;
+                return true;
+              }).map(function (m) {
                 var dt = m.created_at ? new Date(m.created_at) : new Date();
                 return {
                   id: m.id,
