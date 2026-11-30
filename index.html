@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261130_v23';
+      var APP_BUILD_VER = '20261130_v24';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -17861,8 +17861,29 @@ window.handleSaveLiveSession = function (e) {
       if ((curMinTotal - endMinTotal) > 120) sopStatus = 'late';
     } catch (eSop) { sopStatus = 'valid'; }
 
+    window.generateNextLiveSessionId = function () {
+      var maxNum = 0;
+      var scan = function (arr) {
+        (arr || []).forEach(function (x) {
+          var idStr = String((x && (x.id || x.refId || x)) || '');
+          var m = idStr.match(/^LS-(\d+)$/i);
+          if (m) {
+            var n = parseInt(m[1], 10);
+            if (n > maxNum) maxNum = n;
+          }
+        });
+      };
+      scan(window.appState && window.appState.data && window.appState.data.liveSessions);
+      scan(window.appState && window.appState.data && window.appState.data.deletedSalesLogs);
+      try {
+        var delRefs = JSON.parse(localStorage.getItem('mja_deleted_sales_refs') || '[]');
+        scan(delRefs);
+      } catch (eG) {}
+      return 'LS-' + String(maxNum + 1).padStart(2, '0');
+    };
+
     var newSession = {
-      id: 'LS-0' + ((window.appState.data.liveSessions || []).length + 1),
+      id: window.generateNextLiveSessionId(),
       store: store,
       host: host,
       branch: 'Cabang 1 (Pusat)',
@@ -19530,6 +19551,7 @@ window.handleSaveLiveSession = function (e) {
                   items: Number(r.total_items_sold) || 0,
                   soldProducts: Array.isArray(r.sold_products) ? r.sold_products : [],
                   createdAt: r.created_at,
+                  updatedAt: r.updated_at || r.created_at,
                   inputTime: r.created_at ? new Date(r.created_at).toLocaleTimeString('id-ID', { hour12: false, timeZone: 'Asia/Jakarta' }).replace(/\./g, ':') + ' WIB' : (r.start_time ? r.start_time + ':00 WIB' : ''),
                   notes: r.notes || '',
                   proof: r.proof_url || ''
@@ -19590,12 +19612,18 @@ window.handleSaveLiveSession = function (e) {
             // E1. Inventory Mutations (Histori Revisi & Mutasi Stok)
             var mutRes = await sb.from('inventory_mutations').select('*').order('created_at', { ascending: false }).limit(150);
             if (!mutRes.error && Array.isArray(mutRes.data)) {
-              var remoteDeletedRefs = [];
+              var remoteDeletedMap = {};
               var parsedAuditLogs = [];
               mutRes.data.forEach(function (m) {
                 var nt = String(m.notes || '');
                 var matchRef = nt.match(/hapus Penjualan Detail \(([^)]+)\)/i);
-                if (matchRef && matchRef[1]) remoteDeletedRefs.push(String(matchRef[1]).trim());
+                var delTs = m.created_at ? new Date(m.created_at).getTime() : 0;
+                if (matchRef && matchRef[1]) {
+                  var rKey = String(matchRef[1]).trim();
+                  if (!remoteDeletedMap[rKey] || delTs > remoteDeletedMap[rKey]) {
+                    remoteDeletedMap[rKey] = delTs || Date.now();
+                  }
+                }
                 var auditIdx = nt.indexOf('AUDIT_JSON:');
                 if (auditIdx !== -1) {
                   try {
@@ -19608,12 +19636,18 @@ window.handleSaveLiveSession = function (e) {
                 window.appState.data.deletedSalesLogs = parsedAuditLogs;
                 try { localStorage.setItem('mja_deleted_sales_audit_logs', JSON.stringify(parsedAuditLogs.slice(0, 150))); } catch (eSa) {}
               }
-              if (remoteDeletedRefs.length > 0) {
+              if (Object.keys(remoteDeletedMap).length > 0) {
                 window.appState.data.liveSessions = (window.appState.data.liveSessions || []).filter(function (s) {
-                  return remoteDeletedRefs.indexOf(String(s.id)) === -1;
+                  var dTs = remoteDeletedMap[String(s.id)];
+                  if (!dTs) return true;
+                  var sTs = new Date(s.updatedAt || s.createdAt || s.inputTimestamp || 0).getTime();
+                  return sTs > dTs;
                 });
                 window.appState.data.orders = (window.appState.data.orders || []).filter(function (o) {
-                  return remoteDeletedRefs.indexOf(String(o.id)) === -1 && remoteDeletedRefs.indexOf(String(o.resi || '')) === -1;
+                  var dTs = remoteDeletedMap[String(o.id)] || remoteDeletedMap[String(o.resi || '')];
+                  if (!dTs) return true;
+                  var oTs = new Date(o.updatedAt || o.createdAt || 0).getTime();
+                  return oTs > dTs;
                 });
               }
               var daysId = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
@@ -19926,7 +19960,7 @@ window.handleSaveLiveSession = function (e) {
                 session_code: String(payload.id || ('LS-' + Date.now())),
                 store_name: payload.store || 'TikTok Shop Live',
                 host_name: payload.host || 'Host MJA',
-                session_date: (payload.date && /^d{4}-d{2}-d{2}$/.test(payload.date)) ? payload.date : new Date().toISOString().slice(0, 10),
+                session_date: (payload.date && /^\d{4}-\d{2}-\d{2}$/.test(payload.date)) ? payload.date : new Date().toISOString().slice(0, 10),
                 start_time: payload.startTime || '09:00',
                 end_time: payload.endTime || '12:00',
                 duration_text: payload.duration || '2 Jam',
@@ -19939,7 +19973,8 @@ window.handleSaveLiveSession = function (e) {
                 net_margin: Number(payload.margin) || 0,
                 total_items_sold: Number(payload.qty) || 0,
                 sold_products: itemsArr,
-                notes: payload.notes || ''
+                notes: payload.notes || '',
+                updated_at: new Date().toISOString()
               }, { onConflict: 'session_code' });
             } else if (action === 'deleteLiveSession') {
               await sb.from('live_sessions').delete().eq('session_code', String(payload.id));
