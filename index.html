@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261130_v30';
+      var APP_BUILD_VER = '20261130_v31';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -2086,6 +2086,19 @@
                       <option value="Spion Innova Reborn Type V/Q/Venturer Chrome">Spion Innova Reborn Type V/Q/Venturer Chrome</option>
                       <option value="Spion Lipat NMAX All New Model Batman">Spion Lipat NMAX All New Model Batman</option>
                     </select>
+                  </div>
+
+                  <!-- BUG2 FIX: Input qty produk per resi (antisipasi 1 resi > 1 produk / qty > 1) -->
+                  <div class="flex items-center gap-3 p-3 bg-blue-50 border border-blue-200 rounded-xl">
+                    <div class="flex-1">
+                      <label class="block text-xs font-semibold text-blue-800 mb-1">🔢 Qty Produk dalam 1 Resi Ini</label>
+                      <input type="number" id="qc-stage1-prod-qty" value="1" min="1" max="99"
+                        class="w-full p-2 bg-white border border-blue-300 rounded-lg text-sm font-bold text-slate-900 text-center outline-none focus:ring-2 focus:ring-blue-400"
+                        placeholder="1">
+                    </div>
+                    <div class="text-[10px] text-blue-700 font-medium leading-tight max-w-[120px]">
+                      Isi lebih dari 1 jika 1 resi berisi beberapa unit produk spion
+                    </div>
                   </div>
 
                   <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center space-x-2 active:scale-95">
@@ -7963,6 +7976,9 @@
       var store = document.getElementById('qc-stage1-store').textContent || window.getActiveStoreName();
       var courier = document.getElementById('qc-stage1-courier').textContent;
       var product = document.getElementById('qc-stage1-product').value;
+      // BUG2 FIX: Ambil qty dari input (default 1 jika tidak ada)
+      var prodQtyEl = document.getElementById('qc-stage1-prod-qty');
+      var prodQty = prodQtyEl ? (Number(prodQtyEl.value) || 1) : 1;
       var user = window.appState.currentUser || { name: 'Petugas Gudang' };
       var opName = user.name || user.email.split('@')[0];
 
@@ -7981,6 +7997,7 @@
         store: store,
         courier: courier,
         product: product,
+        qty: prodQty, // BUG2 FIX
         time: timeStr,
         date: dateStr,
         operator: opName,
@@ -8232,9 +8249,9 @@
       window.currentModalPhotoMeta = { dataUrl: item.photo, resi: item.resi || 'QC1' };
       var img = document.getElementById('modal-photo-img');
       var meta = document.getElementById('modal-photo-meta');
-      if (img) img.src = item.photo;
+      if (img) { img.src = ''; img.src = item.photo; } // BUG4 FIX: Reset src agar selalu reload
       if (meta) meta.textContent = 'Bukti Packing: ' + item.resi + ' (' + item.store + ') - ' + item.time + ' | ' + item.operator;
-      window.resetPhotoModalZoom();
+      if (typeof window.resetPhotoModalZoom === 'function') window.resetPhotoModalZoom();
       var modal = document.getElementById('modal-view-photo');
       if (modal) modal.classList.remove('hidden');
     };
@@ -9750,7 +9767,15 @@
       // Only count non-instant orders
       var activeOrders = orders.filter(function (o) { return !o.isInstant && o.status !== 'cancelled'; });
       var totalPrinted = activeOrders.filter(function (o) { return o.printed; }).length;
-      var passedQC2 = activeOrders.filter(function (o) { return o.qcPassed || o.status === 'qc2_passed' || o.status === 'handed_over'; }).length;
+      var passedFromOrders = activeOrders.filter(function (o) { return o.qcPassed || o.status === 'qc2_passed' || o.status === 'handed_over'; }).length;
+      // BUG5 FIX: Hitung juga dari qcLogs valid unique resi (scan tanpa order terdaftar)
+      var validLogsResi = [];
+      logs.forEach(function (l) {
+        if (l.status === 'valid' && l.resi && validLogsResi.indexOf(l.resi) === -1) {
+          validLogsResi.push(l.resi);
+        }
+      });
+      var passedQC2 = Math.max(passedFromOrders, validLogsResi.length);
       var selisih = Math.max(0, totalPrinted - passedQC2);
       var doubleCount = logs.filter(function (l) { return l.status === 'double'; }).length;
 
@@ -11963,8 +11988,27 @@
         } catch (eR) { }
       }
 
+      // BUG7 FIX: Sync retur ke Supabase agar terlihat di semua device
+      if (window.sbClient) {
+        window.sbClient.from('returns').upsert({
+          return_code: newRetur.id,
+          resi_no: newRetur.resi,
+          condition: newRetur.condition,
+          notes: newRetur.notes,
+          return_time: new Date().toISOString(),
+          operator_name: (window.appState.currentUser && window.appState.currentUser.name) || 'Staff Gudang',
+          store_name: window.getActiveStoreName ? window.getActiveStoreName() : 'MJA Semarang',
+          effect_text: effectText
+        }, { onConflict: 'return_code' }).then(function (res) {
+          if (res && res.error) console.warn('[Supabase Retur] Error:', res.error.message);
+        });
+      }
+
       window.renderReturnsHistory();
+      // BUG7 FIX: Reset form + radio buttons manually
       document.getElementById('form-retur-input').reset();
+      var defaultRadio = document.querySelector('input[name="retur-condition"][value="layak_jual"]');
+      if (defaultRadio) defaultRadio.checked = true;
       window.showToast('Retur diproses: ' + effectText, isRestock ? 'success' : 'warning');
     };
 
@@ -15916,6 +15960,12 @@
 
       var attWatermark = document.getElementById('att-watermark-time');
       if (attWatermark) attWatermark.textContent = timeString;
+
+      // BUG3 FIX: Update jam live di area QC1 & QC2
+      var qc1TimeEl = document.getElementById('qc1-live-clock');
+      if (qc1TimeEl) qc1TimeEl.textContent = timeString;
+      var qc2TimeEl = document.getElementById('qc2-live-clock');
+      if (qc2TimeEl) qc2TimeEl.textContent = timeString;
     }
     tick();
     if (!window._mjaClockTimer) {
