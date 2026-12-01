@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261201_v49';
+      var APP_BUILD_VER = '20261201_v50';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -4482,8 +4482,8 @@
               <p class="text-xs text-slate-500">Atur hak akses akun berdasarkan peran (Owner, Finance, Live Host,
                 Gudang)</p>
             </div>
-            <button onclick="window.showToast('Gunakan tab Registrasi Karyawan untuk mendaftarkan akun baru.', 'info')"
-              class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold shadow-sm flex items-center space-x-1.5">
+            <button type="button" onclick="window.openModal('modal-add-user')"
+              class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold shadow-sm flex items-center space-x-1.5 cursor-pointer">
               <span>+ Tambah Pengguna Baru</span>
             </button>
           </div>
@@ -4504,6 +4504,46 @@
                   <!-- Populated by JS -->
                 </tbody>
               </table>
+            </div>
+          </div>
+
+          <!-- Modal Tambah Pengguna Baru (Admin IT) -->
+          <div id="modal-add-user" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md overflow-hidden">
+              <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <h4 class="font-bold text-sm">+ Tambah Akun Karyawan Baru</h4>
+                <button type="button" onclick="window.closeModal('modal-add-user')" class="text-slate-300 hover:text-white font-bold text-lg">&times;</button>
+              </div>
+              <form onsubmit="window.handleAdminAddUser(event)" class="p-5 space-y-3 text-xs">
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Nama Lengkap *</label>
+                  <input type="text" id="admin-add-name" required placeholder="Contoh: Jawier" class="w-full h-10 px-3 border border-slate-300 rounded-lg font-semibold">
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Email / Username Login *</label>
+                  <input type="text" id="admin-add-email" required placeholder="Contoh: jawier@mjasales.com" class="w-full h-10 px-3 border border-slate-300 rounded-lg font-semibold">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Peran (Role) *</label>
+                    <select id="admin-add-role" class="w-full h-10 px-2.5 border border-slate-300 rounded-lg font-semibold bg-white">
+                      <option value="host">Host Live</option>
+                      <option value="warehouse">Gudang &amp; QC</option>
+                      <option value="finance">Finance</option>
+                      <option value="owner">Owner</option>
+                      <option value="admin">IT Admin</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Kata Sandi *</label>
+                    <input type="text" id="admin-add-password" value="123456" required class="w-full h-10 px-3 border border-slate-300 rounded-lg font-mono font-bold">
+                  </div>
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                  <button type="button" onclick="window.closeModal('modal-add-user')" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 font-semibold">Batal</button>
+                  <button type="submit" class="px-5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold">Simpan Akun</button>
+                </div>
+              </form>
             </div>
           </div>
 
@@ -7609,7 +7649,76 @@
       }
     };
 
-    window.handleRegister = window.handleRegisterUser;
+    window.renderAdminUsersTable = function () {
+    var tbody = document.getElementById('table-users-body');
+    if (!tbody) return;
+    var users = (window.appState && window.appState.data && window.appState.data.users) || [];
+    if (users.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada data pengguna.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = users.map(function (u, idx) {
+      return '<tr class="hover:bg-slate-50">' +
+        '<td class="p-3 font-bold text-slate-800">' + (u.name || '-') + '</td>' +
+        '<td class="p-3 font-mono text-slate-600">' + (u.email || '-') + '</td>' +
+        '<td class="p-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold uppercase text-[10px]">' + (u.role || 'host') + '</span></td>' +
+        '<td class="p-3"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px]">Aktif</span></td>' +
+        '<td class="p-3 text-right">' +
+          (u.email !== 'admin@mja.co.id' ? '<button type="button" onclick="window.deleteAdminUser(' + idx + ')" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded text-[10px] font-bold">Hapus</button>' : '<span class="text-[10px] text-slate-400">Utama</span>') +
+        '</td>' +
+      '</tr>';
+    }).join('');
+  };
+
+  window.deleteAdminUser = function (idx) {
+    if (!window.appState || !window.appState.data || !Array.isArray(window.appState.data.users)) return;
+    window.appState.data.users.splice(idx, 1);
+    try { localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users)); } catch (e) {}
+    if (window.sbClient) {
+      window.sbClient.from('app_settings').upsert({ setting_key: 'registered_users', setting_value: JSON.stringify(window.appState.data.users) }, { onConflict: 'setting_key' }).then(function () {});
+    }
+    window.renderAdminUsersTable();
+    window.showToast('Akun pengguna berhasil dihapus.', 'success');
+  };
+
+  window.handleAdminAddUser = function (e) {
+    if (e && e.preventDefault) e.preventDefault();
+    var name = (document.getElementById('admin-add-name') && document.getElementById('admin-add-name').value.trim()) || '';
+    var email = (document.getElementById('admin-add-email') && document.getElementById('admin-add-email').value.trim().toLowerCase()) || '';
+    var role = (document.getElementById('admin-add-role') && document.getElementById('admin-add-role').value) || 'host';
+    var password = (document.getElementById('admin-add-password') && document.getElementById('admin-add-password').value) || '123456';
+    if (!name || !email) return;
+
+    if (!window.appState.data.users) window.appState.data.users = [];
+    var exists = window.appState.data.users.some(function (u) { return (u.email || '').toLowerCase() === email; });
+    if (exists) {
+      window.showToast('Email / username "' + email + '" sudah terdaftar!', 'warning');
+      return;
+    }
+
+    var newUser = {
+      email: email,
+      name: name,
+      role: role,
+      branch: 'Cabang 1 (Pusat & Gudang Utama)',
+      password: password,
+      nik: 'MJA-' + Date.now().toString().slice(-4)
+    };
+    window.appState.data.users.push(newUser);
+    try { localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users)); } catch (err) {}
+    if (window.sbClient) {
+      window.sbClient.from('app_settings').upsert({ setting_key: 'registered_users', setting_value: JSON.stringify(window.appState.data.users) }, { onConflict: 'setting_key' }).then(function () {});
+    }
+    window.renderAdminUsersTable();
+    window.closeModal('modal-add-user');
+    if (document.getElementById('admin-add-name')) document.getElementById('admin-add-name').value = '';
+    if (document.getElementById('admin-add-email')) document.getElementById('admin-add-email').value = '';
+    window.showToast('✅ Akun "' + name + '" (' + email + ') berhasil dibuat!', 'success');
+  };
+
+  setTimeout(function () { if (typeof window.renderAdminUsersTable === 'function') window.renderAdminUsersTable(); }, 1200);
+
+  window.handleRegister = window.handleRegisterUser;
 
   window.handleRegisterUser = function (e) {
       e.preventDefault();
@@ -16274,6 +16383,75 @@
     window.appState.data.users = defaultUsers;
     localStorage.setItem('mja_registered_users', JSON.stringify(defaultUsers));
   };
+
+  window.renderAdminUsersTable = function () {
+    var tbody = document.getElementById('table-users-body');
+    if (!tbody) return;
+    var users = (window.appState && window.appState.data && window.appState.data.users) || [];
+    if (users.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-400">Belum ada data pengguna.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = users.map(function (u, idx) {
+      return '<tr class="hover:bg-slate-50">' +
+        '<td class="p-3 font-bold text-slate-800">' + (u.name || '-') + '</td>' +
+        '<td class="p-3 font-mono text-slate-600">' + (u.email || '-') + '</td>' +
+        '<td class="p-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold uppercase text-[10px]">' + (u.role || 'host') + '</span></td>' +
+        '<td class="p-3"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px]">Aktif</span></td>' +
+        '<td class="p-3 text-right">' +
+          (u.email !== 'admin@mja.co.id' ? '<button type="button" onclick="window.deleteAdminUser(' + idx + ')" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded text-[10px] font-bold">Hapus</button>' : '<span class="text-[10px] text-slate-400">Utama</span>') +
+        '</td>' +
+      '</tr>';
+    }).join('');
+  };
+
+  window.deleteAdminUser = function (idx) {
+    if (!window.appState || !window.appState.data || !Array.isArray(window.appState.data.users)) return;
+    window.appState.data.users.splice(idx, 1);
+    try { localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users)); } catch (e) {}
+    if (window.sbClient) {
+      window.sbClient.from('app_settings').upsert({ setting_key: 'registered_users', setting_value: JSON.stringify(window.appState.data.users) }, { onConflict: 'setting_key' }).then(function () {});
+    }
+    window.renderAdminUsersTable();
+    window.showToast('Akun pengguna berhasil dihapus.', 'success');
+  };
+
+  window.handleAdminAddUser = function (e) {
+    if (e && e.preventDefault) e.preventDefault();
+    var name = (document.getElementById('admin-add-name') && document.getElementById('admin-add-name').value.trim()) || '';
+    var email = (document.getElementById('admin-add-email') && document.getElementById('admin-add-email').value.trim().toLowerCase()) || '';
+    var role = (document.getElementById('admin-add-role') && document.getElementById('admin-add-role').value) || 'host';
+    var password = (document.getElementById('admin-add-password') && document.getElementById('admin-add-password').value) || '123456';
+    if (!name || !email) return;
+
+    if (!window.appState.data.users) window.appState.data.users = [];
+    var exists = window.appState.data.users.some(function (u) { return (u.email || '').toLowerCase() === email; });
+    if (exists) {
+      window.showToast('Email / username "' + email + '" sudah terdaftar!', 'warning');
+      return;
+    }
+
+    var newUser = {
+      email: email,
+      name: name,
+      role: role,
+      branch: 'Cabang 1 (Pusat & Gudang Utama)',
+      password: password,
+      nik: 'MJA-' + Date.now().toString().slice(-4)
+    };
+    window.appState.data.users.push(newUser);
+    try { localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users)); } catch (err) {}
+    if (window.sbClient) {
+      window.sbClient.from('app_settings').upsert({ setting_key: 'registered_users', setting_value: JSON.stringify(window.appState.data.users) }, { onConflict: 'setting_key' }).then(function () {});
+    }
+    window.renderAdminUsersTable();
+    window.closeModal('modal-add-user');
+    if (document.getElementById('admin-add-name')) document.getElementById('admin-add-name').value = '';
+    if (document.getElementById('admin-add-email')) document.getElementById('admin-add-email').value = '';
+    window.showToast('✅ Akun "' + name + '" (' + email + ') berhasil dibuat!', 'success');
+  };
+
+  setTimeout(function () { if (typeof window.renderAdminUsersTable === 'function') window.renderAdminUsersTable(); }, 1200);
 
   window.handleRegister = window.handleRegisterUser;
 
