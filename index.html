@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261201_v39';
+      var APP_BUILD_VER = '20261201_v38';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -15521,9 +15521,8 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Nama Pembeli / Customer <span class="text-rose-600">*</span></label>
-            <input type="text" id="inv-buyer" list="inv-buyer-datalist" oninput="window.onInvBuyerInput()" onchange="window.onInvBuyerInput()" required placeholder="Contoh: Bpk. Hendra Wijaya / Buana Motor"
+            <input type="text" id="inv-buyer" required placeholder="Contoh: Bpk. Hendra Wijaya"
               class="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg font-bold text-slate-800 focus:outline-none focus:border-emerald-500">
-            <datalist id="inv-buyer-datalist"></datalist>
           </div>
           <div>
             <label class="block font-bold text-slate-700 mb-1">No. WhatsApp / HP</label>
@@ -15580,6 +15579,13 @@
             <input type="text" id="inv-bank-account" value="BAMBANG TULUS - BCA : 7961304362" placeholder="Nama Pemilik - Bank : No. Rekening"
               class="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg text-xs font-mono font-bold text-slate-800 focus:outline-none focus:border-emerald-500">
           </div>
+        </div>
+
+        <!-- Baris 5: Nama Pembuat / Admin Manual -->
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Nama Pembuat / Admin (Manual)</label>
+          <input type="text" id="inv-cashier" placeholder="Kosongkan untuk pakai nama akun login, atau ketik manual"
+            class="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:outline-none focus:border-emerald-500">
         </div>
 
         <!-- KOTAK PEMILIH PRODUK (The Core Request: Klik Produk -> Keluar Nama & Harga) -->
@@ -15781,28 +15787,28 @@
           </tbody>
           <tfoot class="border-t-2 border-slate-300 font-bold text-xs bg-slate-50">
             <tr>
-              <td colspan="6" class="py-1 px-2 text-right text-slate-600">Subtotal:</td>
-              <td class="py-1 px-2 text-right font-mono" id="print-inv-subtotal">Rp 0</td>
+              <td colspan="6" class="py-1 px-2 text-right text-slate-600 whitespace-nowrap">Subtotal:</td>
+              <td class="py-1 px-2 text-right font-mono whitespace-nowrap" id="print-inv-subtotal">Rp 0</td>
             </tr>
             <tr>
-              <td colspan="6" class="py-1 px-2 text-right text-slate-600">Diskon / Potongan:</td>
-              <td class="py-1 px-2 text-right font-mono text-rose-600" id="print-inv-discount">- Rp 0</td>
+              <td colspan="6" class="py-1 px-2 text-right text-slate-600 whitespace-nowrap">Diskon / Potongan:</td>
+              <td class="py-1 px-2 text-right font-mono text-rose-600 whitespace-nowrap" id="print-inv-discount">- Rp 0</td>
             </tr>
             <tr>
-              <td colspan="6" class="py-1 px-2 text-right text-slate-600">DPP:</td>
-              <td class="py-1 px-2 text-right font-mono" id="print-inv-dpp">Rp 0</td>
+              <td colspan="6" class="py-1 px-2 text-right text-slate-600 whitespace-nowrap">DPP:</td>
+              <td class="py-1 px-2 text-right font-mono whitespace-nowrap" id="print-inv-dpp">Rp 0</td>
             </tr>
             <tr>
-              <td colspan="6" class="py-1 px-2 text-right text-slate-600">PPN 11%:</td>
-              <td class="py-1 px-2 text-right font-mono" id="print-inv-ppn">Rp 0</td>
+              <td colspan="6" class="py-1 px-2 text-right text-slate-600 whitespace-nowrap">PPN 11%:</td>
+              <td class="py-1 px-2 text-right font-mono whitespace-nowrap" id="print-inv-ppn">Rp 0</td>
             </tr>
             <tr>
-              <td colspan="6" class="py-1 px-2 text-right text-slate-600">Ongkir:</td>
-              <td class="py-1 px-2 text-right font-mono" id="print-inv-shipping">Rp 0</td>
+              <td colspan="6" class="py-1 px-2 text-right text-slate-600 whitespace-nowrap">Ongkir:</td>
+              <td class="py-1 px-2 text-right font-mono whitespace-nowrap" id="print-inv-shipping">Rp 0</td>
             </tr>
             <tr class="bg-slate-200 text-slate-900 font-black text-sm">
-              <td colspan="6" class="py-2 px-2 text-right">TOTAL PAYMENT:</td>
-              <td class="py-2 px-2 text-right font-mono text-emerald-800" id="print-inv-grandtotal">Rp 0</td>
+              <td colspan="6" class="py-2 px-2 text-right whitespace-nowrap">TOTAL PAYMENT:</td>
+              <td class="py-2 px-2 text-right font-mono text-emerald-800 whitespace-nowrap" id="print-inv-grandtotal">Rp 0</td>
             </tr>
           </tfoot>
         </table>
@@ -15821,13 +15827,13 @@
 
         <!-- Tanda Tangan: Diterima Oleh & Dibuat Oleh -->
         <div class="flex justify-between items-end pt-4 text-[11px] text-slate-600">
-          <div class="text-center w-36">
+          <div class="text-center w-40">
             <p class="text-[10px] font-semibold text-slate-500 mb-10">Diterima oleh,</p>
-            <p class="font-bold text-slate-800 border-t border-slate-400 pt-1">( ............................ )</p>
+            <p class="font-bold text-slate-800 border-t border-slate-400 pt-1 whitespace-nowrap">(&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</p>
           </div>
-          <div class="text-center w-36">
+          <div class="text-center w-40">
             <p class="text-[10px] font-semibold text-slate-500 mb-10">Dibuat oleh,</p>
-            <p class="font-bold text-slate-800 border-t border-slate-400 pt-1" id="print-inv-cashier">MJA Staff</p>
+            <p class="font-bold text-slate-800 border-t border-slate-400 pt-1 whitespace-nowrap" id="print-inv-cashier">MJA Staff</p>
           </div>
         </div>
       </div>
@@ -19551,6 +19557,7 @@ window.handleSaveLiveSession = function (e) {
       var productsSummary = window.currentInvoiceItems.map(function(p) { return p.name + ' (' + p.qty + ' pcs)'; }).join('; ');
 
       var user = (window.appState && window.appState.currentUser) || { name: 'Admin Kasir' };
+      var invCashier = (document.getElementById('inv-cashier') && document.getElementById('inv-cashier').value.trim()) || user.name || 'Admin MJA';
 
       // Konstruksi objek pesanan baru
       var newOrder = {
@@ -19582,17 +19589,12 @@ window.handleSaveLiveSession = function (e) {
         time: new Date().toTimeString().slice(0, 5) + ' WIB',
         statusQC: 'Lolos QC (Invoice Lunas)',
         items: window.currentInvoiceItems.slice(),
-        cashier: user.name || 'Admin MJA'
+        cashier: invCashier
       };
 
       // Simpan ke appState
       if (!window.appState.data.orders) window.appState.data.orders = [];
       window.appState.data.orders.unshift(newOrder);
-
-      // Auto-register customer manual (nama, alamat, no HP)
-      if (typeof window.saveManualCustomer === 'function') {
-        window.saveManualCustomer({ name: invBuyer, phone: invPhone, address: invAddress });
-      }
 
       // Simpan riwayat invoice ke localStorage
       try {
@@ -19708,8 +19710,8 @@ window.handleSaveLiveSession = function (e) {
             '<td class="py-1 px-2 font-bold text-slate-800">' + it.name + ' <span class="text-[9px] text-slate-400 font-normal">(' + it.sku + ')</span></td>' +
             '<td class="py-1 px-2 text-center font-bold">' + it.qty + '</td>' +
             '<td class="py-1 px-2 text-center font-mono">' + (idx === 0 ? (inv.coli || '-') : '') + '</td>' +
-            '<td class="py-1 px-2 text-right font-mono">' + window.formatRupiah(it.price) + '</td>' +
-            '<td class="py-1 px-2 text-right font-mono font-bold text-slate-900">' + window.formatRupiah(it.subtotal || (it.price * it.qty)) + '</td>';
+            '<td class="py-1 px-2 text-right font-mono whitespace-nowrap">' + window.formatRupiah(it.price) + '</td>' +
+            '<td class="py-1 px-2 text-right font-mono font-bold text-slate-900 whitespace-nowrap">' + window.formatRupiah(it.subtotal || (it.price * it.qty)) + '</td>';
           tbody.appendChild(tr);
         });
       }
@@ -19740,79 +19742,6 @@ window.handleSaveLiveSession = function (e) {
       }
     };
 
-    window.getManualCustomersList = function () {
-      var list = [];
-      try {
-        list = JSON.parse(localStorage.getItem('mja_manual_customers') || '[]');
-        if (!Array.isArray(list)) list = [];
-      } catch (e) { list = []; }
-      // Gabungkan juga dari riwayat orders yang sudah ada
-      var orders = (window.appState && window.appState.data && window.appState.data.orders) || [];
-      orders.forEach(function (o) {
-        if (o.buyer && o.buyer.trim() && o.buyer !== 'Pelanggan Umum') {
-          var exists = list.some(function (c) { return (c.name || '').toLowerCase() === o.buyer.trim().toLowerCase(); });
-          if (!exists) {
-            list.push({ name: o.buyer.trim(), phone: o.phone || '', address: o.address || '' });
-          }
-        }
-      });
-      return list;
-    };
-
-    window.refreshManualCustomerDatalist = function () {
-      var dl = document.getElementById('inv-buyer-datalist');
-      if (!dl) return;
-      var list = window.getManualCustomersList();
-      dl.innerHTML = '';
-      list.forEach(function (c) {
-        var opt = document.createElement('option');
-        opt.value = c.name;
-        opt.textContent = (c.phone ? c.phone + ' • ' : '') + (c.address || '');
-        dl.appendChild(opt);
-      });
-    };
-
-    window.saveManualCustomer = function (cust) {
-      if (!cust || !cust.name) return;
-      var list = window.getManualCustomersList();
-      var idx = list.findIndex(function (c) { return (c.name || '').toLowerCase() === cust.name.trim().toLowerCase(); });
-      var entry = { name: cust.name.trim(), phone: (cust.phone || '').trim(), address: (cust.address || '').trim() };
-      if (idx !== -1) {
-        if (entry.phone) list[idx].phone = entry.phone;
-        if (entry.address) list[idx].address = entry.address;
-      } else {
-        list.unshift(entry);
-      }
-      try { localStorage.setItem('mja_manual_customers', JSON.stringify(list.slice(0, 500))); } catch (e) {}
-      window.refreshManualCustomerDatalist();
-      if (window.sbClient) {
-        window.sbClient.from('app_settings').upsert({ setting_key: 'manual_customers', setting_value: JSON.stringify(list.slice(0, 500)) }, { onConflict: 'setting_key' }).then(function () {});
-      }
-    };
-
-    window.onInvBuyerInput = function () {
-      var buyerEl = document.getElementById('inv-buyer');
-      if (!buyerEl) return;
-      var val = buyerEl.value.trim().toLowerCase();
-      if (!val || val.length < 2) return;
-      var list = window.getManualCustomersList();
-      var exact = list.find(function (c) { return (c.name || '').toLowerCase() === val; });
-      var match = exact;
-      if (!match && val.length >= 4) {
-        var partials = list.filter(function (c) { return (c.name || '').toLowerCase().indexOf(val) !== -1; });
-        if (partials.length === 1) match = partials[0];
-      }
-      if (match) {
-        var phoneEl = document.getElementById('inv-phone');
-        var addrEl = document.getElementById('inv-address');
-        if (exact && buyerEl.value !== match.name) buyerEl.value = match.name;
-        if (phoneEl && match.phone) phoneEl.value = match.phone;
-        if (addrEl && match.address) addrEl.value = match.address;
-      }
-    };
-
-    setTimeout(function () { if (typeof window.refreshManualCustomerDatalist === 'function') window.refreshManualCustomerDatalist(); }, 1000);
-
     window.previewInvoiceBeforeSave = function () {
       var totals = window.calcInvoiceTotals();
       var user = (window.appState && window.appState.currentUser) || { name: 'Admin MJA' };
@@ -19830,7 +19759,7 @@ window.handleSaveLiveSession = function (e) {
         coli: (document.getElementById('inv-coli') && Number(document.getElementById('inv-coli').value)) || 1,
         bankAccount: (document.getElementById('inv-bank-account') && document.getElementById('inv-bank-account').value.trim()) || 'BAMBANG TULUS - BCA : 7961304362',
         notes: (document.getElementById('inv-notes') && document.getElementById('inv-notes').value.trim()) || 'Barang telah melalui pemeriksaan Quality Control (QC). Terima kasih atas pesanan Anda.',
-        cashier: user.name || 'Admin MJA',
+        cashier: invCashier,
         items: (window.currentInvoiceItems && window.currentInvoiceItems.length > 0) ? window.currentInvoiceItems.slice() : [{ sku: '-', name: 'Belum ada item', qty: 0, price: 0, subtotal: 0 }],
         subtotal: totals.subtotal,
         discount: totals.discount,
