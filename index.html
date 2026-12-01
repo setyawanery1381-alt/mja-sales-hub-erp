@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261201_v32';
+      var APP_BUILD_VER = '20261201_v33';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -1183,7 +1183,8 @@
               </button>
               <select id="dashboard-period-filter" onchange="window.renderDashboardMetrics()"
                 class="text-xs bg-slate-50 border border-slate-200 rounded-lg p-2 font-medium">
-                <option value="month" selected>Bulan Ini (November 2026)</option>
+                <option value="month" selected>Bulan Ini</option>
+                <option value="all">Semua Waktu (Kumulatif)</option>
                 <option value="7days">7 Hari Terakhir</option>
                 <option value="today">Hari Ini</option>
                 <option value="all">Semua Periode</option>
@@ -4184,7 +4185,8 @@
                   class="w-full h-9 px-2.5 bg-slate-50 border border-slate-200 rounded-lg font-bold text-slate-800">
                   <option value="today">Hari Ini</option>
                   <option value="7days">7 Hari Terakhir</option>
-                  <option value="month" selected>Bulan Ini (November 2026)</option>
+                  <option value="month" selected>Bulan Ini</option>
+                <option value="all">Semua Waktu (Kumulatif)</option>
                   <option value="last_month">Bulan Lalu (Oktober 2026)</option>
                   <option value="custom">Pilih Tanggal Manual...</option>
                 </select>
@@ -18808,16 +18810,22 @@ window.handleSaveLiveSession = function (e) {
     var todayStr = new Date().toISOString().slice(0, 10);
     var nowTime = Date.now();
 
-    // Smart Auto-Fallback: Jika filter 7 hari kosong padahal ada data bulan ini, otomatis tampilkan data bulan ini agar dashboard tidak nol
-    if (periodFilter === '7days' && liveSessions.length > 0) {
-      var hasRecent = liveSessions.some(function (s) {
+    // Smart Auto-Fallback: Jika filter 7 hari atau Bulan Ini kosong padahal ada data di database, otomatis tampilkan Semua Waktu agar dashboard tidak nol saat pergantian bulan
+    if ((periodFilter === '7days' || periodFilter === 'month') && (liveSessions.length > 0 || orders.length > 0)) {
+      var hasInPeriod = liveSessions.some(function (s) {
         var sDate = window.cleanWibDate ? window.cleanWibDate(s.date) : (s.date || '').slice(0, 10);
+        if (periodFilter === 'month') return sDate.slice(0, 7) === todayStr.slice(0, 7);
         var d = new Date(sDate);
         return (nowTime - d.getTime()) <= (7 * 86400000 + 86400000);
+      }) || orders.some(function (o) {
+        var oDate = window.cleanWibDate ? window.cleanWibDate(o.date) : (o.date || '').slice(0, 10);
+        if (periodFilter === 'month') return oDate.slice(0, 7) === todayStr.slice(0, 7);
+        var d = new Date(oDate);
+        return (nowTime - d.getTime()) <= (7 * 86400000 + 86400000);
       });
-      if (!hasRecent) {
-        periodFilter = 'month';
-        if (periodFilterEl) periodFilterEl.value = 'month';
+      if (!hasInPeriod) {
+        periodFilter = 'all';
+        if (periodFilterEl) periodFilterEl.value = 'all';
       }
     }
 
