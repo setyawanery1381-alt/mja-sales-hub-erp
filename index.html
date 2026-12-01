@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261201_v43';
+      var APP_BUILD_VER = '20261201_v44';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -18859,17 +18859,17 @@ window.handleSaveLiveSession = function (e) {
     // Sinkronisasi Reset ke Supabase (Single Source of Truth)
     if (window.sbClient) {
       try {
-        if (chkLive) window.sbClient.from('live_sessions').delete().neq('id', 0).then(function () {});
+        if (chkLive) window.sbClient.from('live_sessions').delete().not('id', 'is', null).then(function () {});
         if (chkOrd) {
-          window.sbClient.from('sales_orders').delete().neq('id', 0).then(function () {});
-          window.sbClient.from('returns').delete().neq('id', 0).then(function () {});
+          window.sbClient.from('sales_orders').delete().not('id', 'is', null).then(function () {});
+          window.sbClient.from('returns').delete().not('id', 'is', null).then(function () {});
         }
         if (chkQc) {
-          window.sbClient.from('qc_logs').delete().neq('id', 0).then(function () {});
-          window.sbClient.from('qc_stage1_proofs').delete().neq('id', 0).then(function () {});
+          window.sbClient.from('qc_logs').delete().not('id', 'is', null).then(function () {});
+          window.sbClient.from('qc_stage1_proofs').delete().not('id', 'is', null).then(function () {});
         }
-        if (chkAtt) window.sbClient.from('attendance_logs').delete().neq('id', 0).then(function () {});
-        if (chkLogs) window.sbClient.from('inventory_mutations').delete().neq('id', 0).then(function () {});
+        if (chkAtt) window.sbClient.from('attendance_logs').delete().not('id', 'is', null).then(function () {});
+        if (chkLogs) window.sbClient.from('inventory_mutations').delete().not('id', 'is', null).then(function () {});
         window.sbClient.from('inventory_mutations').insert({
           sku: 'SYSTEM-RESET',
           mutation_type: 'adjust',
