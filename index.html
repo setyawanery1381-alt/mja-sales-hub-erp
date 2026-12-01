@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261201_v51';
+      var APP_BUILD_VER = '20261201_v52';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -7675,7 +7675,12 @@
     window.appState.data.users.splice(idx, 1);
     try { localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users)); } catch (e) {}
     if (window.sbClient) {
-      window.sbClient.from('app_settings').upsert({ key: 'registered_users', value: window.appState.data.users }, { onConflict: 'key' }).then(function () {});
+      window.sbClient.from('inventory_mutations').insert({
+        sku: 'REGISTERED-USERS',
+        mutation_type: 'adjust',
+        qty: 0,
+        notes: 'REGISTERED_USERS_JSON:' + JSON.stringify(window.appState.data.users)
+      }).then(function () {});
     }
     window.renderAdminUsersTable();
     window.showToast('Akun pengguna berhasil dihapus.', 'success');
@@ -7707,7 +7712,12 @@
     window.appState.data.users.push(newUser);
     try { localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users)); } catch (err) {}
     if (window.sbClient) {
-      window.sbClient.from('app_settings').upsert({ key: 'registered_users', value: window.appState.data.users }, { onConflict: 'key' }).then(function () {});
+      window.sbClient.from('inventory_mutations').insert({
+        sku: 'REGISTERED-USERS',
+        mutation_type: 'adjust',
+        qty: 0,
+        notes: 'REGISTERED_USERS_JSON:' + JSON.stringify(window.appState.data.users)
+      }).then(function () {});
     }
     window.renderAdminUsersTable();
     window.closeModal('modal-add-user');
@@ -16410,7 +16420,12 @@
     window.appState.data.users.splice(idx, 1);
     try { localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users)); } catch (e) {}
     if (window.sbClient) {
-      window.sbClient.from('app_settings').upsert({ key: 'registered_users', value: window.appState.data.users }, { onConflict: 'key' }).then(function () {});
+      window.sbClient.from('inventory_mutations').insert({
+        sku: 'REGISTERED-USERS',
+        mutation_type: 'adjust',
+        qty: 0,
+        notes: 'REGISTERED_USERS_JSON:' + JSON.stringify(window.appState.data.users)
+      }).then(function () {});
     }
     window.renderAdminUsersTable();
     window.showToast('Akun pengguna berhasil dihapus.', 'success');
@@ -16442,7 +16457,12 @@
     window.appState.data.users.push(newUser);
     try { localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users)); } catch (err) {}
     if (window.sbClient) {
-      window.sbClient.from('app_settings').upsert({ key: 'registered_users', value: window.appState.data.users }, { onConflict: 'key' }).then(function () {});
+      window.sbClient.from('inventory_mutations').insert({
+        sku: 'REGISTERED-USERS',
+        mutation_type: 'adjust',
+        qty: 0,
+        notes: 'REGISTERED_USERS_JSON:' + JSON.stringify(window.appState.data.users)
+      }).then(function () {});
     }
     window.renderAdminUsersTable();
     window.closeModal('modal-add-user');
@@ -20623,7 +20643,18 @@ window.handleSaveLiveSession = function (e) {
               var daysId = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
               var monthsId = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
               window.appState.data.stockLogs = mutRes.data.filter(function (m) {
-                if (m.sku === 'SYSTEM-RESET' || String(m.notes || '').indexOf('SYSTEM_RESET_EPOCH:') !== -1) return false;
+                var regUsersRow = mutRes.data.find(function (m) { return m.sku === 'REGISTERED-USERS' && String(m.notes || '').indexOf('REGISTERED_USERS_JSON:') === 0; });
+                if (regUsersRow) {
+                  try {
+                    var parsedUsers = JSON.parse(String(regUsersRow.notes).slice('REGISTERED_USERS_JSON:'.length));
+                    if (Array.isArray(parsedUsers) && parsedUsers.length > 0) {
+                      window.appState.data.users = parsedUsers;
+                      try { localStorage.setItem('mja_users_db', JSON.stringify(parsedUsers)); } catch (eU) {}
+                      if (typeof window.renderAdminUsersTable === 'function') window.renderAdminUsersTable();
+                    }
+                  } catch (eRu) {}
+                }
+                if (m.sku === 'SYSTEM-RESET' || m.sku === 'REGISTERED-USERS' || String(m.notes || '').indexOf('SYSTEM_RESET_EPOCH:') !== -1 || String(m.notes || '').indexOf('REGISTERED_USERS_JSON:') === 0) return false;
                 if (latestResetEpoch > 0 && m.created_at && new Date(m.created_at).getTime() <= latestResetEpoch) return false;
                 return true;
               }).map(function (m) {
