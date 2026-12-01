@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261201_v45';
+      var APP_BUILD_VER = '20261201_v46';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -1440,6 +1440,51 @@
                   <!-- Populated by JS -->
                 </tbody>
               </table>
+            </div>
+          </div>
+
+          <!-- RINGKASAN PROGRES SALES & REVIEW BULANAN (NON-DESTRUKTIF) -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4">
+            <!-- 1. Breakdown Saluran -->
+            <div class="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-xs space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                <div>
+                  <h4 class="text-sm font-bold text-slate-800">Breakdown Saluran Sales</h4>
+                  <p class="text-[11px] text-slate-400">Live Streaming vs Marketplace vs Manual</p>
+                </div>
+                <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-bold">Channel</span>
+              </div>
+              <div id="dash-channel-breakdown" class="space-y-2 text-xs">
+                <p class="text-slate-400 text-center py-4">Belum ada data transaksi.</p>
+              </div>
+            </div>
+
+            <!-- 2. Top 5 Produk Terlaris -->
+            <div class="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-xs space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                <div>
+                  <h4 class="text-sm font-bold text-slate-800">Top 5 Produk Terlaris</h4>
+                  <p class="text-[11px] text-slate-400">Berdasarkan Qty &amp; Omset</p>
+                </div>
+                <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold">Top SKU</span>
+              </div>
+              <div id="dash-top-products" class="space-y-2 text-xs">
+                <p class="text-slate-400 text-center py-4">Belum ada data produk.</p>
+              </div>
+            </div>
+
+            <!-- 3. Top Host Live & Admin -->
+            <div class="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-xs space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                <div>
+                  <h4 class="text-sm font-bold text-slate-800">Performa Host &amp; Admin</h4>
+                  <p class="text-[11px] text-slate-400">Kontribusi omset per personel</p>
+                </div>
+                <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-bold">Tim Sales</span>
+              </div>
+              <div id="dash-top-hosts" class="space-y-2 text-xs">
+                <p class="text-slate-400 text-center py-4">Belum ada data personel.</p>
+              </div>
             </div>
           </div>
         </div>
@@ -9150,7 +9195,100 @@
       window.renderStoreSettings();
     };
 
-    window.renderDashboardMetrics = function () {
+    window.renderDashboardProgressCards = function (sessions, orders) {
+    var chEl = document.getElementById('dash-channel-breakdown');
+    var prodEl = document.getElementById('dash-top-products');
+    var hostEl = document.getElementById('dash-top-hosts');
+    if (!chEl && !prodEl && !hostEl) return;
+
+    var chMap = { 'Live Streaming': 0, 'Marketplace Reguler': 0, 'Manual / Invoice': 0 };
+    var prodMap = {};
+    var hostMap = {};
+    var grandTotal = 0;
+
+    (sessions || []).forEach(function (s) {
+      var om = Number(s.omset) || 0;
+      grandTotal += om;
+      chMap['Live Streaming'] += om;
+      var hName = s.host || 'Host Live';
+      if (!hostMap[hName]) hostMap[hName] = { name: hName, count: 0, omset: 0 };
+      hostMap[hName].count += 1;
+      hostMap[hName].omset += om;
+
+      (s.soldProducts || []).forEach(function (p) {
+        var pName = p.name || p.sku || 'Produk Spion';
+        if (!prodMap[pName]) prodMap[pName] = { name: pName, qty: 0, omset: 0 };
+        prodMap[pName].qty += (Number(p.qty) || 1);
+        prodMap[pName].omset += (Number(p.subtotal) || ((Number(p.price) || 0) * (Number(p.qty) || 1)));
+      });
+    });
+
+    (orders || []).forEach(function (o) {
+      var om = Number(o.total) || 0;
+      grandTotal += om;
+      var sLower = ((o.store || '') + ' ' + (o.platform || '')).toLowerCase();
+      var isOnline = sLower.indexOf('shopee') !== -1 || sLower.indexOf('tiktok') !== -1 || sLower.indexOf('lazada') !== -1 || sLower.indexOf('tokopedia') !== -1;
+      chMap[isOnline ? 'Marketplace Reguler' : 'Manual / Invoice'] += om;
+
+      var hName = o.cashier || o.buyer || 'Admin Toko';
+      if (!hostMap[hName]) hostMap[hName] = { name: hName, count: 0, omset: 0 };
+      hostMap[hName].count += 1;
+      hostMap[hName].omset += om;
+
+      if (Array.isArray(o.items) && o.items.length > 0) {
+        o.items.forEach(function (p) {
+          var pName = p.name || p.sku || 'Produk Spion';
+          if (!prodMap[pName]) prodMap[pName] = { name: pName, qty: 0, omset: 0 };
+          prodMap[pName].qty += (Number(p.qty) || 1);
+          prodMap[pName].omset += (Number(p.subtotal) || ((Number(p.price) || 0) * (Number(p.qty) || 1)));
+        });
+      } else {
+        var pName = o.product || o.sku || 'Produk Spion';
+        if (!prodMap[pName]) prodMap[pName] = { name: pName, qty: 0, omset: 0 };
+        prodMap[pName].qty += (Number(o.qty) || 1);
+        prodMap[pName].omset += om;
+      }
+    });
+
+    if (chEl) {
+      if (grandTotal <= 0) {
+        chEl.innerHTML = '<p class="text-slate-400 text-center py-4">Belum ada data transaksi.</p>';
+      } else {
+        chEl.innerHTML = Object.keys(chMap).map(function (k) {
+          var v = chMap[k];
+          var pct = grandTotal > 0 ? ((v / grandTotal) * 100).toFixed(1) : '0.0';
+          return '<div class="p-2 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">' +
+            '<span class="font-semibold text-slate-700">' + k + '</span>' +
+            '<div class="text-right"><span class="font-bold text-slate-900">' + window.formatRupiah(v) + '</span> <span class="text-[10px] text-slate-500">(' + pct + '%)</span></div>' +
+          '</div>';
+        }).join('');
+      }
+    }
+
+    if (prodEl) {
+      var topProds = Object.values(prodMap).sort(function (a, b) { return b.omset - a.omset; }).slice(0, 5);
+      prodEl.innerHTML = topProds.length === 0 ? '<p class="text-slate-400 text-center py-4">Belum ada data produk.</p>' :
+        topProds.map(function (p, i) {
+          return '<div class="p-2 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">' +
+            '<span class="font-semibold text-slate-700 truncate">' + (i + 1) + '. ' + p.name + '</span>' +
+            '<div class="text-right shrink-0"><span class="font-bold text-emerald-700">' + p.qty + ' pcs</span> <span class="text-[10px] text-slate-500">(' + window.formatRupiah(p.omset) + ')</span></div>' +
+          '</div>';
+        }).join('');
+    }
+
+    if (hostEl) {
+      var topHosts = Object.values(hostMap).sort(function (a, b) { return b.omset - a.omset; }).slice(0, 5);
+      hostEl.innerHTML = topHosts.length === 0 ? '<p class="text-slate-400 text-center py-4">Belum ada data personel.</p>' :
+        topHosts.map(function (h, i) {
+          return '<div class="p-2 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">' +
+            '<span class="font-semibold text-slate-700 truncate">' + (i + 1) + '. ' + h.name + '</span>' +
+            '<div class="text-right shrink-0"><span class="font-bold text-slate-900">' + window.formatRupiah(h.omset) + '</span> <span class="text-[10px] text-slate-500">(' + h.count + 'x)</span></div>' +
+          '</div>';
+        }).join('');
+    }
+  };
+
+  window.renderDashboardMetrics = function () {
       var tbody = document.getElementById('table-store-performance');
       if (!tbody) return;
       tbody.innerHTML = '';
@@ -18948,6 +19086,99 @@ window.handleSaveLiveSession = function (e) {
 
 
   // Unified Dynamic Dashboard Metrics Renderer (Live Sessions + Orders)
+  window.renderDashboardProgressCards = function (sessions, orders) {
+    var chEl = document.getElementById('dash-channel-breakdown');
+    var prodEl = document.getElementById('dash-top-products');
+    var hostEl = document.getElementById('dash-top-hosts');
+    if (!chEl && !prodEl && !hostEl) return;
+
+    var chMap = { 'Live Streaming': 0, 'Marketplace Reguler': 0, 'Manual / Invoice': 0 };
+    var prodMap = {};
+    var hostMap = {};
+    var grandTotal = 0;
+
+    (sessions || []).forEach(function (s) {
+      var om = Number(s.omset) || 0;
+      grandTotal += om;
+      chMap['Live Streaming'] += om;
+      var hName = s.host || 'Host Live';
+      if (!hostMap[hName]) hostMap[hName] = { name: hName, count: 0, omset: 0 };
+      hostMap[hName].count += 1;
+      hostMap[hName].omset += om;
+
+      (s.soldProducts || []).forEach(function (p) {
+        var pName = p.name || p.sku || 'Produk Spion';
+        if (!prodMap[pName]) prodMap[pName] = { name: pName, qty: 0, omset: 0 };
+        prodMap[pName].qty += (Number(p.qty) || 1);
+        prodMap[pName].omset += (Number(p.subtotal) || ((Number(p.price) || 0) * (Number(p.qty) || 1)));
+      });
+    });
+
+    (orders || []).forEach(function (o) {
+      var om = Number(o.total) || 0;
+      grandTotal += om;
+      var sLower = ((o.store || '') + ' ' + (o.platform || '')).toLowerCase();
+      var isOnline = sLower.indexOf('shopee') !== -1 || sLower.indexOf('tiktok') !== -1 || sLower.indexOf('lazada') !== -1 || sLower.indexOf('tokopedia') !== -1;
+      chMap[isOnline ? 'Marketplace Reguler' : 'Manual / Invoice'] += om;
+
+      var hName = o.cashier || o.buyer || 'Admin Toko';
+      if (!hostMap[hName]) hostMap[hName] = { name: hName, count: 0, omset: 0 };
+      hostMap[hName].count += 1;
+      hostMap[hName].omset += om;
+
+      if (Array.isArray(o.items) && o.items.length > 0) {
+        o.items.forEach(function (p) {
+          var pName = p.name || p.sku || 'Produk Spion';
+          if (!prodMap[pName]) prodMap[pName] = { name: pName, qty: 0, omset: 0 };
+          prodMap[pName].qty += (Number(p.qty) || 1);
+          prodMap[pName].omset += (Number(p.subtotal) || ((Number(p.price) || 0) * (Number(p.qty) || 1)));
+        });
+      } else {
+        var pName = o.product || o.sku || 'Produk Spion';
+        if (!prodMap[pName]) prodMap[pName] = { name: pName, qty: 0, omset: 0 };
+        prodMap[pName].qty += (Number(o.qty) || 1);
+        prodMap[pName].omset += om;
+      }
+    });
+
+    if (chEl) {
+      if (grandTotal <= 0) {
+        chEl.innerHTML = '<p class="text-slate-400 text-center py-4">Belum ada data transaksi.</p>';
+      } else {
+        chEl.innerHTML = Object.keys(chMap).map(function (k) {
+          var v = chMap[k];
+          var pct = grandTotal > 0 ? ((v / grandTotal) * 100).toFixed(1) : '0.0';
+          return '<div class="p-2 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">' +
+            '<span class="font-semibold text-slate-700">' + k + '</span>' +
+            '<div class="text-right"><span class="font-bold text-slate-900">' + window.formatRupiah(v) + '</span> <span class="text-[10px] text-slate-500">(' + pct + '%)</span></div>' +
+          '</div>';
+        }).join('');
+      }
+    }
+
+    if (prodEl) {
+      var topProds = Object.values(prodMap).sort(function (a, b) { return b.omset - a.omset; }).slice(0, 5);
+      prodEl.innerHTML = topProds.length === 0 ? '<p class="text-slate-400 text-center py-4">Belum ada data produk.</p>' :
+        topProds.map(function (p, i) {
+          return '<div class="p-2 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">' +
+            '<span class="font-semibold text-slate-700 truncate">' + (i + 1) + '. ' + p.name + '</span>' +
+            '<div class="text-right shrink-0"><span class="font-bold text-emerald-700">' + p.qty + ' pcs</span> <span class="text-[10px] text-slate-500">(' + window.formatRupiah(p.omset) + ')</span></div>' +
+          '</div>';
+        }).join('');
+    }
+
+    if (hostEl) {
+      var topHosts = Object.values(hostMap).sort(function (a, b) { return b.omset - a.omset; }).slice(0, 5);
+      hostEl.innerHTML = topHosts.length === 0 ? '<p class="text-slate-400 text-center py-4">Belum ada data personel.</p>' :
+        topHosts.map(function (h, i) {
+          return '<div class="p-2 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">' +
+            '<span class="font-semibold text-slate-700 truncate">' + (i + 1) + '. ' + h.name + '</span>' +
+            '<div class="text-right shrink-0"><span class="font-bold text-slate-900">' + window.formatRupiah(h.omset) + '</span> <span class="text-[10px] text-slate-500">(' + h.count + 'x)</span></div>' +
+          '</div>';
+        }).join('');
+    }
+  };
+
   window.renderDashboardMetrics = function () {
     if (typeof window.autoFixLiveSessionsData === 'function') {
       window.autoFixLiveSessionsData();
@@ -19160,6 +19391,7 @@ window.handleSaveLiveSession = function (e) {
     if (document.getElementById('kpi-net-percent')) document.getElementById('kpi-net-percent').textContent = netPct + '%';
     if (document.getElementById('kpi-orders-count')) document.getElementById('kpi-orders-count').textContent = totalOrders + ' Order';
     if (document.getElementById('kpi-return-rate')) document.getElementById('kpi-return-rate').textContent = (totalOrders > 0 ? ((totalReturns / totalOrders) * 100).toFixed(1) : '0.0') + '% (' + totalReturns + ' Paket)';
+    if (typeof window.renderDashboardProgressCards === 'function') window.renderDashboardProgressCards(filteredSessions, filteredOrders);
     var adminShopee = 0;
     var adminTiktok = 0;
     Object.keys(storeMap).forEach(function(k) {
