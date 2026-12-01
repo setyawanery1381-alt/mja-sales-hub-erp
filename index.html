@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261201_v50';
+      var APP_BUILD_VER = '20261201_v51';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -7675,7 +7675,7 @@
     window.appState.data.users.splice(idx, 1);
     try { localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users)); } catch (e) {}
     if (window.sbClient) {
-      window.sbClient.from('app_settings').upsert({ setting_key: 'registered_users', setting_value: JSON.stringify(window.appState.data.users) }, { onConflict: 'setting_key' }).then(function () {});
+      window.sbClient.from('app_settings').upsert({ key: 'registered_users', value: window.appState.data.users }, { onConflict: 'key' }).then(function () {});
     }
     window.renderAdminUsersTable();
     window.showToast('Akun pengguna berhasil dihapus.', 'success');
@@ -7707,7 +7707,7 @@
     window.appState.data.users.push(newUser);
     try { localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users)); } catch (err) {}
     if (window.sbClient) {
-      window.sbClient.from('app_settings').upsert({ setting_key: 'registered_users', setting_value: JSON.stringify(window.appState.data.users) }, { onConflict: 'setting_key' }).then(function () {});
+      window.sbClient.from('app_settings').upsert({ key: 'registered_users', value: window.appState.data.users }, { onConflict: 'key' }).then(function () {});
     }
     window.renderAdminUsersTable();
     window.closeModal('modal-add-user');
@@ -16410,7 +16410,7 @@
     window.appState.data.users.splice(idx, 1);
     try { localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users)); } catch (e) {}
     if (window.sbClient) {
-      window.sbClient.from('app_settings').upsert({ setting_key: 'registered_users', setting_value: JSON.stringify(window.appState.data.users) }, { onConflict: 'setting_key' }).then(function () {});
+      window.sbClient.from('app_settings').upsert({ key: 'registered_users', value: window.appState.data.users }, { onConflict: 'key' }).then(function () {});
     }
     window.renderAdminUsersTable();
     window.showToast('Akun pengguna berhasil dihapus.', 'success');
@@ -16442,7 +16442,7 @@
     window.appState.data.users.push(newUser);
     try { localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users)); } catch (err) {}
     if (window.sbClient) {
-      window.sbClient.from('app_settings').upsert({ setting_key: 'registered_users', setting_value: JSON.stringify(window.appState.data.users) }, { onConflict: 'setting_key' }).then(function () {});
+      window.sbClient.from('app_settings').upsert({ key: 'registered_users', value: window.appState.data.users }, { onConflict: 'key' }).then(function () {});
     }
     window.renderAdminUsersTable();
     window.closeModal('modal-add-user');
@@ -20433,6 +20433,13 @@ window.handleSaveLiveSession = function (e) {
                   if (typeof window.syncOfficeSettingsToUI === 'function') window.syncOfficeSettingsToUI();
                 } else if (row.key === 'sales_targets' && row.value) {
                   window.appState.targets = Object.assign({}, window.appState.targets || {}, row.value);
+                } else if (row.key === 'registered_users' && Array.isArray(row.value) && row.value.length > 0) {
+                  window.appState.data.users = row.value;
+                  try { localStorage.setItem('mja_users_db', JSON.stringify(row.value)); } catch (eU) {}
+                  if (typeof window.renderAdminUsersTable === 'function') window.renderAdminUsersTable();
+                } else if (row.key === 'manual_customers' && Array.isArray(row.value)) {
+                  try { localStorage.setItem('mja_manual_customers', JSON.stringify(row.value)); } catch (eC) {}
+                  if (typeof window.refreshManualCustomerDatalist === 'function') window.refreshManualCustomerDatalist();
                 }
               });
             }
