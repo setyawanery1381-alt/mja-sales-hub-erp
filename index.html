@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261201_v44';
+      var APP_BUILD_VER = '20261201_v45';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -11606,7 +11606,7 @@
     };
 
     window.openEditStock = function (itemId) {
-      var item = (window.appState.data.inventory || []).find(function (i) { return i.id === itemId; });
+      var item = (window.appState.data.inventory || []).find(function (i) { return String(i.id) === String(itemId) || String(i.sku) === String(itemId); });
       if (!item) return;
       window.populateGroupDropdowns();
       document.getElementById('edit-stock-id').value = item.id;
@@ -18492,7 +18492,7 @@ window.handleSaveLiveSession = function (e) {
     if (typeof window.openEditStock === 'function') {
       window.openEditStock(itemId);
     } else {
-      var item = (window.appState && window.appState.data && window.appState.data.inventory || []).find(function (i) { return i.id === itemId; });
+      var item = (window.appState && window.appState.data && window.appState.data.inventory || []).find(function (i) { return String(i.id) === String(itemId) || String(i.sku) === String(itemId); });
       if (!item) return;
       if (document.getElementById('edit-stock-id')) document.getElementById('edit-stock-id').value = item.id;
       if (document.getElementById('edit-stock-sku')) document.getElementById('edit-stock-sku').value = item.sku;
