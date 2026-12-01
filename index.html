@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261201_v46';
+      var APP_BUILD_VER = '20261201_v47';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -1184,6 +1184,8 @@
               <select id="dashboard-period-filter" onchange="window._mjaDashboardPeriodUserSelected=true; window.renderDashboardMetrics()"
                 class="text-xs bg-slate-50 border border-slate-200 rounded-lg p-2 font-medium">
                 <option value="month" selected>Bulan Ini</option>
+                <option value="2026-12">Desember 2026</option>
+                <option value="2026-11">November 2026</option>
                 <option value="7days">7 Hari Terakhir</option>
                 <option value="today">Hari Ini</option>
                 <option value="all">Semua Periode</option>
@@ -9211,15 +9213,24 @@
       grandTotal += om;
       chMap['Live Streaming'] += om;
       var hName = s.host || 'Host Live';
-      if (!hostMap[hName]) hostMap[hName] = { name: hName, count: 0, omset: 0 };
+      if (!hostMap[hName]) hostMap[hName] = { name: hName, count: 0, omset: 0, viewersSum: 0, viewersCount: 0, bestSlot: '' };
       hostMap[hName].count += 1;
       hostMap[hName].omset += om;
+      if (Number(s.viewers) > 0) {
+        hostMap[hName].viewersSum += Number(s.viewers);
+        hostMap[hName].viewersCount += 1;
+      }
+      if (!hostMap[hName].bestSlot && (s.startTime || s.time)) {
+        hostMap[hName].bestSlot = s.startTime ? (s.startTime + (s.endTime ? '-' + s.endTime : '')) : s.time;
+      }
 
       (s.soldProducts || []).forEach(function (p) {
         var pName = p.name || p.sku || 'Produk Spion';
-        if (!prodMap[pName]) prodMap[pName] = { name: pName, qty: 0, omset: 0 };
-        prodMap[pName].qty += (Number(p.qty) || 1);
-        prodMap[pName].omset += (Number(p.subtotal) || ((Number(p.price) || 0) * (Number(p.qty) || 1)));
+        if (!prodMap[pName]) prodMap[pName] = { name: pName, qty: 0, omset: 0, cogs: 0 };
+        var q = Number(p.qty) || 1;
+        prodMap[pName].qty += q;
+        prodMap[pName].omset += (Number(p.subtotal) || ((Number(p.price) || 0) * q));
+        prodMap[pName].cogs += ((Number(p.cogs) || 0) * q);
       });
     });
 
@@ -9231,22 +9242,25 @@
       chMap[isOnline ? 'Marketplace Reguler' : 'Manual / Invoice'] += om;
 
       var hName = o.cashier || o.buyer || 'Admin Toko';
-      if (!hostMap[hName]) hostMap[hName] = { name: hName, count: 0, omset: 0 };
+      if (!hostMap[hName]) hostMap[hName] = { name: hName, count: 0, omset: 0, viewersSum: 0, viewersCount: 0, bestSlot: '' };
       hostMap[hName].count += 1;
       hostMap[hName].omset += om;
 
       if (Array.isArray(o.items) && o.items.length > 0) {
         o.items.forEach(function (p) {
           var pName = p.name || p.sku || 'Produk Spion';
-          if (!prodMap[pName]) prodMap[pName] = { name: pName, qty: 0, omset: 0 };
-          prodMap[pName].qty += (Number(p.qty) || 1);
-          prodMap[pName].omset += (Number(p.subtotal) || ((Number(p.price) || 0) * (Number(p.qty) || 1)));
+          if (!prodMap[pName]) prodMap[pName] = { name: pName, qty: 0, omset: 0, cogs: 0 };
+          var q = Number(p.qty) || 1;
+          prodMap[pName].qty += q;
+          prodMap[pName].omset += (Number(p.subtotal) || ((Number(p.price) || 0) * q));
+          prodMap[pName].cogs += ((Number(p.cogs) || 0) * q);
         });
       } else {
         var pName = o.product || o.sku || 'Produk Spion';
-        if (!prodMap[pName]) prodMap[pName] = { name: pName, qty: 0, omset: 0 };
+        if (!prodMap[pName]) prodMap[pName] = { name: pName, qty: 0, omset: 0, cogs: 0 };
         prodMap[pName].qty += (Number(o.qty) || 1);
         prodMap[pName].omset += om;
+        prodMap[pName].cogs += (Number(o.cogs) || 0);
       }
     });
 
@@ -9266,22 +9280,33 @@
     }
 
     if (prodEl) {
-      var topProds = Object.values(prodMap).sort(function (a, b) { return b.omset - a.omset; }).slice(0, 5);
+      var allProds = Object.values(prodMap);
+      var topProds = allProds.slice().sort(function (a, b) { return b.omset - a.omset; }).slice(0, 5);
+      var invList = (window.appState && window.appState.data && window.appState.data.inventory) || [];
+      var slowMoving = invList.filter(function (inv) {
+        return !allProds.some(function (p) { return p.name.indexOf(inv.sku) !== -1 || p.name === inv.name; });
+      }).slice(0, 2).map(function (inv) { return inv.name || inv.sku; });
+
       prodEl.innerHTML = topProds.length === 0 ? '<p class="text-slate-400 text-center py-4">Belum ada data produk.</p>' :
         topProds.map(function (p, i) {
+          var mPct = (p.omset > 0 && p.cogs > 0) ? (((p.omset - p.cogs) / p.omset) * 100).toFixed(0) + '% margin' : '';
           return '<div class="p-2 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">' +
             '<span class="font-semibold text-slate-700 truncate">' + (i + 1) + '. ' + p.name + '</span>' +
-            '<div class="text-right shrink-0"><span class="font-bold text-emerald-700">' + p.qty + ' pcs</span> <span class="text-[10px] text-slate-500">(' + window.formatRupiah(p.omset) + ')</span></div>' +
+            '<div class="text-right shrink-0"><span class="font-bold text-emerald-700">' + p.qty + ' pcs</span> <span class="text-[10px] text-slate-500">(' + window.formatRupiah(p.omset) + (mPct ? ' • ' + mPct : '') + ')</span></div>' +
           '</div>';
-        }).join('');
+        }).join('') +
+        (slowMoving.length > 0 ? '<div class="pt-1 text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5"><strong>Slow-Moving:</strong> ' + slowMoving.join(', ') + '</div>' : '');
     }
 
     if (hostEl) {
       var topHosts = Object.values(hostMap).sort(function (a, b) { return b.omset - a.omset; }).slice(0, 5);
       hostEl.innerHTML = topHosts.length === 0 ? '<p class="text-slate-400 text-center py-4">Belum ada data personel.</p>' :
         topHosts.map(function (h, i) {
+          var avgV = h.viewersCount > 0 ? Math.round(h.viewersSum / h.viewersCount) : 0;
+          var extra = (avgV > 0 ? ' • 👁️ ' + avgV : '') + (h.bestSlot ? ' • 🕒 ' + h.bestSlot : '');
           return '<div class="p-2 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">' +
-            '<span class="font-semibold text-slate-700 truncate">' + (i + 1) + '. ' + h.name + '</span>' +
+            '<div class="min-w-0 flex-1"><span class="font-semibold text-slate-700 truncate block">' + (i + 1) + '. ' + h.name + '</span>' +
+            (extra ? '<span class="text-[10px] text-slate-400 block">' + extra.replace(/^ • /, '') + '</span>' : '') + '</div>' +
             '<div class="text-right shrink-0"><span class="font-bold text-slate-900">' + window.formatRupiah(h.omset) + '</span> <span class="text-[10px] text-slate-500">(' + h.count + 'x)</span></div>' +
           '</div>';
         }).join('');
@@ -19102,15 +19127,24 @@ window.handleSaveLiveSession = function (e) {
       grandTotal += om;
       chMap['Live Streaming'] += om;
       var hName = s.host || 'Host Live';
-      if (!hostMap[hName]) hostMap[hName] = { name: hName, count: 0, omset: 0 };
+      if (!hostMap[hName]) hostMap[hName] = { name: hName, count: 0, omset: 0, viewersSum: 0, viewersCount: 0, bestSlot: '' };
       hostMap[hName].count += 1;
       hostMap[hName].omset += om;
+      if (Number(s.viewers) > 0) {
+        hostMap[hName].viewersSum += Number(s.viewers);
+        hostMap[hName].viewersCount += 1;
+      }
+      if (!hostMap[hName].bestSlot && (s.startTime || s.time)) {
+        hostMap[hName].bestSlot = s.startTime ? (s.startTime + (s.endTime ? '-' + s.endTime : '')) : s.time;
+      }
 
       (s.soldProducts || []).forEach(function (p) {
         var pName = p.name || p.sku || 'Produk Spion';
-        if (!prodMap[pName]) prodMap[pName] = { name: pName, qty: 0, omset: 0 };
-        prodMap[pName].qty += (Number(p.qty) || 1);
-        prodMap[pName].omset += (Number(p.subtotal) || ((Number(p.price) || 0) * (Number(p.qty) || 1)));
+        if (!prodMap[pName]) prodMap[pName] = { name: pName, qty: 0, omset: 0, cogs: 0 };
+        var q = Number(p.qty) || 1;
+        prodMap[pName].qty += q;
+        prodMap[pName].omset += (Number(p.subtotal) || ((Number(p.price) || 0) * q));
+        prodMap[pName].cogs += ((Number(p.cogs) || 0) * q);
       });
     });
 
@@ -19122,22 +19156,25 @@ window.handleSaveLiveSession = function (e) {
       chMap[isOnline ? 'Marketplace Reguler' : 'Manual / Invoice'] += om;
 
       var hName = o.cashier || o.buyer || 'Admin Toko';
-      if (!hostMap[hName]) hostMap[hName] = { name: hName, count: 0, omset: 0 };
+      if (!hostMap[hName]) hostMap[hName] = { name: hName, count: 0, omset: 0, viewersSum: 0, viewersCount: 0, bestSlot: '' };
       hostMap[hName].count += 1;
       hostMap[hName].omset += om;
 
       if (Array.isArray(o.items) && o.items.length > 0) {
         o.items.forEach(function (p) {
           var pName = p.name || p.sku || 'Produk Spion';
-          if (!prodMap[pName]) prodMap[pName] = { name: pName, qty: 0, omset: 0 };
-          prodMap[pName].qty += (Number(p.qty) || 1);
-          prodMap[pName].omset += (Number(p.subtotal) || ((Number(p.price) || 0) * (Number(p.qty) || 1)));
+          if (!prodMap[pName]) prodMap[pName] = { name: pName, qty: 0, omset: 0, cogs: 0 };
+          var q = Number(p.qty) || 1;
+          prodMap[pName].qty += q;
+          prodMap[pName].omset += (Number(p.subtotal) || ((Number(p.price) || 0) * q));
+          prodMap[pName].cogs += ((Number(p.cogs) || 0) * q);
         });
       } else {
         var pName = o.product || o.sku || 'Produk Spion';
-        if (!prodMap[pName]) prodMap[pName] = { name: pName, qty: 0, omset: 0 };
+        if (!prodMap[pName]) prodMap[pName] = { name: pName, qty: 0, omset: 0, cogs: 0 };
         prodMap[pName].qty += (Number(o.qty) || 1);
         prodMap[pName].omset += om;
+        prodMap[pName].cogs += (Number(o.cogs) || 0);
       }
     });
 
@@ -19157,22 +19194,33 @@ window.handleSaveLiveSession = function (e) {
     }
 
     if (prodEl) {
-      var topProds = Object.values(prodMap).sort(function (a, b) { return b.omset - a.omset; }).slice(0, 5);
+      var allProds = Object.values(prodMap);
+      var topProds = allProds.slice().sort(function (a, b) { return b.omset - a.omset; }).slice(0, 5);
+      var invList = (window.appState && window.appState.data && window.appState.data.inventory) || [];
+      var slowMoving = invList.filter(function (inv) {
+        return !allProds.some(function (p) { return p.name.indexOf(inv.sku) !== -1 || p.name === inv.name; });
+      }).slice(0, 2).map(function (inv) { return inv.name || inv.sku; });
+
       prodEl.innerHTML = topProds.length === 0 ? '<p class="text-slate-400 text-center py-4">Belum ada data produk.</p>' :
         topProds.map(function (p, i) {
+          var mPct = (p.omset > 0 && p.cogs > 0) ? (((p.omset - p.cogs) / p.omset) * 100).toFixed(0) + '% margin' : '';
           return '<div class="p-2 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">' +
             '<span class="font-semibold text-slate-700 truncate">' + (i + 1) + '. ' + p.name + '</span>' +
-            '<div class="text-right shrink-0"><span class="font-bold text-emerald-700">' + p.qty + ' pcs</span> <span class="text-[10px] text-slate-500">(' + window.formatRupiah(p.omset) + ')</span></div>' +
+            '<div class="text-right shrink-0"><span class="font-bold text-emerald-700">' + p.qty + ' pcs</span> <span class="text-[10px] text-slate-500">(' + window.formatRupiah(p.omset) + (mPct ? ' • ' + mPct : '') + ')</span></div>' +
           '</div>';
-        }).join('');
+        }).join('') +
+        (slowMoving.length > 0 ? '<div class="pt-1 text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5"><strong>Slow-Moving:</strong> ' + slowMoving.join(', ') + '</div>' : '');
     }
 
     if (hostEl) {
       var topHosts = Object.values(hostMap).sort(function (a, b) { return b.omset - a.omset; }).slice(0, 5);
       hostEl.innerHTML = topHosts.length === 0 ? '<p class="text-slate-400 text-center py-4">Belum ada data personel.</p>' :
         topHosts.map(function (h, i) {
+          var avgV = h.viewersCount > 0 ? Math.round(h.viewersSum / h.viewersCount) : 0;
+          var extra = (avgV > 0 ? ' • 👁️ ' + avgV : '') + (h.bestSlot ? ' • 🕒 ' + h.bestSlot : '');
           return '<div class="p-2 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">' +
-            '<span class="font-semibold text-slate-700 truncate">' + (i + 1) + '. ' + h.name + '</span>' +
+            '<div class="min-w-0 flex-1"><span class="font-semibold text-slate-700 truncate block">' + (i + 1) + '. ' + h.name + '</span>' +
+            (extra ? '<span class="text-[10px] text-slate-400 block">' + extra.replace(/^ • /, '') + '</span>' : '') + '</div>' +
             '<div class="text-right shrink-0"><span class="font-bold text-slate-900">' + window.formatRupiah(h.omset) + '</span> <span class="text-[10px] text-slate-500">(' + h.count + 'x)</span></div>' +
           '</div>';
         }).join('');
@@ -19236,6 +19284,8 @@ window.handleSaveLiveSession = function (e) {
         if ((nowTime - d.getTime()) > (7 * 86400000 + 86400000)) return false;
       } else if (periodFilter === 'month') {
         if (sDate.slice(0, 7) !== todayStr.slice(0, 7)) return false;
+      } else if (/^\d{4}-\d{2}$/.test(periodFilter)) {
+        if (sDate.slice(0, 7) !== periodFilter) return false;
       }
       return true;
     });
@@ -19252,6 +19302,8 @@ window.handleSaveLiveSession = function (e) {
         if ((nowTime - d.getTime()) > (7 * 86400000 + 86400000)) return false;
       } else if (periodFilter === 'month') {
         if (oDate.slice(0, 7) !== todayStr.slice(0, 7)) return false;
+      } else if (/^\d{4}-\d{2}$/.test(periodFilter)) {
+        if (oDate.slice(0, 7) !== periodFilter) return false;
       }
       return true;
     });
