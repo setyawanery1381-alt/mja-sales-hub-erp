@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261201_v42';
+      var APP_BUILD_VER = '20261201_v43';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -18840,29 +18840,6 @@ window.handleSaveLiveSession = function (e) {
       localStorage.setItem('mja_livesessions_reset_timestamp', String(resetTimestamp));
       localStorage.setItem('mja_clean_liveSessions', '[]');
       localStorage.setItem('mja_live_sessions', '[]');
-
-      if (window.GAS_ENDPOINT_URL) {
-        try {
-          var resetLiveParams = new URLSearchParams({
-            action: 'saveLiveSession',
-            id: 'RESET_MARKER_' + resetTimestamp,
-            date: '2026-11-16',
-            store: 'SYSTEM_RESET',
-            host: 'SYSTEM',
-            omset: '0',
-            fee: '0',
-            ads: '0',
-            cogs: '0',
-            margin: '0',
-            items: '0',
-            duration: '0',
-            viewers: '0',
-            notes: 'SYSTEM_RESET_' + resetTimestamp,
-            liveTime: ''
-          });
-          fetch(window.GAS_ENDPOINT_URL + (window.GAS_ENDPOINT_URL.indexOf('?') === -1 ? '?' : '&') + resetLiveParams.toString());
-        } catch (eRstGas) { }
-      }
     }
 
     if (chkQc) {
@@ -18873,6 +18850,34 @@ window.handleSaveLiveSession = function (e) {
     if (chkOrd) {
       window.appState.data.orders = [];
       window.appState.data.returns = [];
+      try {
+        localStorage.setItem('mja_invoices_history', '[]');
+        localStorage.setItem('mja_clean_orders', '[]');
+      } catch (eInvRst) {}
+    }
+
+    // Sinkronisasi Reset ke Supabase (Single Source of Truth)
+    if (window.sbClient) {
+      try {
+        if (chkLive) window.sbClient.from('live_sessions').delete().neq('id', 0).then(function () {});
+        if (chkOrd) {
+          window.sbClient.from('sales_orders').delete().neq('id', 0).then(function () {});
+          window.sbClient.from('returns').delete().neq('id', 0).then(function () {});
+        }
+        if (chkQc) {
+          window.sbClient.from('qc_logs').delete().neq('id', 0).then(function () {});
+          window.sbClient.from('qc_stage1_proofs').delete().neq('id', 0).then(function () {});
+        }
+        if (chkAtt) window.sbClient.from('attendance_logs').delete().neq('id', 0).then(function () {});
+        if (chkLogs) window.sbClient.from('inventory_mutations').delete().neq('id', 0).then(function () {});
+        window.sbClient.from('inventory_mutations').insert({
+          sku: 'SYSTEM-RESET',
+          mutation_type: 'adjust',
+          qty: 0,
+          notes: 'SYSTEM_RESET_EPOCH:' + resetTimestamp
+        }).then(function () {});
+      } catch (eSbRst) {}
+    }
       localStorage.setItem('mja_clean_orders', '[]');
     }
 
@@ -19993,7 +19998,7 @@ window.handleSaveLiveSession = function (e) {
             var liveRes = await sb.from('live_sessions').select('*').order('session_date', { ascending: false }).order('created_at', { ascending: false }).limit(200);
             if (!liveRes.error && Array.isArray(liveRes.data)) {
               window.appState.data.liveSessions = liveRes.data.filter(function (r) {
-                return r.notes !== '__DELETED__';
+                return r.notes !== '__DELETED__' && r.store_name !== 'SYSTEM_RESET' && String(r.session_code || '').indexOf('RESET_MARKER_') === -1;
               }).map(function (r) {
                 var parsedSold = Array.isArray(r.sold_products) ? r.sold_products : [];
                 var cleanNote = r.notes || '';
