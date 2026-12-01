@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261201_v37';
+      var APP_BUILD_VER = '20261201_v38';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -19108,8 +19108,11 @@ window.handleSaveLiveSession = function (e) {
     });
 
     filteredOrders.forEach(function (o) {
+      var sName = o.store || o.channel || 'Shopee Official Store';
+      var sLower = (sName + ' ' + (o.platform || '')).toLowerCase();
+      var isOnlineMarketplace = sLower.indexOf('shopee') !== -1 || sLower.indexOf('tiktok') !== -1 || sLower.indexOf('lazada') !== -1 || sLower.indexOf('tokopedia') !== -1;
       var gross = Number(o.total) || 0;
-      var admin = Number(o.adminFee) || Math.round(gross * 0.095);
+      var admin = isOnlineMarketplace ? (Number(o.adminFee) || Math.round(gross * 0.095)) : 0;
       var cogs = Number(o.cogs) || Math.round(gross * 0.6);
       var net = gross - admin - cogs;
 
@@ -19118,11 +19121,10 @@ window.handleSaveLiveSession = function (e) {
       totalCogs += cogs;
       totalOrders += 1;
 
-      var sName = o.store || o.channel || 'Shopee Official Store';
       if (!storeMap[sName]) {
         storeMap[sName] = {
           name: sName,
-          platform: sName.toLowerCase().indexOf('tiktok') !== -1 ? 'tiktok' : 'shopee',
+          platform: sLower.indexOf('tiktok') !== -1 ? 'tiktok' : (sLower.indexOf('shopee') !== -1 ? 'shopee' : 'manual'),
           gross: 0,
           admin: 0,
           ads: 0,
