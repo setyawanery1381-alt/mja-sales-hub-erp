@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261201_v34';
+      var APP_BUILD_VER = '20261201_v35';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -2086,9 +2086,19 @@
                       <option value="Spion Innova Reborn Type V/Q/Venturer Chrome">Spion Innova Reborn Type V/Q/Venturer Chrome</option>
                       <option value="Spion Lipat NMAX All New Model Batman">Spion Lipat NMAX All New Model Batman</option>
                     </select>
+                    <div class="flex items-center gap-2 mt-2">
+                      <input type="number" id="qc-stage1-item-qty" value="1" min="1" max="99"
+                        class="w-16 p-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-900 text-center outline-none"
+                        title="Qty produk ini">
+                      <button type="button" onclick="window.addQC1SoldItem()"
+                        class="flex-1 py-2 px-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-lg shadow-xs transition-all active:scale-95">
+                        + Tambah Produk ke Resi
+                      </button>
+                    </div>
+                    <div id="qc-stage1-items-list" class="mt-2 space-y-1.5"></div>
                   </div>
 
-                  <!-- BUG2 FIX: Input qty produk per resi (antisipasi 1 resi > 1 produk / qty > 1) -->
+                  <!-- BUG2 FIX: Input qty produk per resi (otomatis terisi dari jumlah produk yang ditambahkan) -->
                   <div class="flex items-center gap-3 p-3 bg-blue-50 border border-blue-200 rounded-xl">
                     <div class="flex-1">
                       <label class="block text-xs font-semibold text-blue-800 mb-1">🔢 Qty Produk dalam 1 Resi Ini</label>
@@ -2096,8 +2106,8 @@
                         class="w-full p-2 bg-white border border-blue-300 rounded-lg text-sm font-bold text-slate-900 text-center outline-none focus:ring-2 focus:ring-blue-400"
                         placeholder="1">
                     </div>
-                    <div class="text-[10px] text-blue-700 font-medium leading-tight max-w-[120px]">
-                      Isi lebih dari 1 jika 1 resi berisi beberapa unit produk spion
+                    <div class="text-[10px] text-blue-700 font-medium leading-tight max-w-[140px]">
+                      Otomatis terisi sesuai total produk yang ditambahkan di atas
                     </div>
                   </div>
 
@@ -7976,9 +7986,13 @@
       var store = document.getElementById('qc-stage1-store').textContent || window.getActiveStoreName();
       var courier = document.getElementById('qc-stage1-courier').textContent;
       var product = document.getElementById('qc-stage1-product').value;
-      // BUG2 FIX: Ambil qty dari input (default 1 jika tidak ada)
+      // BUG2 FIX: Ambil qty dari input atau dari daftar multi-produk yang ditambahkan
       var prodQtyEl = document.getElementById('qc-stage1-prod-qty');
       var prodQty = prodQtyEl ? (Number(prodQtyEl.value) || 1) : 1;
+      if (Array.isArray(window.currentQC1SoldItems) && window.currentQC1SoldItems.length > 0) {
+        product = window.currentQC1SoldItems.map(function (it) { return it.name + ' (x' + it.qty + ')'; }).join(', ');
+        prodQty = window.currentQC1SoldItems.reduce(function (sum, it) { return sum + (Number(it.qty) || 1); }, 0);
+      }
       var user = window.appState.currentUser || { name: 'Petugas Gudang' };
       var opName = user.name || user.email.split('@')[0];
 
@@ -17686,6 +17700,78 @@
       opt.textContent = item.sku + ' - ' + item.name + ' (Stok: ' + stockVal + ')';
       selectEl.appendChild(opt);
     });
+    if (typeof window.populateQC1ProductSelect === 'function') window.populateQC1ProductSelect();
+  };
+
+  window.currentQC1SoldItems = window.currentQC1SoldItems || [];
+
+  window.populateQC1ProductSelect = function () {
+    var selectEl = document.getElementById('qc-stage1-product');
+    if (!selectEl) return;
+    var inventory = (window.appState && window.appState.data && window.appState.data.inventory) || [];
+    if (!inventory || inventory.length === 0) return;
+    var prevVal = selectEl.value;
+    selectEl.innerHTML = '';
+    inventory.forEach(function (item) {
+      var opt = document.createElement('option');
+      opt.value = item.name || item.sku;
+      opt.setAttribute('data-sku', item.sku || '');
+      opt.textContent = (item.sku ? item.sku + ' - ' : '') + (item.name || item.sku);
+      selectEl.appendChild(opt);
+    });
+    if (prevVal) {
+      for (var i = 0; i < selectEl.options.length; i++) {
+        if (selectEl.options[i].value === prevVal) { selectEl.selectedIndex = i; break; }
+      }
+    }
+  };
+
+  window.renderQC1ItemsList = function () {
+    var listEl = document.getElementById('qc-stage1-items-list');
+    var totalQtyEl = document.getElementById('qc-stage1-prod-qty');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+    var items = window.currentQC1SoldItems || [];
+    var totalQty = 0;
+    items.forEach(function (it, idx) {
+      totalQty += (Number(it.qty) || 1);
+      var row = document.createElement('div');
+      row.className = 'flex items-center justify-between gap-2 p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs';
+      row.innerHTML = '<div class="min-w-0 flex-1 truncate font-semibold text-slate-800">' +
+        '<span class="text-indigo-700 font-bold mr-1">' + it.qty + 'x</span>' + (it.name || it.sku) +
+        '</div>' +
+        '<button type="button" onclick="window.removeQC1SoldItem(' + idx + ')" class="w-6 h-6 flex items-center justify-center text-rose-600 hover:bg-rose-50 rounded font-bold">&times;</button>';
+      listEl.appendChild(row);
+    });
+    if (totalQtyEl) {
+      totalQtyEl.value = items.length > 0 ? totalQty : (Number(document.getElementById('qc-stage1-item-qty') && document.getElementById('qc-stage1-item-qty').value) || 1);
+    }
+  };
+
+  window.addQC1SoldItem = function () {
+    var selectEl = document.getElementById('qc-stage1-product');
+    var qtyEl = document.getElementById('qc-stage1-item-qty');
+    if (!selectEl || !selectEl.value) return;
+    var name = selectEl.value;
+    var opt = selectEl.options[selectEl.selectedIndex];
+    var sku = (opt && opt.getAttribute('data-sku')) || name;
+    var qty = Math.max(1, Number(qtyEl && qtyEl.value) || 1);
+    window.currentQC1SoldItems = window.currentQC1SoldItems || [];
+    var existing = window.currentQC1SoldItems.find(function (it) { return it.name === name; });
+    if (existing) {
+      existing.qty += qty;
+    } else {
+      window.currentQC1SoldItems.push({ sku: sku, name: name, qty: qty });
+    }
+    if (qtyEl) qtyEl.value = 1;
+    window.renderQC1ItemsList();
+    if (typeof window.showToast === 'function') window.showToast('Produk ditambahkan ke resi QC 1 (' + qty + ' pcs)', 'success');
+  };
+
+  window.removeQC1SoldItem = function (idx) {
+    if (!Array.isArray(window.currentQC1SoldItems)) return;
+    window.currentQC1SoldItems.splice(idx, 1);
+    window.renderQC1ItemsList();
   };
 
   window.renderModalLiveItemsList = function () {
