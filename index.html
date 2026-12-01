@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261201_v35';
+      var APP_BUILD_VER = '20261201_v36';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -15542,6 +15542,31 @@
           </div>
         </div>
 
+        <!-- Baris 3: No Surat Jalan, No PO, Carton/Coli, PPN 11% -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">No. Surat Jalan</label>
+            <input type="text" id="inv-sj" placeholder="Contoh: MJA/24.11.2026/SJ.129"
+              class="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg font-mono text-xs font-bold text-slate-800 focus:outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">No. PO</label>
+            <input type="text" id="inv-po" placeholder="Contoh: PO-001"
+              class="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg font-mono text-xs font-bold text-slate-800 focus:outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Carton / Coli</label>
+            <input type="number" id="inv-coli" min="0" value="1" placeholder="1"
+              class="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg font-bold text-slate-800 text-center focus:outline-none focus:border-emerald-500">
+          </div>
+          <div class="flex items-end pb-2">
+            <label class="flex items-center space-x-2 cursor-pointer select-none bg-slate-50 border border-slate-200 rounded-lg px-3 h-10 w-full">
+              <input type="checkbox" id="inv-ppn-enabled" onchange="window.calcInvoiceTotals()" class="w-4 h-4 text-emerald-600 rounded">
+              <span class="text-xs font-bold text-slate-700">PPN 11%</span>
+            </label>
+          </div>
+        </div>
+
         <!-- KOTAK PEMILIH PRODUK (The Core Request: Klik Produk -> Keluar Nama & Harga) -->
         <div class="bg-emerald-50/70 p-3.5 rounded-xl border border-emerald-200 space-y-2.5">
           <div class="flex items-center justify-between">
@@ -15687,15 +15712,19 @@
       <!-- Printable Area -->
       <div id="printable-invoice-content" class="p-6 text-slate-800 space-y-4 overflow-y-auto flex-1 bg-white">
         <!-- Logo & Company Kop -->
-        <div class="flex justify-between items-start border-b-2 border-slate-900 pb-3">
-          <div>
-            <h2 class="text-lg font-black text-slate-900 tracking-tight">MJA SALES HUB</h2>
-            <p class="text-[10px] text-slate-500 font-semibold">Distributor &amp; Spesialis Spion Mobil &amp; Motor</p>
-            <p class="text-[9px] text-slate-400">Pusat &amp; Gudang Utama Semarang &bull; Jawa Tengah</p>
+        <div class="flex justify-between items-center border-b-2 border-slate-900 pb-3 gap-3">
+          <div class="flex items-center gap-3">
+            <img src="mja-logo.jpg" alt="Logo MJA" class="w-12 h-12 object-contain rounded-lg border border-slate-200 bg-white p-0.5 shrink-0">
+            <div>
+              <h2 class="text-base sm:text-lg font-black text-slate-900 tracking-tight">CV. MAJU JAYA AUTOPART</h2>
+              <p class="text-[10px] text-slate-500 font-semibold">Distributor &amp; Spesialis Spion Mobil &amp; Motor</p>
+              <p class="text-[9px] text-slate-400">Pusat &amp; Gudang Utama Semarang &bull; Jawa Tengah</p>
+            </div>
           </div>
-          <div class="text-right">
-            <span class="px-2.5 py-0.5 rounded text-[10px] font-black bg-emerald-100 text-emerald-800 uppercase tracking-wider">LUNAS</span>
+          <div class="text-right shrink-0">
+            <span class="px-2.5 py-0.5 rounded text-[10px] font-black bg-emerald-100 text-emerald-800 uppercase tracking-wider">INVOICE / NOTA PENJUALAN</span>
             <p class="text-xs font-black font-mono text-slate-800 mt-1" id="print-inv-no">INV-20261119-001</p>
+            <p class="text-[10px] font-mono text-slate-600">SJ: <span id="print-inv-sj">-</span></p>
             <p class="text-[10px] text-slate-500" id="print-inv-date">19 November 2026</p>
           </div>
         </div>
@@ -15719,10 +15748,12 @@
           <thead class="bg-slate-100 text-slate-700 text-[10px] uppercase font-bold border-b border-slate-200">
             <tr>
               <th class="py-1.5 px-2">No</th>
-              <th class="py-1.5 px-2">Nama Produk Spion</th>
+              <th class="py-1.5 px-2">NO. PO</th>
+              <th class="py-1.5 px-2">Nama Barang</th>
+              <th class="py-1.5 px-2 text-center">Jumlah</th>
+              <th class="py-1.5 px-2 text-center">CTN/COLI</th>
               <th class="py-1.5 px-2 text-right">Harga</th>
-              <th class="py-1.5 px-2 text-center">Qty</th>
-              <th class="py-1.5 px-2 text-right">Subtotal</th>
+              <th class="py-1.5 px-2 text-right">Total</th>
             </tr>
           </thead>
           <tbody id="print-inv-table-body" class="divide-y divide-slate-100 text-[11px]">
@@ -15730,19 +15761,27 @@
           </tbody>
           <tfoot class="border-t-2 border-slate-300 font-bold text-xs bg-slate-50">
             <tr>
-              <td colspan="4" class="py-1 px-2 text-right text-slate-600">Subtotal:</td>
+              <td colspan="6" class="py-1 px-2 text-right text-slate-600">Subtotal:</td>
               <td class="py-1 px-2 text-right font-mono" id="print-inv-subtotal">Rp 0</td>
             </tr>
             <tr>
-              <td colspan="4" class="py-1 px-2 text-right text-slate-600">Diskon / Potongan:</td>
+              <td colspan="6" class="py-1 px-2 text-right text-slate-600">Diskon / Potongan:</td>
               <td class="py-1 px-2 text-right font-mono text-rose-600" id="print-inv-discount">- Rp 0</td>
             </tr>
             <tr>
-              <td colspan="4" class="py-1 px-2 text-right text-slate-600">Ongkir:</td>
+              <td colspan="6" class="py-1 px-2 text-right text-slate-600">DPP:</td>
+              <td class="py-1 px-2 text-right font-mono" id="print-inv-dpp">Rp 0</td>
+            </tr>
+            <tr>
+              <td colspan="6" class="py-1 px-2 text-right text-slate-600">PPN 11%:</td>
+              <td class="py-1 px-2 text-right font-mono" id="print-inv-ppn">Rp 0</td>
+            </tr>
+            <tr>
+              <td colspan="6" class="py-1 px-2 text-right text-slate-600">Ongkir:</td>
               <td class="py-1 px-2 text-right font-mono" id="print-inv-shipping">Rp 0</td>
             </tr>
             <tr class="bg-slate-200 text-slate-900 font-black text-sm">
-              <td colspan="4" class="py-2 px-2 text-right">TOTAL PEMBAYARAN:</td>
+              <td colspan="6" class="py-2 px-2 text-right">TOTAL PAYMENT:</td>
               <td class="py-2 px-2 text-right font-mono text-emerald-800" id="print-inv-grandtotal">Rp 0</td>
             </tr>
           </tfoot>
@@ -19435,8 +19474,12 @@ window.handleSaveLiveSession = function (e) {
 
       var discount = Number(discEl ? discEl.value : 0) || 0;
       var shipping = Number(shipEl ? shipEl.value : 0) || 0;
+      var ppnEl = document.getElementById('inv-ppn-enabled');
+      var ppnEnabled = ppnEl ? ppnEl.checked : false;
 
-      var grandTotal = Math.max(0, subtotal - discount + shipping);
+      var dpp = Math.max(0, subtotal - discount);
+      var ppn = ppnEnabled ? Math.round(dpp * 0.11) : 0;
+      var grandTotal = dpp + ppn + shipping;
 
       var subDisplay = document.getElementById('inv-subtotal-display');
       if (subDisplay) subDisplay.textContent = window.formatRupiah(subtotal);
@@ -19444,7 +19487,7 @@ window.handleSaveLiveSession = function (e) {
       var grandDisplay = document.getElementById('inv-grand-total-display');
       if (grandDisplay) grandDisplay.textContent = window.formatRupiah(grandTotal);
 
-      return { subtotal: subtotal, discount: discount, shipping: shipping, grandTotal: grandTotal };
+      return { subtotal: subtotal, discount: discount, shipping: shipping, dpp: dpp, ppn: ppn, ppnEnabled: ppnEnabled, grandTotal: grandTotal };
     };
 
     window.handleSaveInvoice = function (e) {
@@ -19462,6 +19505,9 @@ window.handleSaveLiveSession = function (e) {
       var invPhone = (document.getElementById('inv-phone') ? document.getElementById('inv-phone').value.trim() : '');
       var invPayment = document.getElementById('inv-payment').value;
       var invNotes = document.getElementById('inv-notes') ? document.getElementById('inv-notes').value.trim() : '';
+      var invSj = document.getElementById('inv-sj') ? document.getElementById('inv-sj').value.trim() : '';
+      var invPo = document.getElementById('inv-po') ? document.getElementById('inv-po').value.trim() : '';
+      var invColi = document.getElementById('inv-coli') ? (Number(document.getElementById('inv-coli').value) || 0) : 0;
 
       var totals = window.calcInvoiceTotals();
       var totalQty = window.currentInvoiceItems.reduce(function (sum, it) { return sum + (it.qty || 0); }, 0);
@@ -19487,6 +19533,11 @@ window.handleSaveLiveSession = function (e) {
         subtotal: totals.subtotal,
         discount: totals.discount,
         shipping: totals.shipping,
+        dpp: totals.dpp,
+        ppn: totals.ppn,
+        sjNo: invSj,
+        poNo: invPo,
+        coli: invColi,
         payment: invPayment,
         notes: invNotes,
         date: invDate,
@@ -19573,6 +19624,9 @@ window.handleSaveLiveSession = function (e) {
       var noEl = document.getElementById('print-inv-no');
       if (noEl) noEl.textContent = inv.orderNo || inv.id;
 
+      var sjEl = document.getElementById('print-inv-sj');
+      if (sjEl) sjEl.textContent = inv.sjNo || '-';
+
       var dateEl = document.getElementById('print-inv-date');
       if (dateEl) dateEl.textContent = (window.cleanWibDate ? window.cleanWibDate(inv.date) : inv.date) + ' ' + (inv.time || '');
 
@@ -19601,9 +19655,11 @@ window.handleSaveLiveSession = function (e) {
         items.forEach(function (it, idx) {
           var tr = document.createElement('tr');
           tr.innerHTML = '<td class="py-1 px-2 text-slate-500">' + (idx + 1) + '</td>' +
+            '<td class="py-1 px-2 font-mono text-slate-600">' + (inv.poNo || '-') + '</td>' +
             '<td class="py-1 px-2 font-bold text-slate-800">' + it.name + ' <span class="text-[9px] text-slate-400 font-normal">(' + it.sku + ')</span></td>' +
-            '<td class="py-1 px-2 text-right font-mono">' + window.formatRupiah(it.price) + '</td>' +
             '<td class="py-1 px-2 text-center font-bold">' + it.qty + '</td>' +
+            '<td class="py-1 px-2 text-center font-mono">' + (idx === 0 ? (inv.coli || '-') : '') + '</td>' +
+            '<td class="py-1 px-2 text-right font-mono">' + window.formatRupiah(it.price) + '</td>' +
             '<td class="py-1 px-2 text-right font-mono font-bold text-slate-900">' + window.formatRupiah(it.subtotal || (it.price * it.qty)) + '</td>';
           tbody.appendChild(tr);
         });
@@ -19614,6 +19670,12 @@ window.handleSaveLiveSession = function (e) {
 
       var discEl = document.getElementById('print-inv-discount');
       if (discEl) discEl.textContent = '- ' + window.formatRupiah(inv.discount || 0);
+
+      var dppEl = document.getElementById('print-inv-dpp');
+      if (dppEl) dppEl.textContent = window.formatRupiah(inv.dpp !== undefined ? inv.dpp : (inv.subtotal || inv.total));
+
+      var ppnEl = document.getElementById('print-inv-ppn');
+      if (ppnEl) ppnEl.textContent = window.formatRupiah(inv.ppn || 0);
 
       var shipEl = document.getElementById('print-inv-shipping');
       if (shipEl) shipEl.textContent = window.formatRupiah(inv.shipping || 0);
