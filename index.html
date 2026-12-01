@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261201_v33';
+      var APP_BUILD_VER = '20261201_v34';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -1181,10 +1181,9 @@
                 title="Ubah Target Omset">
                 <span>🎯 Ubah Target</span>
               </button>
-              <select id="dashboard-period-filter" onchange="window.renderDashboardMetrics()"
+              <select id="dashboard-period-filter" onchange="window._mjaDashboardPeriodUserSelected=true; window.renderDashboardMetrics()"
                 class="text-xs bg-slate-50 border border-slate-200 rounded-lg p-2 font-medium">
                 <option value="month" selected>Bulan Ini</option>
-                <option value="all">Semua Waktu (Kumulatif)</option>
                 <option value="7days">7 Hari Terakhir</option>
                 <option value="today">Hari Ini</option>
                 <option value="all">Semua Periode</option>
@@ -4186,7 +4185,6 @@
                   <option value="today">Hari Ini</option>
                   <option value="7days">7 Hari Terakhir</option>
                   <option value="month" selected>Bulan Ini</option>
-                <option value="all">Semua Waktu (Kumulatif)</option>
                   <option value="last_month">Bulan Lalu (Oktober 2026)</option>
                   <option value="custom">Pilih Tanggal Manual...</option>
                 </select>
@@ -18810,8 +18808,8 @@ window.handleSaveLiveSession = function (e) {
     var todayStr = new Date().toISOString().slice(0, 10);
     var nowTime = Date.now();
 
-    // Smart Auto-Fallback: Jika filter 7 hari atau Bulan Ini kosong padahal ada data di database, otomatis tampilkan Semua Waktu agar dashboard tidak nol saat pergantian bulan
-    if ((periodFilter === '7days' || periodFilter === 'month') && (liveSessions.length > 0 || orders.length > 0)) {
+    // Smart Auto-Fallback: Hanya saat load awal (jika user belum memilih manual), tampilkan Semua Periode agar dashboard tidak nol saat pergantian bulan
+    if (!window._mjaDashboardPeriodUserSelected && (periodFilter === '7days' || periodFilter === 'month') && (liveSessions.length > 0 || orders.length > 0)) {
       var hasInPeriod = liveSessions.some(function (s) {
         var sDate = window.cleanWibDate ? window.cleanWibDate(s.date) : (s.date || '').slice(0, 10);
         if (periodFilter === 'month') return sDate.slice(0, 7) === todayStr.slice(0, 7);
