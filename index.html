@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261130_v31';
+      var APP_BUILD_VER = '20261201_v32';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -18426,7 +18426,7 @@ window.handleSaveLiveSession = function (e) {
         var price = Number((row.price || row.Harga || row['Harga Jual Normal'] || row['Harga Jual'] || row[4] || '0').toString().replace(/[^0-9]/g, '')) || 0;
         var qty = Number((row.qty || row.stock || row.Stok || row['Stok Fisik'] || row[5] || '0').toString().replace(/[^0-9]/g, '')) || 0;
 
-        if (!sku || sku === 'SKU' || sku === 'Kode SKU' || sku === 'SKU/KODE') return; // Skip header row
+        if (!sku || sku === 'SKU' || sku === 'Kode SKU' || sku === 'SKU/KODE' || sku === 'KODE') return; // Skip header row
 
         newInventory.push({
           id: 'SPN-' + Date.now() + '-' + idx,
@@ -18435,6 +18435,8 @@ window.handleSaveLiveSession = function (e) {
           group: group,
           physicalStock: qty,
           allocatedStock: 0,
+          stockA: qty,
+          stockB: 0,
           stock: qty,
           safetyStock: 10,
           cogs: cogs,
@@ -18445,6 +18447,7 @@ window.handleSaveLiveSession = function (e) {
 
       if (importedCount === 0) {
         window.showToast('Gagal: Tidak ada baris produk valid yang dapat diimpor!', 'error');
+        e.target.value = '';
         return;
       }
 
@@ -18469,6 +18472,36 @@ window.handleSaveLiveSession = function (e) {
       if (typeof window.populateCalcSKUSelect === 'function') window.populateCalcSKUSelect();
       if (typeof window.populateGroupDropdowns === 'function') window.populateGroupDropdowns();
       if (typeof window.populateLiveProductSelect === 'function') window.populateLiveProductSelect();
+
+      // Sinkronisasi Real-Time ke Supabase (Single Source of Truth)
+      if (window.sbClient && newInventory.length > 0) {
+        var sbRows = newInventory.map(function (it) {
+          return {
+            kode: it.sku,
+            group_name: it.group || 'Spion Mobil',
+            product_name: it.name || ('Spion ' + it.sku),
+            stock_a: Number(it.stockA || it.physicalStock || 0),
+            stock_b: Number(it.stockB || 0),
+            cogs: Number(it.cogs || 0),
+            selling_price: Number(it.price || 0)
+          };
+        });
+        window.sbClient.from('inventory_items').upsert(sbRows, { onConflict: 'kode' }).then(function (res) {
+          if (res && res.error) {
+            console.warn('[Supabase Excel Upload] Error:', res.error);
+            window.showToast('Peringatan sinkronisasi cloud: ' + (res.error.message || 'Error'), 'warning');
+          } else {
+            console.log('[Supabase Excel Upload] Synced', sbRows.length, 'items');
+          }
+        });
+        window.sbClient.from('inventory_mutations').insert({
+          sku: 'EXCEL-IMPORT',
+          mutation_type: 'in',
+          qty: importedCount,
+          branch_to: 'Cabang A (Semarang)',
+          notes: 'Impor Katalog Excel (' + importedCount + ' Produk) dari ' + file.name
+        }).then(function () {});
+      }
 
       // Sinkronisasi inventori baru ke Google Sheets
       if (window.GAS_ENDPOINT_URL && newInventory.length > 0) {
