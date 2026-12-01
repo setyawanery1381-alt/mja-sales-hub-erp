@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261201_v47';
+      var APP_BUILD_VER = '20261201_v48';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -784,7 +784,7 @@
       </form>
 
       <!-- Form 2: Register Form (Preserving all IDs and functionality) -->
-      <form id="form-register" onsubmit="window.handleRegister(event)"
+      <form id="form-register" onsubmit="window.handleRegisterUser(event)"
         class="hidden bg-white p-6 sm:p-8 rounded-2xl border border-[#E5E7EB] space-y-4 shadow-xs">
         <div class="pb-1 border-b border-[#E5E7EB]">
           <h2 class="text-base font-bold text-[#1F2937]">Registrasi akun karyawan</h2>
@@ -7609,7 +7609,9 @@
       }
     };
 
-    window.handleRegisterUser = function (e) {
+    window.handleRegister = window.handleRegisterUser;
+
+  window.handleRegisterUser = function (e) {
       e.preventDefault();
       var name = document.getElementById('reg-name').value.trim();
       var email = document.getElementById('reg-email').value.trim().toLowerCase();
@@ -16272,6 +16274,8 @@
     window.appState.data.users = defaultUsers;
     localStorage.setItem('mja_registered_users', JSON.stringify(defaultUsers));
   };
+
+  window.handleRegister = window.handleRegisterUser;
 
   window.handleRegisterUser = function (e) {
     if (e && e.preventDefault) e.preventDefault();
