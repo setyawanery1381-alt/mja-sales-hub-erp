@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261201_v52';
+      var APP_BUILD_VER = '20261206_v53';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -5644,6 +5644,10 @@
             <span>Kosongkan Riwayat Pesanan &amp; Laporan Retur</span>
           </label>
           <label class="flex items-center space-x-2 text-slate-700 cursor-pointer">
+            <input type="checkbox" id="chk-reset-invoices" checked class="rounded text-rose-600 focus:ring-rose-500">
+            <span>Kosongkan Riwayat Invoice Manual</span>
+          </label>
+          <label class="flex items-center space-x-2 text-slate-700 cursor-pointer">
             <input type="checkbox" id="chk-reset-live" checked class="rounded text-rose-600 focus:ring-rose-500">
             <span>Kosongkan Riwayat Sesi Live Shopping</span>
           </label>
@@ -5672,7 +5676,7 @@
     </div>
   </div>
   <div id="modal-view-photo"
-    class="fixed inset-0 bg-[#1F2937]/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4">
+    class="fixed inset-0 bg-[#1F2937]/80 backdrop-blur-sm z-[100001] hidden flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-xl max-w-lg w-full shadow-2xl overflow-hidden border border-[#E5E7EB] p-4 space-y-3">
       <div class="flex justify-between items-center pb-2 border-b border-[#E5E7EB] gap-2">
         <div class="flex items-center space-x-2 min-w-0">
@@ -8307,7 +8311,7 @@
         var idx = wrap.origIdx;
         var tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50 transition-colors';
-        var thumbHtml = p.photo ? '<div class="flex items-center justify-center gap-2 min-w-[120px]"><img src="' + p.photo + '" class="w-9 h-12 min-w-[36px] shrink-0 object-cover rounded border border-slate-300 cursor-pointer shadow-xs" onclick="window.viewProofPhotoModal(' + idx + ')" title="Klik untuk perbesar"><button type="button" onclick="window.downloadStage1Photo(' + idx + ')" class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-[10px] font-bold cursor-pointer whitespace-nowrap shrink-0" title="Unduh Foto Bukti QC 1">📥 Unduh</button></div>' : '<span class="text-slate-400">Tersimpan</span>';
+        var thumbHtml = p.photo ? '<div class="flex items-center justify-center gap-1.5 min-w-[150px]"><img src="' + p.photo + '" class="w-9 h-12 min-w-[36px] shrink-0 object-cover rounded border border-slate-300 cursor-pointer shadow-xs" onclick="window.viewProofPhotoModal(' + idx + ')" title="Klik untuk perbesar"><button type="button" onclick="window.downloadStage1Photo(' + idx + ')" class="px-2 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-[10px] font-bold cursor-pointer whitespace-nowrap shrink-0" title="Unduh Foto Bukti QC 1">📥 Unduh</button><button type="button" onclick="window.deleteStage1Photo(' + idx + ')" class="px-2 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded text-[10px] font-bold cursor-pointer whitespace-nowrap shrink-0" title="Hapus Foto QC 1">🗑️</button></div>' : '<button type="button" onclick="window.deleteStage1Photo(' + idx + ')" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded text-[10px] font-bold cursor-pointer">🗑️ Hapus</button>';
         var dateLabel = p.date ? '<div class="text-[10px] text-slate-400">' + p.date + '</div>' : '';
 
         tr.innerHTML = '<td class="p-2.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">' + (p.time || '-') + dateLabel + '</td>' +
@@ -8431,11 +8435,14 @@
       window.currentModalPhotoMeta = { dataUrl: item.photo, resi: item.resi || 'QC1' };
       var img = document.getElementById('modal-photo-img');
       var meta = document.getElementById('modal-photo-meta');
-      if (img) { img.src = ''; img.src = item.photo; } // BUG4 FIX: Reset src agar selalu reload
+      if (img) img.src = item.photo;
       if (meta) meta.textContent = 'Bukti Packing: ' + item.resi + ' (' + item.store + ') - ' + item.time + ' | ' + item.operator;
       if (typeof window.resetPhotoModalZoom === 'function') window.resetPhotoModalZoom();
       var modal = document.getElementById('modal-view-photo');
-      if (modal) modal.classList.remove('hidden');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.style.display = 'flex';
+      }
     };
 
 
@@ -9684,6 +9691,7 @@
         } else {
           printBtn = '<button type="button" onclick="window.printSingleResi(\'' + o.id + '\')" class="px-3 py-1 bg-stone-900 hover:bg-stone-800 text-white rounded text-[11px] font-bold shadow-xs">Cetak Resi</button>';
         }
+        printBtn += '<button type="button" onclick="window.deleteOrderOrInvoice(\'' + o.id + '\')" class="ml-1 px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded text-[11px] font-bold cursor-pointer" title="Hapus Order / Invoice">🗑️</button>';
 
         tr.innerHTML = '<td class="p-3"><input type="checkbox" class="order-checkbox" value="' + o.id + '" ' + (o.isInstant || o.status === 'cancelled' ? 'disabled' : '') + '></td>' +
           '<td class="p-3 font-mono font-bold text-stone-900">' + o.id + '<br><span class="text-[10px] text-stone-500 font-normal">' + (o.buyer || '-') + '</span></td>' +
@@ -15325,6 +15333,13 @@
       localStorage.setItem('mja_clean_liveSessions', JSON.stringify(window.appState.data.liveSessions));
     } catch (eLs) { }
 
+    // Hapus permanen di Supabase agar tidak muncul lagi saat sinkronisasi 8 detik
+    if (window.sbClient) {
+      window.sbClient.from('live_sessions').update({ notes: '__DELETED__', updated_at: new Date().toISOString() }).eq('session_code', String(sessionId)).then(function () {
+        window.sbClient.from('live_sessions').delete().eq('session_code', String(sessionId)).then(function () {});
+      });
+    }
+
     // Hapus di Google Sheets via GET
     if (window.GAS_ENDPOINT_URL) {
       fetch(window.GAS_ENDPOINT_URL + '?action=deleteLiveSession&id=' + encodeURIComponent(sessionId) + '&t=' + Date.now())
@@ -15338,8 +15353,44 @@
     if (typeof window.renderLiveSessions === 'function') window.renderLiveSessions();
     if (typeof window.handleLiveReportFilterChange === 'function') window.handleLiveReportFilterChange();
     if (typeof window.renderSalesDetailReport === 'function') window.renderSalesDetailReport();
+    if (typeof window.renderDashboardMetrics === 'function') window.renderDashboardMetrics();
 
-    window.showToast('✅ Sesi Live ' + sessionId + ' berhasil dihapus!', 'success');
+    window.showToast('✅ Sesi Live ' + sessionId + ' berhasil dihapus permanen!', 'success');
+  };
+
+  window.deleteStage1Photo = function (idx) {
+    var photos = (window.appState && window.appState.data && window.appState.data.qcProofPhotos) || [];
+    var item = photos[idx];
+    if (!item) return;
+    if (!confirm('Hapus foto bukti QC 1 untuk resi ' + (item.resi || '-') + '?')) return;
+    photos.splice(idx, 1);
+    try { localStorage.setItem('mja_qc_stage1_photos', JSON.stringify(photos.slice(0, 50))); } catch (e) {}
+    if (window.sbClient && item.id) {
+      window.sbClient.from('qc_stage1_proofs').delete().eq('proof_code', String(item.id)).then(function () {});
+    }
+    if (typeof window.renderStage1Logs === 'function') window.renderStage1Logs();
+    window.showToast('🗑️ Foto bukti QC 1 berhasil dihapus.', 'success');
+  };
+
+  window.deleteOrderOrInvoice = function (orderId) {
+    if (!confirm('Apakah Anda yakin ingin menghapus Order / Invoice ' + orderId + '?')) return;
+    var orders = (window.appState && window.appState.data && window.appState.data.orders) || [];
+    window.appState.data.orders = orders.filter(function (o) { return String(o.id) !== String(orderId); });
+    try {
+      localStorage.setItem('mja_clean_orders', JSON.stringify(window.appState.data.orders));
+      var invHist = JSON.parse(localStorage.getItem('mja_invoices_history') || '[]');
+      invHist = invHist.filter(function (inv) { return String(inv.id) !== String(orderId) && String(inv.orderNo) !== String(orderId); });
+      localStorage.setItem('mja_invoices_history', JSON.stringify(invHist));
+    } catch (e) {}
+    if (window.sbClient) {
+      window.sbClient.from('sales_orders').update({ notes: '__DELETED__' }).eq('order_no', String(orderId)).then(function () {
+        window.sbClient.from('sales_orders').delete().eq('order_no', String(orderId)).then(function () {});
+      });
+    }
+    if (typeof window.renderOrderTable === 'function') window.renderOrderTable();
+    if (typeof window.renderSalesDetailReport === 'function') window.renderSalesDetailReport();
+    if (typeof window.renderDashboardMetrics === 'function') window.renderDashboardMetrics();
+    window.showToast('🗑️ Order / Invoice ' + orderId + ' berhasil dihapus!', 'success');
   };
 
   // 3. RESET SELURUH SESI LIVE (KOSONGKAN DATA)
@@ -19183,6 +19234,7 @@ window.handleSaveLiveSession = function (e) {
     var chkQc = document.getElementById('chk-reset-qc') ? document.getElementById('chk-reset-qc').checked : true;
     var chkAtt = document.getElementById('chk-reset-att') ? document.getElementById('chk-reset-att').checked : true;
     var chkOrd = document.getElementById('chk-reset-orders') ? document.getElementById('chk-reset-orders').checked : true;
+    var chkInv = document.getElementById('chk-reset-invoices') ? document.getElementById('chk-reset-invoices').checked : true;
     var chkLive = document.getElementById('chk-reset-live') ? document.getElementById('chk-reset-live').checked : true;
     var chkLogs = document.getElementById('chk-reset-stocklogs') ? document.getElementById('chk-reset-stocklogs').checked : true;
     var chkMetrics = document.getElementById('chk-reset-metrics') ? document.getElementById('chk-reset-metrics').checked : true;
@@ -19216,9 +19268,16 @@ window.handleSaveLiveSession = function (e) {
       window.appState.data.orders = [];
       window.appState.data.returns = [];
       try {
-        localStorage.setItem('mja_invoices_history', '[]');
         localStorage.setItem('mja_clean_orders', '[]');
       } catch (eInvRst) {}
+    }
+    if (chkInv) {
+      try {
+        localStorage.setItem('mja_invoices_history', '[]');
+      } catch (eInvH) {}
+      if (window.appState && window.appState.data && Array.isArray(window.appState.data.orders)) {
+        window.appState.data.orders = window.appState.data.orders.filter(function (o) { return String(o.id || '').indexOf('INV-') !== 0; });
+      }
     }
 
     // Sinkronisasi Reset ke Supabase (Single Source of Truth)
@@ -21500,42 +21559,7 @@ window.handleSaveLiveSession = function (e) {
           blob = await resp.blob();
         }
 
-        var isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-
-        // Di HP / Android WebView: gunakan Native Share Sheet (Simpan ke Galeri/Files) agar tidak terkena blokir "Permission not granted"
-        if (isMobile) {
-          try {
-            var file = new File([blob], filename, { type: blob.type || 'image/jpeg' });
-            if (navigator.canShare && navigator.canShare({ files: [file] })) {
-              await navigator.share({
-                files: [file],
-                title: 'Bukti Foto QC 1 - ' + (resi || ''),
-                text: 'Bukti packing QC 1 resi ' + (resi || '')
-              });
-              window.showToast('✅ Pilih "Simpan / Save" atau aplikasi tujuan untuk menyimpan foto.', 'success');
-              return;
-            }
-          } catch (eShare) {
-            if (eShare && eShare.name === 'AbortError') return;
-            console.warn('[Share QC1] Fallback:', eShare);
-          }
-
-          // Jika WebView tidak mendukung navigator.share file, tampilkan foto di modal (tahan gambar untuk simpan, tanpa trigger DownloadManager WebView yang error)
-          var img = document.getElementById('modal-photo-img');
-          var meta = document.getElementById('modal-photo-meta');
-          var modal = document.getElementById('modal-view-photo');
-          if (img && modal) {
-            window.currentModalPhotoMeta = { dataUrl: dataUrl, resi: resi || 'QC1' };
-            img.src = dataUrl;
-            if (meta) meta.textContent = 'Bukti Packing: ' + (resi || '-') + ' (Tahan gambar 1 detik lalu pilih Simpan Gambar)';
-            if (window.resetPhotoModalZoom) window.resetPhotoModalZoom();
-            modal.classList.remove('hidden');
-            window.showToast('ℹ️ Tekan & tahan gambar lalu pilih "Simpan / Download Gambar".', 'info');
-            return;
-          }
-        }
-
-        // Di Laptop / Desktop: langsung unduh file JPG via Blob URL
+        // Coba langsung unduh file JPG via Blob URL terlebih dahulu (berjalan di HP Chrome & Desktop)
         var blobUrl = URL.createObjectURL(blob);
         var a = document.createElement('a');
         a.style.display = 'none';
