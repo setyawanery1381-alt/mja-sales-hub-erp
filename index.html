@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261207_v61';
+      var APP_BUILD_VER = '20261207_v62';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -767,41 +767,10 @@
           <span>Masuk</span>
         </button>
 
-        <!-- Link Daftar Akun Baru -->
-        <p class="text-center text-xs text-[#6B7280] pt-1">
-          Belum punya akun? <a href="javascript:void(0)" onclick="window.switchAuthTab('register')"
-            class="text-[#2B3A9F] font-semibold hover:underline">Daftar</a>
+        <!-- Registrasi & Akun Demo dinonaktifkan: semua akun dibuat oleh Admin IT -->
+        <p class="text-center text-[11px] text-[#6B7280] pt-2">
+          Belum punya akses? Hubungi <strong>Admin IT</strong> untuk mendapatkan username &amp; password.
         </p>
-
-        <!-- Akun Demo Cepat (Tautan Kecil Menampilkan Chip Netral Abu) -->
-        <div class="pt-3 border-t border-[#E5E7EB] text-center">
-          <button type="button" onclick="var el = document.getElementById('demo-accounts-box'); if (el) el.classList.toggle('hidden');"
-            class="text-xs text-[#6B7280] hover:text-[#1F2937] underline font-medium">
-            Gunakan akun demo
-          </button>
-          <div id="demo-accounts-box" class="hidden mt-2.5 flex flex-wrap gap-1.5 justify-center">
-            <button type="button" onclick="window.fillDemo('admin@mja.co.id', 'admin')"
-              class="px-2.5 py-1 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md font-medium border border-slate-200">
-              IT Admin
-            </button>
-            <button type="button" onclick="window.fillDemo('owner@mja.co.id', 'owner')"
-              class="px-2.5 py-1 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md font-medium border border-slate-200">
-              Owner
-            </button>
-            <button type="button" onclick="window.fillDemo('finance@mja.co.id', 'finance')"
-              class="px-2.5 py-1 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md font-medium border border-slate-200">
-              Finance
-            </button>
-            <button type="button" onclick="window.fillDemo('bambang@mja.co.id', 'host')"
-              class="px-2.5 py-1 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md font-medium border border-slate-200">
-              Host Live
-            </button>
-            <button type="button" onclick="window.fillDemo('budi@mja.co.id', 'warehouse')"
-              class="px-2.5 py-1 text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-md font-medium border border-slate-200">
-              Gudang
-            </button>
-          </div>
-        </div>
       </form>
 
       <!-- Form 2: Register Form (Preserving all IDs and functionality) -->
@@ -7696,7 +7665,10 @@
   window.deleteAdminUser = function (idx) {
     if (!window.appState || !window.appState.data || !Array.isArray(window.appState.data.users)) return;
     window.appState.data.users.splice(idx, 1);
-    try { localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users)); } catch (e) {}
+    try {
+      localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users));
+      localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users));
+    } catch (e) {}
     if (window.sbClient) {
       window.sbClient.from('inventory_mutations').insert({
         sku: 'REGISTERED-USERS',
@@ -7733,7 +7705,10 @@
       nik: 'MJA-' + Date.now().toString().slice(-4)
     };
     window.appState.data.users.push(newUser);
-    try { localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users)); } catch (err) {}
+    try {
+      localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users));
+      localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users));
+    } catch (err) {}
     if (window.sbClient) {
       window.sbClient.from('inventory_mutations').insert({
         sku: 'REGISTERED-USERS',
@@ -16488,47 +16463,35 @@
   // 2. SISTEM PENGGUNA & AUTENTIKASI DENGAN NIK DAN PASSWORD 123456
   window.initUserDatabase = function () {
     var defaultUsers = [
-      { email: 'admin@mja.co.id', name: 'Ahmad Fauzi (IT Admin)', role: 'admin', branch: 'Cabang 1 (Pusat & Gudang Utama)', password: '123456', nik: 'MJA-2026-ADM01' },
-      { email: 'owner@mja.co.id', name: 'Owner', role: 'owner', branch: 'Cabang 1 (Pusat & Gudang Utama)', password: '123456', nik: 'MJA-2026-OWN01' },
-      { email: 'finance@mja.co.id', name: 'Dewi Anggraini (Finance)', role: 'finance', branch: 'Cabang 1 (Pusat & Gudang Utama)', password: '123456', nik: 'MJA-2026-FIN01' },
-      { email: 'bambang@mja.co.id', name: 'Bambang Santoso (Host Live)', role: 'host', branch: 'Cabang 1 (Pusat & Gudang Utama)', password: '123456', nik: 'MJA-2026-HST01' },
-      { email: 'host@mja.co.id', name: 'Bambang Santoso (Host Live)', role: 'host', branch: 'Cabang 1 (Pusat & Gudang Utama)', password: '123456', nik: 'MJA-2026-HST01' },
-      { email: 'gudang@mja.co.id', name: 'Budi Santoso (Gudang)', role: 'warehouse', branch: 'Cabang 2 (Gudang Hub Ekspedisi)', password: '123456', nik: 'MJA-2026-GDG01' },
-      { email: 'warehouse@mja.co.id', name: 'Budi Santoso (Gudang)', role: 'warehouse', branch: 'Cabang 2 (Gudang Hub Ekspedisi)', password: '123456', nik: 'MJA-2026-GDG01' }
+      { email: 'admin@mja.co.id', name: 'Ahmad Fauzi (IT Admin)', role: 'admin', branch: 'Cabang 1 (Pusat & Gudang Utama)', password: '123456', nik: 'MJA-2026-ADM01' }
     ];
 
-    var saved = localStorage.getItem('mja_registered_users');
+    // One-time clean migration v62: sisakan hanya Admin IT sebagai user awal
+    if (localStorage.getItem('mja_users_clean_v62') !== 'done') {
+      localStorage.setItem('mja_users_clean_v62', 'done');
+      localStorage.setItem('mja_registered_users', JSON.stringify(defaultUsers));
+      localStorage.setItem('mja_users_db', JSON.stringify(defaultUsers));
+      window.appState.data.users = defaultUsers;
+      return;
+    }
+
+    var saved = localStorage.getItem('mja_registered_users') || localStorage.getItem('mja_users_db');
     if (saved) {
       try {
         var parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          // Bersihkan akun palsu / fallback Budi Santoso yang tidak sengaja terbuat saat testing ketik nama asal
-          parsed = parsed.filter(function(u) {
-            if (u.name === 'Budi Santoso (Gudang)' && u.email !== 'gudang@mja.co.id' && u.email !== 'warehouse@mja.co.id') {
-              return false;
-            }
-            return true;
-          }).map(function(u) {
-            if (u.email && u.email.indexOf('@demo.com') !== -1) {
-              u.email = u.email.replace('@demo.com', '@mja.co.id');
-            }
-            if (u.role === 'owner' || (u.email && u.email.toLowerCase().indexOf('owner') !== -1)) {
-              u.name = 'Owner';
-            }
-            return u;
-          });
-          defaultUsers.forEach(function (defU) {
-            var exist = parsed.find(function (u) { return (u.email || '').toLowerCase() === defU.email.toLowerCase(); });
-            if (!exist) parsed.push(defU);
-          });
+          var hasAdmin = parsed.some(function (u) { return String(u.email || '').toLowerCase() === 'admin@mja.co.id'; });
+          if (!hasAdmin) parsed.unshift(defaultUsers[0]);
           window.appState.data.users = parsed;
           localStorage.setItem('mja_registered_users', JSON.stringify(parsed));
+          localStorage.setItem('mja_users_db', JSON.stringify(parsed));
           return;
         }
       } catch (err) {}
     }
     window.appState.data.users = defaultUsers;
     localStorage.setItem('mja_registered_users', JSON.stringify(defaultUsers));
+    localStorage.setItem('mja_users_db', JSON.stringify(defaultUsers));
   };
 
   window.renderAdminUsersTable = function () {
@@ -16555,7 +16518,10 @@
   window.deleteAdminUser = function (idx) {
     if (!window.appState || !window.appState.data || !Array.isArray(window.appState.data.users)) return;
     window.appState.data.users.splice(idx, 1);
-    try { localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users)); } catch (e) {}
+    try {
+      localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users));
+      localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users));
+    } catch (e) {}
     if (window.sbClient) {
       window.sbClient.from('inventory_mutations').insert({
         sku: 'REGISTERED-USERS',
@@ -16592,7 +16558,10 @@
       nik: 'MJA-' + Date.now().toString().slice(-4)
     };
     window.appState.data.users.push(newUser);
-    try { localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users)); } catch (err) {}
+    try {
+      localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users));
+      localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users));
+    } catch (err) {}
     if (window.sbClient) {
       window.sbClient.from('inventory_mutations').insert({
         sku: 'REGISTERED-USERS',
@@ -20849,7 +20818,10 @@ window.handleSaveLiveSession = function (e) {
                     var parsedUsers = JSON.parse(String(regUsersRow.notes).slice('REGISTERED_USERS_JSON:'.length));
                     if (Array.isArray(parsedUsers) && parsedUsers.length > 0) {
                       window.appState.data.users = parsedUsers;
-                      try { localStorage.setItem('mja_users_db', JSON.stringify(parsedUsers)); } catch (eU) {}
+                      try {
+                        localStorage.setItem('mja_users_db', JSON.stringify(parsedUsers));
+                        localStorage.setItem('mja_registered_users', JSON.stringify(parsedUsers));
+                      } catch (eU) {}
                       if (typeof window.renderAdminUsersTable === 'function') window.renderAdminUsersTable();
                       // Auto-kick jika akun yang sedang login sudah dihapus oleh Admin IT
                       if (window.appState.isAuth && window.appState.currentUser && window.appState.currentUser.email) {
