@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261206_v53';
+      var APP_BUILD_VER = '20261206_v54';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -4688,22 +4688,22 @@
         <div class="grid grid-cols-4 gap-1.5 text-center">
           <div class="p-1.5 rounded-xl bg-slate-50 border border-slate-100 flex flex-col items-center">
             <span class="text-xs">💰</span>
-            <div class="font-bold text-[11px] text-[#1F2937] mt-0.5">Rp 5.75M</div>
-            <div class="text-[9px] text-[#6B7280]">Omset Live</div>
+            <div id="mobile-menu-omset" class="font-bold text-[11px] text-[#1F2937] mt-0.5">Rp 0</div>
+            <div class="text-[9px] text-[#6B7280]">Omset</div>
           </div>
           <div class="p-1.5 rounded-xl bg-slate-50 border border-slate-100 flex flex-col items-center">
             <span class="text-xs">📦</span>
-            <div class="font-bold text-[11px] text-[#1F2937] mt-0.5">5 Order</div>
+            <div id="mobile-menu-orders" class="font-bold text-[11px] text-[#1F2937] mt-0.5">0 Order</div>
             <div class="text-[9px] text-[#6B7280]">Pesanan</div>
           </div>
           <div class="p-1.5 rounded-xl bg-slate-50 border border-slate-100 flex flex-col items-center">
             <span class="text-xs">🪞</span>
-            <div class="font-bold text-[11px] text-[#1F2937] mt-0.5">850 Pcs</div>
+            <div id="mobile-menu-stock" class="font-bold text-[11px] text-[#1F2937] mt-0.5">0 Pcs</div>
             <div class="text-[9px] text-[#6B7280]">Stok Spion</div>
           </div>
           <div class="p-1.5 rounded-xl bg-slate-50 border border-slate-100 flex flex-col items-center">
             <span class="text-xs">📍</span>
-            <div class="font-bold text-[11px] text-[#2B3A9F] mt-0.5">GPS 10M</div>
+            <div id="mobile-menu-gps" class="font-bold text-[11px] text-[#2B3A9F] mt-0.5">GPS 10M</div>
             <div class="text-[9px] text-[#6B7280]">Geofence</div>
           </div>
         </div>
@@ -9325,7 +9325,36 @@
       window.renderStoreSettings();
     };
 
-    window.renderDashboardProgressCards = function (sessions, orders) {
+    window.updateMobileMenuSummary = function (totalGrossOpt, totalOrdersOpt) {
+    var data = (window.appState && window.appState.data) || {};
+    var sessions = data.liveSessions || [];
+    var orders = data.orders || [];
+    var inv = data.inventory || [];
+
+    var omset = totalGrossOpt !== undefined ? totalGrossOpt : (
+      sessions.reduce(function (s, x) { return s + (Number(x.omset) || 0); }, 0) +
+      orders.reduce(function (s, x) { return s + (Number(x.total) || 0); }, 0)
+    );
+    var ordCount = totalOrdersOpt !== undefined ? totalOrdersOpt : (sessions.length + orders.length);
+    var totalStock = inv.reduce(function (s, it) {
+      return s + (Number(it.stock !== undefined ? it.stock : it.physicalStock) || 0);
+    }, 0);
+    var radius = (window.appState && window.appState.officeSettings && window.appState.officeSettings.radiusMeters) || 10;
+
+    var elOmset = document.getElementById('mobile-menu-omset');
+    var elOrd = document.getElementById('mobile-menu-orders');
+    var elStk = document.getElementById('mobile-menu-stock');
+    var elGps = document.getElementById('mobile-menu-gps');
+
+    if (elOmset) {
+      elOmset.textContent = omset >= 1000000 ? ('Rp ' + (omset / 1000000).toFixed(2).replace(/\.00$/, '') + 'M') : window.formatRupiah(omset);
+    }
+    if (elOrd) elOrd.textContent = ordCount + ' Order';
+    if (elStk) elStk.textContent = totalStock + ' Pcs';
+    if (elGps) elGps.textContent = 'GPS ' + radius + 'M';
+  };
+
+  window.renderDashboardProgressCards = function (sessions, orders) {
     var chEl = document.getElementById('dash-channel-breakdown');
     var prodEl = document.getElementById('dash-top-products');
     var hostEl = document.getElementById('dash-top-hosts');
@@ -17778,7 +17807,7 @@
       return;
     }
 
-    tbody.innerHTML = logs.map(function (l) {
+    tbody.innerHTML = logs.map(function (l, idx) {
       var roleBadge = l.deletedRole === 'Admin IT'
         ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">Admin IT</span>'
         : '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">' + (l.deletedRole || 'Gudang') + '</span>';
@@ -17804,9 +17833,26 @@
           '<div class="font-bold text-slate-900">' + (l.sku || '-') + ' <span class="text-emerald-700">(+' + (l.qty || 0) + ' pcs)</span></div>' +
           '<div class="text-[10px] text-slate-500">' + (l.name || '-') + '</div>' +
         '</td>' +
-        '<td class="p-2.5 text-right font-black text-rose-700 whitespace-nowrap">' + window.formatRupiah(l.omset || 0) + '</td>' +
+        '<td class="p-2.5 text-right font-black text-rose-700 whitespace-nowrap">' +
+          '<span>' + window.formatRupiah(l.omset || 0) + '</span>' +
+          '<button type="button" onclick="window.deleteDeletedSalesAuditLog(' + idx + ')" class="ml-2 px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded text-[10px] font-bold cursor-pointer" title="Hapus Log Audit">🗑️</button>' +
+        '</td>' +
       '</tr>';
     }).join('');
+  };
+
+  window.deleteDeletedSalesAuditLog = function (idx) {
+    var logs = (window.appState && window.appState.data && window.appState.data.deletedSalesLogs) || [];
+    var item = logs[idx];
+    if (!item) return;
+    if (!confirm('Hapus catatan penghapusan untuk ' + (item.refId || '-') + '?')) return;
+    logs.splice(idx, 1);
+    try { localStorage.setItem('mja_deleted_sales_audit_logs', JSON.stringify(logs)); } catch (e) {}
+    if (window.sbClient && item.refId) {
+      window.sbClient.from('inventory_mutations').delete().ilike('notes', '%AUDIT_JSON:%' + String(item.refId) + '%').then(function () {});
+    }
+    window.renderDeletedSalesAuditLogs();
+    window.showToast('🗑️ Catatan audit penghapusan berhasil dihapus.', 'success');
   };
 
   window.deleteSalesDetailItem = async function (source, refId, sku, qty, omset, storeName, origOp, itemName) {
@@ -19372,6 +19418,35 @@ window.handleSaveLiveSession = function (e) {
 
 
   // Unified Dynamic Dashboard Metrics Renderer (Live Sessions + Orders)
+  window.updateMobileMenuSummary = function (totalGrossOpt, totalOrdersOpt) {
+    var data = (window.appState && window.appState.data) || {};
+    var sessions = data.liveSessions || [];
+    var orders = data.orders || [];
+    var inv = data.inventory || [];
+
+    var omset = totalGrossOpt !== undefined ? totalGrossOpt : (
+      sessions.reduce(function (s, x) { return s + (Number(x.omset) || 0); }, 0) +
+      orders.reduce(function (s, x) { return s + (Number(x.total) || 0); }, 0)
+    );
+    var ordCount = totalOrdersOpt !== undefined ? totalOrdersOpt : (sessions.length + orders.length);
+    var totalStock = inv.reduce(function (s, it) {
+      return s + (Number(it.stock !== undefined ? it.stock : it.physicalStock) || 0);
+    }, 0);
+    var radius = (window.appState && window.appState.officeSettings && window.appState.officeSettings.radiusMeters) || 10;
+
+    var elOmset = document.getElementById('mobile-menu-omset');
+    var elOrd = document.getElementById('mobile-menu-orders');
+    var elStk = document.getElementById('mobile-menu-stock');
+    var elGps = document.getElementById('mobile-menu-gps');
+
+    if (elOmset) {
+      elOmset.textContent = omset >= 1000000 ? ('Rp ' + (omset / 1000000).toFixed(2).replace(/\.00$/, '') + 'M') : window.formatRupiah(omset);
+    }
+    if (elOrd) elOrd.textContent = ordCount + ' Order';
+    if (elStk) elStk.textContent = totalStock + ' Pcs';
+    if (elGps) elGps.textContent = 'GPS ' + radius + 'M';
+  };
+
   window.renderDashboardProgressCards = function (sessions, orders) {
     var chEl = document.getElementById('dash-channel-breakdown');
     var prodEl = document.getElementById('dash-top-products');
@@ -19705,6 +19780,7 @@ window.handleSaveLiveSession = function (e) {
     if (document.getElementById('kpi-orders-count')) document.getElementById('kpi-orders-count').textContent = totalOrders + ' Order';
     if (document.getElementById('kpi-return-rate')) document.getElementById('kpi-return-rate').textContent = (totalOrders > 0 ? ((totalReturns / totalOrders) * 100).toFixed(1) : '0.0') + '% (' + totalReturns + ' Paket)';
     if (typeof window.renderDashboardProgressCards === 'function') window.renderDashboardProgressCards(filteredSessions, filteredOrders);
+    if (typeof window.updateMobileMenuSummary === 'function') window.updateMobileMenuSummary(totalGross, totalOrders);
     var adminShopee = 0;
     var adminTiktok = 0;
     Object.keys(storeMap).forEach(function(k) {
