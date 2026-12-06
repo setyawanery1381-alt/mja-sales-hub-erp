@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261207_v56';
+      var APP_BUILD_VER = '20261207_v57';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -11768,11 +11768,14 @@
         var icon = g.toLowerCase().indexOf('mobil') !== -1 ? '🚗 ' : (g.toLowerCase().indexOf('motor') !== -1 ? '🏍️ ' : '⚙️ ');
         var isCurrent = active === g;
 
-        html += '<button onclick="window.setInventoryGroupFilter(\'' + g + '\')" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all inline-flex items-center gap-1.5 ' +
-          (isCurrent ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200') + '">' +
+        html += '<div class="shrink-0 inline-flex items-center rounded-xl border transition-all ' +
+          (isCurrent ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50') + '">' +
+          '<button type="button" onclick="window.setInventoryGroupFilter(\'' + g.replace(/'/g, "\\'") + '\')" class="px-3 py-1.5 text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5 cursor-pointer">' +
           '<span class="shrink-0">' + icon + g + '</span>' +
           '<span class="shrink-0 px-1.5 py-0.5 rounded-full text-[10px] leading-none ' + (isCurrent ? 'bg-indigo-800 text-white' : 'bg-slate-100 text-slate-600') + '">' + count + '</span>' +
-          '</button>';
+          '</button>' +
+          '<button type="button" onclick="window.deleteInventoryGroup(\'' + g.replace(/'/g, "\\'") + '\')" class="pr-2 pl-0.5 py-1.5 text-[11px] font-bold opacity-70 hover:opacity-100 cursor-pointer ' + (isCurrent ? 'text-rose-200 hover:text-white' : 'text-rose-500 hover:text-rose-700') + '" title="Hapus Group ' + g + '">&times;</button>' +
+          '</div>';
       });
 
       container.innerHTML = html;
@@ -12053,8 +12056,25 @@
     // FEATURE: TAMBAH GROUP PRODUK MANUAL
     // =========================================================================
     window.openAddGroupModal = function () {
-      document.getElementById('new-group-name').value = '';
-      document.getElementById('modal-add-group').classList.remove('hidden');
+      var inp = document.getElementById('new-group-name');
+      if (inp) inp.value = '';
+      var m = document.getElementById('modal-add-group');
+      if (m) {
+        m.classList.remove('hidden');
+        m.style.display = 'flex';
+      }
+      if (inp) setTimeout(function () { inp.focus(); }, 50);
+    };
+
+    window.deleteInventoryGroup = function (groupName) {
+      if (!confirm('Hapus group produk "' + groupName + '"?')) return;
+      var groups = (window.appState && window.appState.data && window.appState.data.productGroups) || [];
+      window.appState.data.productGroups = groups.filter(function (g) { return g !== groupName; });
+      try { localStorage.setItem('mja_product_groups', JSON.stringify(window.appState.data.productGroups)); } catch (e) {}
+      if (window.activeGroupFilter === groupName) window.activeGroupFilter = 'all';
+      window.populateGroupDropdowns();
+      if (typeof window.renderInventory === 'function') window.renderInventory();
+      window.showToast('🗑️ Group "' + groupName + '" berhasil dihapus!', 'success');
     };
 
     window.saveNewGroup = function (e) {
@@ -12076,6 +12096,7 @@
       }
 
       window.appState.data.productGroups.push(name);
+      try { localStorage.setItem('mja_product_groups', JSON.stringify(window.appState.data.productGroups)); } catch (eLs) {}
       window.populateGroupDropdowns();
       window.setInventoryGroupFilter(name);
       window.closeModal('modal-add-group');
