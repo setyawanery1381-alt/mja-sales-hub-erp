@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261207_v60';
+      var APP_BUILD_VER = '20261207_v61';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -7838,6 +7838,15 @@
         existing.name = newName;
         existing.email = newEmail;
         if (newPass && newPass.length >= 6) existing.password = newPass;
+      }
+      try { localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users)); } catch (eLs) {}
+      if (window.sbClient) {
+        window.sbClient.from('inventory_mutations').insert({
+          sku: 'REGISTERED-USERS',
+          mutation_type: 'adjust',
+          qty: 0,
+          notes: 'REGISTERED_USERS_JSON:' + JSON.stringify(window.appState.data.users)
+        }).then(function () {});
       }
 
       var disp = document.getElementById('user-display-name');
@@ -20842,6 +20851,17 @@ window.handleSaveLiveSession = function (e) {
                       window.appState.data.users = parsedUsers;
                       try { localStorage.setItem('mja_users_db', JSON.stringify(parsedUsers)); } catch (eU) {}
                       if (typeof window.renderAdminUsersTable === 'function') window.renderAdminUsersTable();
+                      // Auto-kick jika akun yang sedang login sudah dihapus oleh Admin IT
+                      if (window.appState.isAuth && window.appState.currentUser && window.appState.currentUser.email) {
+                        var curEm = String(window.appState.currentUser.email).toLowerCase();
+                        if (curEm !== 'admin@mja.co.id') {
+                          var stillActive = parsedUsers.some(function (u) { return String(u.email || '').toLowerCase() === curEm; });
+                          if (!stillActive) {
+                            if (typeof window.handleLogout === 'function') window.handleLogout();
+                            alert('⛔ AKSES DINONAKTIFKAN:\n\nAkun Anda (' + curEm + ') telah dihapus oleh Admin IT. Silakan hubungi Admin IT untuk mendapatkan username dan password baru.');
+                          }
+                        }
+                      }
                     }
                   } catch (eRu) {}
                 }
