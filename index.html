@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261206_v54';
+      var APP_BUILD_VER = '20261207_v55';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -7581,6 +7581,7 @@
         if (uEl && window.appState && window.appState.currentUser) uEl.textContent = window.appState.currentUser.email;
         var bEl = document.getElementById('drawer-branch-info');
         if (bEl) bEl.textContent = ((window.appState && window.appState.currentBranch) || 'Cabang 1').indexOf('Cabang 2') !== -1 ? 'Cabang 2 (Hub)' : 'Cabang 1 (Pusat)';
+        if (typeof window.updateMobileMenuSummary === 'function') window.updateMobileMenuSummary();
         d.classList.remove('hidden');
         d.style.display = 'flex';
       } else {
@@ -9325,17 +9326,25 @@
       window.renderStoreSettings();
     };
 
-    window.updateMobileMenuSummary = function (totalGrossOpt, totalOrdersOpt) {
+    window.updateMobileMenuSummary = function () {
     var data = (window.appState && window.appState.data) || {};
     var sessions = data.liveSessions || [];
     var orders = data.orders || [];
     var inv = data.inventory || [];
+    var todayStr = new Date().toISOString().slice(0, 10);
 
-    var omset = totalGrossOpt !== undefined ? totalGrossOpt : (
-      sessions.reduce(function (s, x) { return s + (Number(x.omset) || 0); }, 0) +
-      orders.reduce(function (s, x) { return s + (Number(x.total) || 0); }, 0)
-    );
-    var ordCount = totalOrdersOpt !== undefined ? totalOrdersOpt : (sessions.length + orders.length);
+    var todaySessions = sessions.filter(function (x) {
+      var d = window.cleanWibDate ? window.cleanWibDate(x.date) : String(x.date || '').slice(0, 10);
+      return d === todayStr;
+    });
+    var todayOrders = orders.filter(function (x) {
+      var d = window.cleanWibDate ? window.cleanWibDate(x.date) : String(x.date || '').slice(0, 10);
+      return d === todayStr;
+    });
+
+    var omset = todaySessions.reduce(function (s, x) { return s + (Number(x.omset) || 0); }, 0) +
+                todayOrders.reduce(function (s, x) { return s + (Number(x.total) || 0); }, 0);
+    var ordCount = todaySessions.length + todayOrders.length;
     var totalStock = inv.reduce(function (s, it) {
       return s + (Number(it.stock !== undefined ? it.stock : it.physicalStock) || 0);
     }, 0);
@@ -19418,17 +19427,25 @@ window.handleSaveLiveSession = function (e) {
 
 
   // Unified Dynamic Dashboard Metrics Renderer (Live Sessions + Orders)
-  window.updateMobileMenuSummary = function (totalGrossOpt, totalOrdersOpt) {
+  window.updateMobileMenuSummary = function () {
     var data = (window.appState && window.appState.data) || {};
     var sessions = data.liveSessions || [];
     var orders = data.orders || [];
     var inv = data.inventory || [];
+    var todayStr = new Date().toISOString().slice(0, 10);
 
-    var omset = totalGrossOpt !== undefined ? totalGrossOpt : (
-      sessions.reduce(function (s, x) { return s + (Number(x.omset) || 0); }, 0) +
-      orders.reduce(function (s, x) { return s + (Number(x.total) || 0); }, 0)
-    );
-    var ordCount = totalOrdersOpt !== undefined ? totalOrdersOpt : (sessions.length + orders.length);
+    var todaySessions = sessions.filter(function (x) {
+      var d = window.cleanWibDate ? window.cleanWibDate(x.date) : String(x.date || '').slice(0, 10);
+      return d === todayStr;
+    });
+    var todayOrders = orders.filter(function (x) {
+      var d = window.cleanWibDate ? window.cleanWibDate(x.date) : String(x.date || '').slice(0, 10);
+      return d === todayStr;
+    });
+
+    var omset = todaySessions.reduce(function (s, x) { return s + (Number(x.omset) || 0); }, 0) +
+                todayOrders.reduce(function (s, x) { return s + (Number(x.total) || 0); }, 0);
+    var ordCount = todaySessions.length + todayOrders.length;
     var totalStock = inv.reduce(function (s, it) {
       return s + (Number(it.stock !== undefined ? it.stock : it.physicalStock) || 0);
     }, 0);
