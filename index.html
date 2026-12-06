@@ -7666,7 +7666,7 @@
     if (!window.appState || !window.appState.data || !Array.isArray(window.appState.data.users)) return;
     window.appState.data.users.splice(idx, 1);
     try {
-      localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users));
+      localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users)); localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users));
       localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users));
     } catch (e) {}
     if (window.sbClient) {
@@ -7706,7 +7706,7 @@
     };
     window.appState.data.users.push(newUser);
     try {
-      localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users));
+      localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users)); localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users));
       localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users));
     } catch (err) {}
     if (window.sbClient) {
@@ -7814,7 +7814,7 @@
         existing.email = newEmail;
         if (newPass && newPass.length >= 6) existing.password = newPass;
       }
-      try { localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users)); } catch (eLs) {}
+      try { localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users)); localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users)); } catch (eLs) {}
       if (window.sbClient) {
         window.sbClient.from('inventory_mutations').insert({
           sku: 'REGISTERED-USERS',
@@ -16465,16 +16465,13 @@
     var defaultUsers = [
       { email: 'admin@mja.co.id', name: 'Ahmad Fauzi (IT Admin)', role: 'admin', branch: 'Cabang 1 (Pusat & Gudang Utama)', password: '123456', nik: 'MJA-2026-ADM01' }
     ];
-
-    // One-time clean migration v62: sisakan hanya Admin IT sebagai user awal
-    if (localStorage.getItem('mja_users_clean_v62') !== 'done') {
-      localStorage.setItem('mja_users_clean_v62', 'done');
+    if (localStorage.getItem('mja_users_v62_clean') !== 'true') {
+      localStorage.setItem('mja_users_v62_clean', 'true');
       localStorage.setItem('mja_registered_users', JSON.stringify(defaultUsers));
       localStorage.setItem('mja_users_db', JSON.stringify(defaultUsers));
       window.appState.data.users = defaultUsers;
       return;
     }
-
     var saved = localStorage.getItem('mja_registered_users') || localStorage.getItem('mja_users_db');
     if (saved) {
       try {
@@ -16519,7 +16516,7 @@
     if (!window.appState || !window.appState.data || !Array.isArray(window.appState.data.users)) return;
     window.appState.data.users.splice(idx, 1);
     try {
-      localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users));
+      localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users)); localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users));
       localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users));
     } catch (e) {}
     if (window.sbClient) {
@@ -16559,7 +16556,7 @@
     };
     window.appState.data.users.push(newUser);
     try {
-      localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users));
+      localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users)); localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users));
       localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users));
     } catch (err) {}
     if (window.sbClient) {
@@ -20819,7 +20816,7 @@ window.handleSaveLiveSession = function (e) {
                     if (Array.isArray(parsedUsers) && parsedUsers.length > 0) {
                       window.appState.data.users = parsedUsers;
                       try {
-                        localStorage.setItem('mja_users_db', JSON.stringify(parsedUsers));
+                        localStorage.setItem('mja_users_db', JSON.stringify(parsedUsers)); localStorage.setItem('mja_registered_users', JSON.stringify(parsedUsers));
                         localStorage.setItem('mja_registered_users', JSON.stringify(parsedUsers));
                       } catch (eU) {}
                       if (typeof window.renderAdminUsersTable === 'function') window.renderAdminUsersTable();
