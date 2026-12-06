@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261207_v55';
+      var APP_BUILD_VER = '20261207_v56';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -20912,6 +20912,12 @@ window.handleSaveLiveSession = function (e) {
               localStorage.setItem('mja_clean_liveSessions', JSON.stringify(window.appState.data.liveSessions || []));
               localStorage.setItem('mja_orders', JSON.stringify(window.appState.data.orders || []));
               localStorage.setItem('mja_clean_orders', JSON.stringify(window.appState.data.orders || []));
+              localStorage.setItem('mja_inventory_data', JSON.stringify(window.appState.data.inventory || []));
+              localStorage.setItem('mja_qc_logs', JSON.stringify((window.appState.data.qcLogs || []).slice(0, 100)));
+              localStorage.setItem('mja_clean_qcLogs', JSON.stringify((window.appState.data.qcLogs || []).slice(0, 100)));
+              localStorage.setItem('mja_qc_stage1_photos', JSON.stringify((window.appState.data.qcProofPhotos || []).slice(0, 50)));
+              localStorage.setItem('mja_returns_history', JSON.stringify((window.appState.data.returns || []).slice(0, 100)));
+              localStorage.setItem('mja_clean_stockLogs', JSON.stringify((window.appState.data.stockLogs || []).slice(0, 200)));
             } catch (eSyncLS) {}
             this.hasLoadedInitial = true;
             this.triggerAllRenders();
@@ -20939,6 +20945,7 @@ window.handleSaveLiveSession = function (e) {
           try { if (typeof window.renderSalesDetailReport === 'function') window.renderSalesDetailReport(); } catch (e) {}
           try { if (typeof window.renderDeletedSalesAuditLogs === 'function') window.renderDeletedSalesAuditLogs(); } catch (e) {}
           try { if (typeof window.renderDashboardMetrics === 'function') window.renderDashboardMetrics(); } catch (e) {}
+          try { if (typeof window.updateMobileMenuSummary === 'function') window.updateMobileMenuSummary(); } catch (e) {}
         },
 
         // 4. Subscribe Supabase Realtime WebSocket + resilient 8s sync fallback
@@ -21307,11 +21314,11 @@ window.handleSaveLiveSession = function (e) {
         };
       }
 
-      // 10. Cek session aktif saat reload halaman
+      // 10. Langsung muat data Supabase seketika saat halaman dibuka agar tidak ada jeda angka lama
+      MJA_SB.loadAllFromSupabase();
       sb.auth.getSession().then(function (res) {
         if (res.data && res.data.session) {
           MJA_SB.isConnected = true;
-          MJA_SB.loadAllFromSupabase();
           MJA_SB.subscribeRealtime();
         }
       });
