@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261207_v65';
+      var APP_BUILD_VER = '20261207_v66';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -16226,7 +16226,7 @@
           <div class="text-right shrink-0">
             <span class="px-2.5 py-0.5 rounded text-[10px] font-black bg-emerald-100 text-emerald-800 uppercase tracking-wider">INVOICE / NOTA PENJUALAN</span>
             <p class="text-xs font-black font-mono text-slate-800 mt-1" id="print-inv-no">INV-20261119-001</p>
-            <p class="text-[10px] font-mono text-slate-600">SJ: <span id="print-inv-sj">-</span></p>
+            <p id="print-inv-sj-row" class="text-[10px] font-mono text-slate-600 hidden">SJ: <span id="print-inv-sj"></span></p>
             <p class="text-[10px] text-slate-500" id="print-inv-date">19 November 2026</p>
           </div>
         </div>
@@ -20481,8 +20481,26 @@ window.handleSaveLiveSession = function (e) {
       var noEl = document.getElementById('print-inv-no');
       if (noEl) noEl.textContent = inv.orderNo || inv.id;
 
+      var hasSj = !!(inv.sjNo && String(inv.sjNo).trim() && String(inv.sjNo).trim() !== '-');
+      var sjRow = document.getElementById('print-inv-sj-row');
       var sjEl = document.getElementById('print-inv-sj');
-      if (sjEl) sjEl.textContent = inv.sjNo || '-';
+      if (sjRow) sjRow.classList.toggle('hidden', !hasSj);
+      if (sjEl) sjEl.textContent = hasSj ? String(inv.sjNo).trim() : '';
+
+      var hasPo = !!(inv.poNo && String(inv.poNo).trim() && String(inv.poNo).trim() !== '-');
+      var hasColi = !!(inv.coli && Number(inv.coli) > 0);
+      var thPo = document.getElementById('print-inv-th-po');
+      var thColi = document.getElementById('print-inv-th-coli');
+      if (thPo) thPo.classList.toggle('hidden', !hasPo);
+      if (thColi) thColi.classList.toggle('hidden', !hasColi);
+
+      var footColspan = 4 + (hasPo ? 1 : 0) + (hasColi ? 1 : 0);
+      var printTbl = document.getElementById('printable-invoice-content');
+      if (printTbl) {
+        printTbl.querySelectorAll('tfoot td[colspan]').forEach(function (td) {
+          td.setAttribute('colspan', String(footColspan));
+        });
+      }
 
       var dateEl = document.getElementById('print-inv-date');
       if (dateEl) dateEl.textContent = (window.cleanWibDate ? window.cleanWibDate(inv.date) : inv.date) + ' ' + (inv.time || '');
@@ -20517,11 +20535,11 @@ window.handleSaveLiveSession = function (e) {
         var items = inv.items || [{ name: inv.sku || 'Spion Mobil', price: inv.total, qty: inv.qty, subtotal: inv.total }];
         items.forEach(function (it, idx) {
           var tr = document.createElement('tr');
-          tr.innerHTML = '<td class="py-1 px-2 text-slate-500 whitespace-nowrap">' + (idx + 1) + '</td>' +
-            '<td class="py-1 px-2 font-mono text-slate-600 whitespace-nowrap">' + (inv.poNo || '-') + '</td>' +
+          tr.innerHTML = '<td class="py-1 px-1.5 text-slate-500">' + (idx + 1) + '</td>' +
+            (hasPo ? '<td class="py-1 px-2 font-mono text-slate-600 whitespace-nowrap">' + String(inv.poNo).trim() + '</td>' : '') +
             '<td class="py-1 px-2 font-bold text-slate-800">' + it.name + ' <span class="text-[9px] text-slate-400 font-normal">(' + it.sku + ')</span></td>' +
-            '<td class="py-1 px-2 text-center font-bold whitespace-nowrap">' + it.qty + '</td>' +
-            '<td class="py-1 px-2 text-center font-mono whitespace-nowrap">' + (idx === 0 ? (inv.coli || '-') : '') + '</td>' +
+            '<td class="py-1 px-1.5 text-center font-bold">' + it.qty + '</td>' +
+            (hasColi ? '<td class="py-1 px-1.5 text-center font-mono">' + (idx === 0 ? inv.coli : '') + '</td>' : '') +
             '<td class="py-1 px-2 text-right font-mono whitespace-nowrap">' + window.formatRupiah(it.price) + '</td>' +
             '<td class="py-1 px-2 text-right font-mono font-bold text-slate-900 whitespace-nowrap">' + window.formatRupiah(it.subtotal || (it.price * it.qty)) + '</td>';
           tbody.appendChild(tr);
@@ -20677,7 +20695,17 @@ window.handleSaveLiveSession = function (e) {
     };
 
     window.printInvoiceReceipt = function () {
-      window.print();
+      var el = document.getElementById('printable-invoice-content');
+      if (!el) return;
+      var w = window.open('', '_blank', 'width=850,height=950');
+      if (!w) { window.print(); return; }
+      w.document.open();
+      w.document.write('<!DOCTYPE html><html><head><title>Cetak Invoice - CV. MAJU JAYA AUTOPART</title>' +
+        '<script src="https://cdn.tailwindcss.com"><\/script>' +
+        '<style>@page{size:A4;margin:12mm;}@media print{body{margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;}.hidden{display:none!important;}}</style>' +
+        '</head><body class="bg-white p-4">' + el.innerHTML +
+        '<script>setTimeout(function(){window.focus();window.print();},450);<\/script></body></html>');
+      w.document.close();
     };
 
     window.shareInvoiceWhatsApp = function () {
