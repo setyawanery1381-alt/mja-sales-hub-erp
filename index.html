@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261207_v63';
+      var APP_BUILD_VER = '20261207_v64';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -7670,6 +7670,12 @@
       localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users));
     } catch (e) {}
     if (window.sbClient) {
+      window.sbClient.from('app_settings').upsert({
+        key: 'registered_users',
+        value: window.appState.data.users
+      }, { onConflict: 'key' }).then(function (r1) {
+        if (r1 && r1.error) console.warn('[Supabase app_settings Users] Error:', r1.error);
+      });
       window.sbClient.from('inventory_mutations').insert({
         sku: 'REGISTERED-USERS',
         mutation_type: 'in',
@@ -7712,6 +7718,12 @@
       localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users));
     } catch (err) {}
     if (window.sbClient) {
+      window.sbClient.from('app_settings').upsert({
+        key: 'registered_users',
+        value: window.appState.data.users
+      }, { onConflict: 'key' }).then(function (r1) {
+        if (r1 && r1.error) console.warn('[Supabase app_settings Users] Error:', r1.error);
+      });
       window.sbClient.from('inventory_mutations').insert({
         sku: 'REGISTERED-USERS',
         mutation_type: 'in',
@@ -16528,6 +16540,12 @@
       localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users));
     } catch (e) {}
     if (window.sbClient) {
+      window.sbClient.from('app_settings').upsert({
+        key: 'registered_users',
+        value: window.appState.data.users
+      }, { onConflict: 'key' }).then(function (r1) {
+        if (r1 && r1.error) console.warn('[Supabase app_settings Users] Error:', r1.error);
+      });
       window.sbClient.from('inventory_mutations').insert({
         sku: 'REGISTERED-USERS',
         mutation_type: 'in',
@@ -16570,6 +16588,12 @@
       localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users));
     } catch (err) {}
     if (window.sbClient) {
+      window.sbClient.from('app_settings').upsert({
+        key: 'registered_users',
+        value: window.appState.data.users
+      }, { onConflict: 'key' }).then(function (r1) {
+        if (r1 && r1.error) console.warn('[Supabase app_settings Users] Error:', r1.error);
+      });
       window.sbClient.from('inventory_mutations').insert({
         sku: 'REGISTERED-USERS',
         mutation_type: 'in',
