@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261207_v64';
+      var APP_BUILD_VER = '20261207_v65';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -2114,6 +2114,8 @@
 
                   <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Produk Spion</label>
+                    <input type="text" id="qc-stage1-product-search" oninput="window.filterQC1ProductSelect()" placeholder="🔍 Cari SKU / nama produk spion..."
+                      class="w-full p-2 mb-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 outline-none focus:border-emerald-500">
                     <select id="qc-stage1-product" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 outline-none">
                       <option value="Spion Retract All New Avanza / Xenia (Set Kiri-Kanan)">Spion Retract All New Avanza / Xenia (Set Kiri-Kanan)</option>
                       <option value="Spion Retract All New Avanza / Xenia 2022+ Elektrik (Set Kiri-Kanan)">Spion Retract All New Avanza / Xenia 2022+ (Set Kiri-Kanan)</option>
@@ -4224,7 +4226,7 @@
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs">
               <div>
                 <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Periode</label>
-                <select id="sd-filter-period" onchange="window.renderSalesDetailReport()"
+                <select id="sd-filter-period" onchange="var cb=document.getElementById('sd-custom-date-box'); if(cb){ if(this.value==='custom') cb.classList.remove('hidden'); else cb.classList.add('hidden'); } window.renderSalesDetailReport();"
                   class="w-full h-9 px-2.5 bg-slate-50 border border-slate-200 rounded-lg font-bold text-slate-800">
                   <option value="today">Hari Ini</option>
                   <option value="7days">7 Hari Terakhir</option>
@@ -4232,6 +4234,11 @@
                   <option value="last_month">Bulan Lalu (Oktober 2026)</option>
                   <option value="custom">Pilih Tanggal Manual...</option>
                 </select>
+                <div id="sd-custom-date-box" class="hidden flex items-center gap-1.5 mt-1.5">
+                  <input type="date" id="sd-date-start" onchange="window.renderSalesDetailReport()" class="w-full h-8 px-1.5 bg-white border border-slate-300 rounded text-[11px] font-semibold">
+                  <span class="text-slate-400 text-[10px]">s/d</span>
+                  <input type="date" id="sd-date-end" onchange="window.renderSalesDetailReport()" class="w-full h-8 px-1.5 bg-white border border-slate-300 rounded text-[11px] font-semibold">
+                </div>
               </div>
               <div>
                 <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Saluran</label>
@@ -7655,8 +7662,9 @@
         '<td class="p-3 font-mono text-slate-600">' + (u.email || '-') + '</td>' +
         '<td class="p-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold uppercase text-[10px]">' + (u.role || 'host') + '</span></td>' +
         '<td class="p-3"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px]">Aktif</span></td>' +
-        '<td class="p-3 text-right">' +
-          (u.email !== 'admin@mja.co.id' ? '<button type="button" onclick="window.deleteAdminUser(' + idx + ')" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded text-[10px] font-bold">Hapus</button>' : '<span class="text-[10px] text-slate-400">Utama</span>') +
+        '<td class="p-3 text-right whitespace-nowrap">' +
+          '<button type="button" onclick="window.openEditAdminUser(' + idx + ')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded text-[10px] font-bold mr-1 cursor-pointer">Edit</button>' +
+          (u.email !== 'admin@mja.co.id' ? '<button type="button" onclick="window.deleteAdminUser(' + idx + ')" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded text-[10px] font-bold cursor-pointer">Hapus</button>' : '<span class="text-[10px] text-slate-400">Utama</span>') +
         '</td>' +
       '</tr>';
     }).join('');
@@ -7689,6 +7697,56 @@
     window.showToast('Akun pengguna berhasil dihapus.', 'success');
   };
 
+  window.openEditAdminUser = function (idx) {
+    var users = (window.appState && window.appState.data && window.appState.data.users) || [];
+    var u = users[idx];
+    if (!u) return;
+    window._editingAdminUserIdx = idx;
+    if (document.getElementById('admin-add-name')) document.getElementById('admin-add-name').value = u.name || '';
+    if (document.getElementById('admin-add-email')) document.getElementById('admin-add-email').value = u.email || '';
+    if (document.getElementById('admin-add-role')) document.getElementById('admin-add-role').value = u.role || 'host';
+    if (document.getElementById('admin-add-password')) document.getElementById('admin-add-password').value = u.password || '123456';
+    window.openModal('modal-add-user');
+  };
+
+  window.editStage1Note = function (idx) {
+    var photos = (window.appState && window.appState.data && window.appState.data.qcProofPhotos) || [];
+    var item = photos[idx];
+    if (!item) return;
+    var note = prompt('Masukkan catatan (misal: Dibatalkan Pembeli / Ganti Kurir) untuk resi ' + (item.resi || '-') + ':', item.cancelNote || '');
+    if (note === null) return;
+    item.cancelNote = note.trim();
+    try { localStorage.setItem('mja_qc_stage1_photos', JSON.stringify(photos.slice(0, 50))); } catch (e) {}
+    if (typeof window.renderStage1Logs === 'function') window.renderStage1Logs();
+    window.showToast('📝 Catatan arsip QC 1 berhasil diperbarui.', 'success');
+  };
+
+  window.filterInvoiceProductSelect = function () {
+    var q = (document.getElementById('inv-product-search') && document.getElementById('inv-product-search').value || '').toLowerCase().trim();
+    var sel = document.getElementById('inv-product-select');
+    if (!sel) return;
+    for (var i = 0; i < sel.options.length; i++) {
+      var txt = (sel.options[i].textContent || '').toLowerCase();
+      sel.options[i].style.display = (!q || txt.indexOf(q) !== -1) ? '' : 'none';
+    }
+    for (var j = 0; j < sel.options.length; j++) {
+      if (sel.options[j].style.display !== 'none') { sel.selectedIndex = j; if (typeof window.onInvoiceProductSelected === 'function') window.onInvoiceProductSelected(); break; }
+    }
+  };
+
+  window.filterQC1ProductSelect = function () {
+    var q = (document.getElementById('qc-stage1-product-search') && document.getElementById('qc-stage1-product-search').value || '').toLowerCase().trim();
+    var sel = document.getElementById('qc-stage1-product');
+    if (!sel) return;
+    for (var i = 0; i < sel.options.length; i++) {
+      var txt = (sel.options[i].textContent || '').toLowerCase();
+      sel.options[i].style.display = (!q || txt.indexOf(q) !== -1) ? '' : 'none';
+    }
+    for (var j = 0; j < sel.options.length; j++) {
+      if (sel.options[j].style.display !== 'none') { sel.selectedIndex = j; break; }
+    }
+  };
+
   window.handleAdminAddUser = function (e) {
     if (e && e.preventDefault) e.preventDefault();
     var name = (document.getElementById('admin-add-name') && document.getElementById('admin-add-name').value.trim()) || '';
@@ -7698,21 +7756,28 @@
     if (!name || !email) return;
 
     if (!window.appState.data.users) window.appState.data.users = [];
-    var exists = window.appState.data.users.some(function (u) { return (u.email || '').toLowerCase() === email; });
-    if (exists) {
-      window.showToast('Email / username "' + email + '" sudah terdaftar!', 'warning');
-      return;
+    if (typeof window._editingAdminUserIdx === 'number' && window.appState.data.users[window._editingAdminUserIdx]) {
+      var targetU = window.appState.data.users[window._editingAdminUserIdx];
+      targetU.name = name;
+      targetU.email = email;
+      targetU.role = role;
+      targetU.password = password;
+      window._editingAdminUserIdx = null;
+    } else {
+      var exists = window.appState.data.users.some(function (u) { return (u.email || '').toLowerCase() === email; });
+      if (exists) {
+        window.showToast('Email / username "' + email + '" sudah terdaftar!', 'warning');
+        return;
+      }
+      window.appState.data.users.push({
+        email: email,
+        name: name,
+        role: role,
+        branch: 'Cabang 1 (Pusat & Gudang Utama)',
+        password: password,
+        nik: 'MJA-' + Date.now().toString().slice(-4)
+      });
     }
-
-    var newUser = {
-      email: email,
-      name: name,
-      role: role,
-      branch: 'Cabang 1 (Pusat & Gudang Utama)',
-      password: password,
-      nik: 'MJA-' + Date.now().toString().slice(-4)
-    };
-    window.appState.data.users.push(newUser);
     try {
       localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users)); localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users)); localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users));
       localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users));
@@ -8332,14 +8397,15 @@
         var idx = wrap.origIdx;
         var tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50 transition-colors';
-        var thumbHtml = p.photo ? '<div class="flex items-center justify-center gap-1.5 min-w-[150px]"><img src="' + p.photo + '" class="w-9 h-12 min-w-[36px] shrink-0 object-cover rounded border border-slate-300 cursor-pointer shadow-xs" onclick="window.viewProofPhotoModal(' + idx + ')" title="Klik untuk perbesar"><button type="button" onclick="window.downloadStage1Photo(' + idx + ')" class="px-2 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-[10px] font-bold cursor-pointer whitespace-nowrap shrink-0" title="Unduh Foto Bukti QC 1">📥 Unduh</button><button type="button" onclick="window.deleteStage1Photo(' + idx + ')" class="px-2 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded text-[10px] font-bold cursor-pointer whitespace-nowrap shrink-0" title="Hapus Foto QC 1">🗑️</button></div>' : '<button type="button" onclick="window.deleteStage1Photo(' + idx + ')" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded text-[10px] font-bold cursor-pointer">🗑️ Hapus</button>';
+        var thumbHtml = p.photo ? '<div class="flex items-center justify-center gap-1.5 min-w-[180px]"><img src="' + p.photo + '" class="w-9 h-12 min-w-[36px] shrink-0 object-cover rounded border border-slate-300 cursor-pointer shadow-xs" onclick="window.viewProofPhotoModal(' + idx + ')" title="Klik untuk perbesar"><button type="button" onclick="window.downloadStage1Photo(' + idx + ')" class="px-2 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-[10px] font-bold cursor-pointer whitespace-nowrap shrink-0" title="Unduh Foto Bukti QC 1">📥</button><button type="button" onclick="window.editStage1Note(' + idx + ')" class="px-2 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded text-[10px] font-bold cursor-pointer whitespace-nowrap shrink-0" title="Edit Catatan / Batal">📝 Note</button><button type="button" onclick="window.deleteStage1Photo(' + idx + ')" class="px-2 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded text-[10px] font-bold cursor-pointer whitespace-nowrap shrink-0" title="Hapus Foto QC 1">🗑️</button></div>' : '<button type="button" onclick="window.editStage1Note(' + idx + ')" class="px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded text-[10px] font-bold mr-1">📝 Note</button><button type="button" onclick="window.deleteStage1Photo(' + idx + ')" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded text-[10px] font-bold cursor-pointer">🗑️ Hapus</button>';
+        var noteBadge = p.cancelNote ? '<div class="mt-0.5 px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-bold">📝 ' + p.cancelNote + '</div>' : '';
         var dateLabel = p.date ? '<div class="text-[10px] text-slate-400">' + p.date + '</div>' : '';
 
         tr.innerHTML = '<td class="p-2.5 font-mono text-[11px] text-slate-500 whitespace-nowrap">' + (p.time || '-') + dateLabel + '</td>' +
           '<td class="p-2.5 font-bold font-mono text-slate-900 whitespace-nowrap">' + (p.resi || '-') + '</td>' +
           '<td class="p-2.5 text-slate-700 whitespace-nowrap">' + (p.store || '-') + '</td>' +
           '<td class="p-2.5 text-slate-700 whitespace-nowrap font-mono text-[11px]">' + (p.courier || '-') + '</td>' +
-          '<td class="p-2.5 text-slate-800 text-[11px]">' + (p.product || '-') + '</td>' +
+          '<td class="p-2.5 text-slate-800 text-[11px]">' + (p.product || '-') + noteBadge + '</td>' +
           '<td class="p-2.5 text-center">' + thumbHtml + '</td>';
 
         tbody.appendChild(tr);
@@ -15918,16 +15984,9 @@
               class="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg font-bold text-slate-800 focus:outline-none focus:border-emerald-500">
           </div>
           <div>
-            <label class="block font-bold text-slate-700 mb-1">Saluran / Toko <span class="text-rose-600">*</span></label>
-            <select id="inv-store" required
-              class="w-full h-10 px-3 bg-slate-50 border border-slate-200 rounded-lg font-semibold text-slate-800 focus:outline-none focus:border-emerald-500">
-              <option value="Pesanan Manual / WhatsApp">Pesanan Manual / WhatsApp</option>
-              <option value="Penjualan Langsung (Toko / Offline)">Penjualan Langsung (Toko / Offline)</option>
-              <option value="TikTok Shop Live Official">TikTok Shop Live Official</option>
-              <option value="Shopee Live Toko 1 (Official)">Shopee Live Toko 1 (Official Store)</option>
-              <option value="Shopee Live Toko 2 (Mall)">Shopee Live Toko 2 (Mall Store)</option>
-              <option value="Shopee Live Toko 3 (Grosir)">Shopee Live Toko 3 (Grosir Store)</option>
-            </select>
+            <label class="block font-bold text-slate-700 mb-1">Saluran / Toko (Manual) <span class="text-rose-600">*</span></label>
+            <input type="text" id="inv-store" required value="Pesanan Manual / WhatsApp" placeholder="Ketik saluran / nama toko..."
+              class="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg font-semibold text-slate-800 focus:outline-none focus:border-emerald-500">
           </div>
         </div>
 
@@ -16018,6 +16077,8 @@
             <!-- Selector Produk -->
             <div class="sm:col-span-6">
               <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Pilih Produk Spion:</label>
+              <input type="text" id="inv-product-search" oninput="window.filterInvoiceProductSelect()" placeholder="🔍 Cari SKU / nama produk spion..."
+                class="w-full h-8 px-2.5 mb-1.5 bg-white border border-slate-300 rounded-lg font-semibold text-slate-800 text-xs focus:outline-none focus:border-emerald-500">
               <select id="inv-product-select" onchange="window.onInvoiceProductSelected()"
                 class="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg font-semibold text-slate-800 text-xs focus:outline-none focus:border-emerald-500">
                 <!-- Terisi dinamis -->
@@ -16156,8 +16217,8 @@
             <img src="mja-logo.jpg" alt="Logo MJA" class="w-12 h-12 object-contain rounded-lg border border-slate-200 bg-white p-0.5 shrink-0">
             <div>
               <h2 class="text-base sm:text-lg font-black text-slate-900 tracking-tight">CV. MAJU JAYA AUTOPART</h2>
-              <p class="text-[10px] text-slate-500 font-semibold">Distributor &amp; Spesialis Spion Mobil &amp; Motor</p>
-              <p class="text-[9px] text-slate-400">Pusat &amp; Gudang Utama Semarang &bull; Jawa Tengah</p>
+              <p class="text-[10px] text-slate-500 font-semibold">Distributor &amp; Spesialis Sparepart &amp; Spion Mobil</p>
+              <p class="text-[9px] text-slate-400">Semarang &bull; Jawa Tengah</p>
             </div>
           </div>
           <div class="text-right shrink-0">
@@ -16187,13 +16248,13 @@
         <table class="w-full text-left text-xs border border-slate-200">
           <thead class="bg-slate-100 text-slate-700 text-[10px] uppercase font-bold border-b border-slate-200">
             <tr>
-              <th class="py-1.5 px-2">No</th>
-              <th class="py-1.5 px-2">NO. PO</th>
+              <th class="py-1.5 px-2 whitespace-nowrap">No</th>
+              <th class="py-1.5 px-2 whitespace-nowrap">NO. PO</th>
               <th class="py-1.5 px-2">Nama Barang</th>
-              <th class="py-1.5 px-2 text-center">Jumlah</th>
-              <th class="py-1.5 px-2 text-center">CTN/COLI</th>
-              <th class="py-1.5 px-2 text-right">Harga</th>
-              <th class="py-1.5 px-2 text-right">Total</th>
+              <th class="py-1.5 px-2 text-center whitespace-nowrap">Jumlah</th>
+              <th class="py-1.5 px-2 text-center whitespace-nowrap">CTN/COLI</th>
+              <th class="py-1.5 px-2 text-right whitespace-nowrap">Harga</th>
+              <th class="py-1.5 px-2 text-right whitespace-nowrap">Total</th>
             </tr>
           </thead>
           <tbody id="print-inv-table-body" class="divide-y divide-slate-100 text-[11px]">
@@ -16525,8 +16586,9 @@
         '<td class="p-3 font-mono text-slate-600">' + (u.email || '-') + '</td>' +
         '<td class="p-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold uppercase text-[10px]">' + (u.role || 'host') + '</span></td>' +
         '<td class="p-3"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px]">Aktif</span></td>' +
-        '<td class="p-3 text-right">' +
-          (u.email !== 'admin@mja.co.id' ? '<button type="button" onclick="window.deleteAdminUser(' + idx + ')" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded text-[10px] font-bold">Hapus</button>' : '<span class="text-[10px] text-slate-400">Utama</span>') +
+        '<td class="p-3 text-right whitespace-nowrap">' +
+          '<button type="button" onclick="window.openEditAdminUser(' + idx + ')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded text-[10px] font-bold mr-1 cursor-pointer">Edit</button>' +
+          (u.email !== 'admin@mja.co.id' ? '<button type="button" onclick="window.deleteAdminUser(' + idx + ')" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded text-[10px] font-bold cursor-pointer">Hapus</button>' : '<span class="text-[10px] text-slate-400">Utama</span>') +
         '</td>' +
       '</tr>';
     }).join('');
@@ -16559,6 +16621,56 @@
     window.showToast('Akun pengguna berhasil dihapus.', 'success');
   };
 
+  window.openEditAdminUser = function (idx) {
+    var users = (window.appState && window.appState.data && window.appState.data.users) || [];
+    var u = users[idx];
+    if (!u) return;
+    window._editingAdminUserIdx = idx;
+    if (document.getElementById('admin-add-name')) document.getElementById('admin-add-name').value = u.name || '';
+    if (document.getElementById('admin-add-email')) document.getElementById('admin-add-email').value = u.email || '';
+    if (document.getElementById('admin-add-role')) document.getElementById('admin-add-role').value = u.role || 'host';
+    if (document.getElementById('admin-add-password')) document.getElementById('admin-add-password').value = u.password || '123456';
+    window.openModal('modal-add-user');
+  };
+
+  window.editStage1Note = function (idx) {
+    var photos = (window.appState && window.appState.data && window.appState.data.qcProofPhotos) || [];
+    var item = photos[idx];
+    if (!item) return;
+    var note = prompt('Masukkan catatan (misal: Dibatalkan Pembeli / Ganti Kurir) untuk resi ' + (item.resi || '-') + ':', item.cancelNote || '');
+    if (note === null) return;
+    item.cancelNote = note.trim();
+    try { localStorage.setItem('mja_qc_stage1_photos', JSON.stringify(photos.slice(0, 50))); } catch (e) {}
+    if (typeof window.renderStage1Logs === 'function') window.renderStage1Logs();
+    window.showToast('📝 Catatan arsip QC 1 berhasil diperbarui.', 'success');
+  };
+
+  window.filterInvoiceProductSelect = function () {
+    var q = (document.getElementById('inv-product-search') && document.getElementById('inv-product-search').value || '').toLowerCase().trim();
+    var sel = document.getElementById('inv-product-select');
+    if (!sel) return;
+    for (var i = 0; i < sel.options.length; i++) {
+      var txt = (sel.options[i].textContent || '').toLowerCase();
+      sel.options[i].style.display = (!q || txt.indexOf(q) !== -1) ? '' : 'none';
+    }
+    for (var j = 0; j < sel.options.length; j++) {
+      if (sel.options[j].style.display !== 'none') { sel.selectedIndex = j; if (typeof window.onInvoiceProductSelected === 'function') window.onInvoiceProductSelected(); break; }
+    }
+  };
+
+  window.filterQC1ProductSelect = function () {
+    var q = (document.getElementById('qc-stage1-product-search') && document.getElementById('qc-stage1-product-search').value || '').toLowerCase().trim();
+    var sel = document.getElementById('qc-stage1-product');
+    if (!sel) return;
+    for (var i = 0; i < sel.options.length; i++) {
+      var txt = (sel.options[i].textContent || '').toLowerCase();
+      sel.options[i].style.display = (!q || txt.indexOf(q) !== -1) ? '' : 'none';
+    }
+    for (var j = 0; j < sel.options.length; j++) {
+      if (sel.options[j].style.display !== 'none') { sel.selectedIndex = j; break; }
+    }
+  };
+
   window.handleAdminAddUser = function (e) {
     if (e && e.preventDefault) e.preventDefault();
     var name = (document.getElementById('admin-add-name') && document.getElementById('admin-add-name').value.trim()) || '';
@@ -16568,21 +16680,28 @@
     if (!name || !email) return;
 
     if (!window.appState.data.users) window.appState.data.users = [];
-    var exists = window.appState.data.users.some(function (u) { return (u.email || '').toLowerCase() === email; });
-    if (exists) {
-      window.showToast('Email / username "' + email + '" sudah terdaftar!', 'warning');
-      return;
+    if (typeof window._editingAdminUserIdx === 'number' && window.appState.data.users[window._editingAdminUserIdx]) {
+      var targetU = window.appState.data.users[window._editingAdminUserIdx];
+      targetU.name = name;
+      targetU.email = email;
+      targetU.role = role;
+      targetU.password = password;
+      window._editingAdminUserIdx = null;
+    } else {
+      var exists = window.appState.data.users.some(function (u) { return (u.email || '').toLowerCase() === email; });
+      if (exists) {
+        window.showToast('Email / username "' + email + '" sudah terdaftar!', 'warning');
+        return;
+      }
+      window.appState.data.users.push({
+        email: email,
+        name: name,
+        role: role,
+        branch: 'Cabang 1 (Pusat & Gudang Utama)',
+        password: password,
+        nik: 'MJA-' + Date.now().toString().slice(-4)
+      });
     }
-
-    var newUser = {
-      email: email,
-      name: name,
-      role: role,
-      branch: 'Cabang 1 (Pusat & Gudang Utama)',
-      password: password,
-      nik: 'MJA-' + Date.now().toString().slice(-4)
-    };
-    window.appState.data.users.push(newUser);
     try {
       localStorage.setItem('mja_users_db', JSON.stringify(window.appState.data.users)); localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users)); localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users));
       localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users));
@@ -20396,11 +20515,11 @@ window.handleSaveLiveSession = function (e) {
         var items = inv.items || [{ name: inv.sku || 'Spion Mobil', price: inv.total, qty: inv.qty, subtotal: inv.total }];
         items.forEach(function (it, idx) {
           var tr = document.createElement('tr');
-          tr.innerHTML = '<td class="py-1 px-2 text-slate-500">' + (idx + 1) + '</td>' +
-            '<td class="py-1 px-2 font-mono text-slate-600">' + (inv.poNo || '-') + '</td>' +
+          tr.innerHTML = '<td class="py-1 px-2 text-slate-500 whitespace-nowrap">' + (idx + 1) + '</td>' +
+            '<td class="py-1 px-2 font-mono text-slate-600 whitespace-nowrap">' + (inv.poNo || '-') + '</td>' +
             '<td class="py-1 px-2 font-bold text-slate-800">' + it.name + ' <span class="text-[9px] text-slate-400 font-normal">(' + it.sku + ')</span></td>' +
-            '<td class="py-1 px-2 text-center font-bold">' + it.qty + '</td>' +
-            '<td class="py-1 px-2 text-center font-mono">' + (idx === 0 ? (inv.coli || '-') : '') + '</td>' +
+            '<td class="py-1 px-2 text-center font-bold whitespace-nowrap">' + it.qty + '</td>' +
+            '<td class="py-1 px-2 text-center font-mono whitespace-nowrap">' + (idx === 0 ? (inv.coli || '-') : '') + '</td>' +
             '<td class="py-1 px-2 text-right font-mono whitespace-nowrap">' + window.formatRupiah(it.price) + '</td>' +
             '<td class="py-1 px-2 text-right font-mono font-bold text-slate-900 whitespace-nowrap">' + window.formatRupiah(it.subtotal || (it.price * it.qty)) + '</td>';
           tbody.appendChild(tr);
