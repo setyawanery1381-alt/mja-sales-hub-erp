@@ -20627,6 +20627,24 @@ window.handleSaveLiveSession = function (e) {
 
     setTimeout(function () { if (typeof window.refreshManualCustomerDatalist === 'function') window.refreshManualCustomerDatalist(); }, 1000);
 
+    window.filterInvoiceProductSelect = function () {
+      var q = (document.getElementById('inv-product-search') ? document.getElementById('inv-product-search').value : '').toLowerCase().trim();
+      var sel = document.getElementById('inv-product-select');
+      if (!sel) return;
+      for (var i = 0; i < sel.options.length; i++) {
+        var opt = sel.options[i];
+        var txt = (opt.textContent || '').toLowerCase();
+        opt.style.display = (!q || txt.indexOf(q) !== -1) ? '' : 'none';
+      }
+      for (var j = 0; j < sel.options.length; j++) {
+        if (sel.options[j].style.display !== 'none') {
+          sel.selectedIndex = j;
+          if (typeof window.onInvoiceProductSelected === 'function') window.onInvoiceProductSelected();
+          break;
+        }
+      }
+    };
+
     window.previewInvoiceBeforeSave = function () {
       var totals = window.calcInvoiceTotals();
       var user = (window.appState && window.appState.currentUser) || { name: 'Admin MJA' };
