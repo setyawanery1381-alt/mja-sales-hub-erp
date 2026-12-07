@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261207_v62';
+      var APP_BUILD_VER = '20261207_v63';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -7672,10 +7672,12 @@
     if (window.sbClient) {
       window.sbClient.from('inventory_mutations').insert({
         sku: 'REGISTERED-USERS',
-        mutation_type: 'adjust',
-        qty: 0,
+        mutation_type: 'in',
+        qty: 1,
         notes: 'REGISTERED_USERS_JSON:' + JSON.stringify(window.appState.data.users)
-      }).then(function () {});
+      }).then(function (res) {
+        if (res && res.error) console.warn('[Supabase Users Sync] Error:', res.error);
+      });
     }
     window.renderAdminUsersTable();
     window.showToast('Akun pengguna berhasil dihapus.', 'success');
@@ -7712,10 +7714,12 @@
     if (window.sbClient) {
       window.sbClient.from('inventory_mutations').insert({
         sku: 'REGISTERED-USERS',
-        mutation_type: 'adjust',
-        qty: 0,
+        mutation_type: 'in',
+        qty: 1,
         notes: 'REGISTERED_USERS_JSON:' + JSON.stringify(window.appState.data.users)
-      }).then(function () {});
+      }).then(function (res) {
+        if (res && res.error) console.warn('[Supabase Users Sync] Error:', res.error);
+      });
     }
     window.renderAdminUsersTable();
     window.closeModal('modal-add-user');
@@ -7818,10 +7822,12 @@
       if (window.sbClient) {
         window.sbClient.from('inventory_mutations').insert({
           sku: 'REGISTERED-USERS',
-          mutation_type: 'adjust',
-          qty: 0,
+          mutation_type: 'in',
+          qty: 1,
           notes: 'REGISTERED_USERS_JSON:' + JSON.stringify(window.appState.data.users)
-        }).then(function () {});
+        }).then(function (res) {
+          if (res && res.error) console.warn('[Supabase Users Sync] Error:', res.error);
+        });
       }
 
       var disp = document.getElementById('user-display-name');
@@ -16524,10 +16530,12 @@
     if (window.sbClient) {
       window.sbClient.from('inventory_mutations').insert({
         sku: 'REGISTERED-USERS',
-        mutation_type: 'adjust',
-        qty: 0,
+        mutation_type: 'in',
+        qty: 1,
         notes: 'REGISTERED_USERS_JSON:' + JSON.stringify(window.appState.data.users)
-      }).then(function () {});
+      }).then(function (res) {
+        if (res && res.error) console.warn('[Supabase Users Sync] Error:', res.error);
+      });
     }
     window.renderAdminUsersTable();
     window.showToast('Akun pengguna berhasil dihapus.', 'success');
@@ -16564,10 +16572,12 @@
     if (window.sbClient) {
       window.sbClient.from('inventory_mutations').insert({
         sku: 'REGISTERED-USERS',
-        mutation_type: 'adjust',
-        qty: 0,
+        mutation_type: 'in',
+        qty: 1,
         notes: 'REGISTERED_USERS_JSON:' + JSON.stringify(window.appState.data.users)
-      }).then(function () {});
+      }).then(function (res) {
+        if (res && res.error) console.warn('[Supabase Users Sync] Error:', res.error);
+      });
     }
     window.renderAdminUsersTable();
     window.closeModal('modal-add-user');
@@ -19367,8 +19377,8 @@ window.handleSaveLiveSession = function (e) {
         if (chkLogs) window.sbClient.from('inventory_mutations').delete().not('id', 'is', null).then(function () {});
         window.sbClient.from('inventory_mutations').insert({
           sku: 'SYSTEM-RESET',
-          mutation_type: 'adjust',
-          qty: 0,
+          mutation_type: 'in',
+          qty: 1,
           notes: 'SYSTEM_RESET_EPOCH:' + resetTimestamp
         }).then(function () {});
       } catch (eSbRst) {}
