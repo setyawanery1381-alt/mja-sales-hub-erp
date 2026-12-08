@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261208_v74';
+      var APP_BUILD_VER = '20261208_v75';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -1155,8 +1155,9 @@
             <div>
               <h3 class="text-lg font-bold text-slate-900">Ringkasan Finansial Multi-Toko</h3>
               <p class="text-xs text-slate-500">Konsolidasi 24 Akun Marketplace</p>
+              <p id="dash-range-label" class="hidden text-[10px] font-semibold text-indigo-700 mt-0.5"></p>
             </div>
-            <div class="flex items-center space-x-2">
+            <div class="flex flex-wrap items-center gap-2">
               <select id="dashboard-store-filter" onchange="window.renderDashboardMetrics()"
                 class="text-xs bg-slate-50 border border-slate-200 rounded-lg p-2 font-medium">
                 <option value="all">Semua Toko (Shopee 1-5 + TikTok)</option>
@@ -1176,7 +1177,13 @@
                 <option value="7days">7 Hari Terakhir</option>
                 <option value="today">Hari Ini</option>
                 <option value="all">Semua Periode</option>
+                <option value="custom">Pilih Tanggal Manual...</option>
               </select>
+              <div id="dash-custom-date-row" class="hidden flex items-center space-x-2 text-xs">
+                <input type="date" id="dash-custom-start" onchange="window._mjaDashboardPeriodUserSelected=true; window.renderDashboardMetrics()" class="h-8 px-2 bg-slate-50 border border-slate-200 rounded-md font-semibold text-slate-800">
+                <span class="text-slate-400">s/d</span>
+                <input type="date" id="dash-custom-end" onchange="window._mjaDashboardPeriodUserSelected=true; window.renderDashboardMetrics()" class="h-8 px-2 bg-slate-50 border border-slate-200 rounded-md font-semibold text-slate-800">
+              </div>
             </div>
           </div>
 
@@ -9471,6 +9478,38 @@
     if (elOrd) elOrd.textContent = ordCount + ' Order';
     if (elStk) elStk.textContent = totalStock + ' Pcs';
     if (elGps) elGps.textContent = 'GPS ' + radius + 'M';
+  };
+
+  window.__dashApplyTrend = function (period, start, end, dayMap) {
+    var ch = window.trendChartInstance;
+    if (!ch || !ch.data) return false;
+    if (!window.__dashDefaultTrend) {
+      window.__dashDefaultTrend = { labels: (ch.data.labels || []).slice() };
+    }
+    if (period !== 'custom' || !start) {
+      if (ch.data.labels.length !== window.__dashDefaultTrend.labels.length) {
+        ch.data.labels = window.__dashDefaultTrend.labels.slice();
+      }
+      return false;
+    }
+    var p1 = start.split('-'), p2 = end.split('-');
+    var t0 = Date.UTC(Number(p1[0]), Number(p1[1]) - 1, Number(p1[2]));
+    var t1 = Date.UTC(Number(p2[0]), Number(p2[1]) - 1, Number(p2[2]));
+    var days = Math.round((t1 - t0) / 86400000) + 1;
+    if (days > 120) { t0 = t1 - 119 * 86400000; days = 120; }
+    var labels = [], gross = [], net = [];
+    for (var i = 0; i < days; i++) {
+      var iso = new Date(t0 + i * 86400000).toISOString().slice(0, 10);
+      var d = dayMap[iso] || { gross: 0, net: 0 };
+      labels.push(iso.slice(8, 10) + '/' + iso.slice(5, 7));
+      gross.push(Number((d.gross / 1000000).toFixed(2)));
+      net.push(Number((d.net / 1000000).toFixed(2)));
+    }
+    ch.data.labels = labels;
+    ch.data.datasets[0].data = gross;
+    if (ch.data.datasets[1]) ch.data.datasets[1].data = net;
+    ch.update();
+    return true;
   };
 
   window.renderDashboardProgressCards = function (sessions, orders) {
@@ -19911,8 +19950,45 @@ window.handleSaveLiveSession = function (e) {
     var periodFilterEl = document.getElementById('dashboard-period-filter');
     var periodFilter = (periodFilterEl && periodFilterEl.value) || 'month';
 
-    var todayStr = new Date().toISOString().slice(0, 10);
+    var todayStr = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10); // WIB (UTC+7), bukan UTC
     var nowTime = Date.now();
+
+    // === Rentang tanggal manual (inklusif, WIB) ===
+    var rangeStart = '', rangeEnd = '', rangeNote = '';
+    var dashDayMap = {};
+    var dashCustomRow = document.getElementById('dash-custom-date-row');
+    if (dashCustomRow) dashCustomRow.classList.toggle('hidden', periodFilter !== 'custom');
+    if (periodFilter === 'custom') {
+      var elCs = document.getElementById('dash-custom-start');
+      var elCe = document.getElementById('dash-custom-end');
+      var cs = elCs ? elCs.value : '';
+      var ce = elCe ? elCe.value : '';
+      if (cs && !ce) ce = cs; else if (ce && !cs) cs = ce;
+      if (cs && ce && ce < cs) {
+        var swp = cs; cs = ce; ce = swp;
+        if (elCs) elCs.value = cs;
+        if (elCe) elCe.value = ce;
+        rangeNote = ' (tanggal ditukar otomatis)';
+      }
+      rangeStart = cs; rangeEnd = ce;
+    }
+    var dashRangeLabel = document.getElementById('dash-range-label');
+    if (dashRangeLabel) {
+      if (periodFilter === 'custom') {
+        var mths = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        var fmtD = function (s) { var p = String(s).split('-'); return p[2] + ' ' + mths[Number(p[1]) - 1] + ' ' + p[0]; };
+        dashRangeLabel.textContent = rangeStart ? ('Rentang: ' + fmtD(rangeStart) + ' - ' + fmtD(rangeEnd) + rangeNote) : 'Rentang: pilih tanggal mulai & akhir';
+        dashRangeLabel.classList.remove('hidden');
+      } else {
+        dashRangeLabel.classList.add('hidden');
+      }
+    }
+    var dashDayAdd = function (rawDate, gross, net) {
+      var dk = window.cleanWibDate ? window.cleanWibDate(rawDate) : String(rawDate || '').slice(0, 10);
+      if (!dashDayMap[dk]) dashDayMap[dk] = { gross: 0, net: 0 };
+      dashDayMap[dk].gross += gross;
+      dashDayMap[dk].net += net;
+    };
 
     // Smart Auto-Fallback: Hanya saat load awal (jika user belum memilih manual), tampilkan Semua Periode agar dashboard tidak nol saat pergantian bulan
     if (!window._mjaDashboardPeriodUserSelected && (periodFilter === '7days' || periodFilter === 'month') && (liveSessions.length > 0 || orders.length > 0)) {
@@ -19947,6 +20023,8 @@ window.handleSaveLiveSession = function (e) {
         if (sDate.slice(0, 7) !== todayStr.slice(0, 7)) return false;
       } else if (/^\d{4}-\d{2}$/.test(periodFilter)) {
         if (sDate.slice(0, 7) !== periodFilter) return false;
+      } else if (periodFilter === 'custom' && rangeStart) {
+        if (sDate < rangeStart || sDate > rangeEnd) return false;
       }
       return true;
     });
@@ -19965,6 +20043,8 @@ window.handleSaveLiveSession = function (e) {
         if (oDate.slice(0, 7) !== todayStr.slice(0, 7)) return false;
       } else if (/^\d{4}-\d{2}$/.test(periodFilter)) {
         if (oDate.slice(0, 7) !== periodFilter) return false;
+      } else if (periodFilter === 'custom' && rangeStart) {
+        if (oDate < rangeStart || oDate > rangeEnd) return false;
       }
       return true;
     });
@@ -19997,7 +20077,9 @@ window.handleSaveLiveSession = function (e) {
       }
 
       try {
-        if (window.trendChartInstance && window.trendChartInstance.data) {
+        if (window.__dashApplyTrend && window.__dashApplyTrend(periodFilter, rangeStart, rangeEnd, dashDayMap)) {
+          /* custom range kosong: sumbu hari tetap tampil dengan nilai 0 */
+        } else if (window.trendChartInstance && window.trendChartInstance.data) {
           window.trendChartInstance.data.datasets[0].data = [0, 0, 0, 0, 0, 0, 0];
           if (window.trendChartInstance.data.datasets[1]) {
             window.trendChartInstance.data.datasets[1].data = [0, 0, 0, 0, 0, 0, 0];
@@ -20059,6 +20141,7 @@ window.handleSaveLiveSession = function (e) {
       storeMap[sName].ads += ads;
       storeMap[sName].cogs += cogs;
       storeMap[sName].net += net;
+      dashDayAdd(s.date, gross, net);
     });
 
     filteredOrders.forEach(function (o) {
@@ -20091,9 +20174,15 @@ window.handleSaveLiveSession = function (e) {
       storeMap[sName].admin += admin;
       storeMap[sName].cogs += cogs;
       storeMap[sName].net += net;
+      dashDayAdd(o.date, gross, net);
     });
 
-    var totalReturns = returns.length;
+    var totalReturns = (periodFilter === 'custom' && rangeStart)
+      ? returns.filter(function (r) {
+          var rd = r && r.date ? (window.cleanWibDate ? window.cleanWibDate(r.date) : String(r.date).slice(0, 10)) : '';
+          return rd && rd >= rangeStart && rd <= rangeEnd;
+        }).length
+      : returns.length;
     var totalDeductions = totalAdmin + totalAds + totalVoucher;
     var totalNet = totalGross - totalDeductions - totalCogs;
     var netPct = totalGross > 0 ? ((totalNet / totalGross) * 100).toFixed(1) : '0.0';
@@ -20149,7 +20238,9 @@ window.handleSaveLiveSession = function (e) {
     }
 
     try {
-      if (window.trendChartInstance && window.trendChartInstance.data) {
+      if (window.__dashApplyTrend && window.__dashApplyTrend(periodFilter, rangeStart, rangeEnd, dashDayMap)) {
+        /* custom range: grafik harian sudah diisi */
+      } else if (window.trendChartInstance && window.trendChartInstance.data) {
         var grossInMillions = Number((totalGross / 1000000).toFixed(1));
         var netInMillions = Number((totalNet / 1000000).toFixed(1));
         window.trendChartInstance.data.datasets[0].data = [0, 0, 0, 0, 0, 0, grossInMillions];
