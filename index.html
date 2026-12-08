@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261208_v85';
+      var APP_BUILD_VER = '20261208_v86';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -19473,7 +19473,17 @@ window.handleSaveLiveSession = function (e) {
             selling_price: Number(it.price || 0)
           };
         });
-        window.sbClient.from('inventory_items').upsert(sbRows, { onConflict: 'kode' }).then(function (res) {
+        var dedupMap = {};
+        sbRows.forEach(function (r) { if (r.kode) dedupMap[r.kode] = r; });
+        var uniqueSbRows = Object.keys(dedupMap).map(function (k) { return dedupMap[k]; });
+        for (var b = 0; b < uniqueSbRows.length; b += 50) {
+          (function (batch) {
+            window.sbClient.from('inventory_items').upsert(batch, { onConflict: 'kode' }).then(function (res) {
+              if (res && res.error) window.showToast('Error Supabase Stok: ' + res.error.message, 'error');
+            });
+          })(uniqueSbRows.slice(b, b + 50));
+        }
+        if (false) window.sbClient.from('inventory_items').upsert(sbRows, { onConflict: 'kode' }).then(function (res) {
           if (res && res.error) {
             console.warn('[Supabase Excel Upload] Error:', res.error);
             window.showToast('Peringatan sinkronisasi cloud: ' + (res.error.message || 'Error'), 'warning');
@@ -20651,15 +20661,31 @@ window.handleSaveLiveSession = function (e) {
         localStorage.setItem('mja_clean_orders', JSON.stringify(window.appState.data.orders));
       } catch (eLs) { }
 
-      // Otomatis potong stok gudang
-      if (Array.isArray(window.appState.data.inventory)) {
+      // Otomatis potong stok gudang (agregasi per SKU + sinkron ke Supabase)
+      if (Array.isArray(window.appState.data.inventory) && !newOrder._stockDeducted) {
+        newOrder._stockDeducted = true;
+        var skuQtyMap = {};
         window.currentInvoiceItems.forEach(function (cItem) {
-          var inv = window.appState.data.inventory.find(function (it) { return it.sku === cItem.sku; });
+          if (cItem.sku) skuQtyMap[cItem.sku] = (skuQtyMap[cItem.sku] || 0) + (Number(cItem.qty) || 1);
+        });
+        Object.keys(skuQtyMap).forEach(function (skuKey) {
+          var qDeduct = skuQtyMap[skuKey];
+          var inv = window.appState.data.inventory.find(function (it) { return it.sku === skuKey; });
           if (inv) {
-            if (inv.stock != null) inv.stock = Math.max(0, inv.stock - cItem.qty);
-            if (inv.stockA != null) inv.stockA = Math.max(0, inv.stockA - cItem.qty);
+            if (inv.stock != null) inv.stock = Math.max(0, inv.stock - qDeduct);
+            if (inv.stockA != null) inv.stockA = Math.max(0, inv.stockA - qDeduct);
+            if (window.sbClient) {
+              window.sbClient.from('inventory_items').update({ stock_a: Number(inv.stockA != null ? inv.stockA : inv.stock) || 0 }).eq('kode', skuKey).then(function (r) {
+                if (r && r.error) window.showToast('Error potong stok cloud: ' + r.error.message, 'error');
+              });
+              window.sbClient.from('inventory_mutations').insert({
+                sku: skuKey, mutation_type: 'out', qty: qDeduct, reference_no: newOrder.orderNo,
+                notes: 'Penjualan Invoice ' + newOrder.orderNo
+              }).then(function () {});
+            }
           }
         });
+        try { localStorage.setItem('mja_inventory_data', JSON.stringify(window.appState.data.inventory)); } catch (eIv) {}
         if (typeof window.renderInventory === 'function') window.renderInventory();
       }
 
