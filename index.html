@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261208_v68';
+      var APP_BUILD_VER = '20261208_v69';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -1789,7 +1789,7 @@
                 <svg class="w-4 h-4 text-emerald-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                 </svg>
-                <span>📊 Rekap 14 Akun &amp; Potongan Biaya</span>
+                <span>📊 Rekap 22 Akun &amp; Potongan Biaya</span>
               </button>
             </div>
           </div>
@@ -1860,7 +1860,7 @@
                   class="text-xs bg-white border border-slate-200 rounded-lg px-3 py-1.5 outline-none focus:ring-1 focus:ring-slate-900">
                 <select id="order-store-filter" onchange="window.filterOrderTable()"
                   class="text-xs bg-white border border-stone-300 rounded-lg p-2 font-medium text-stone-900 focus:ring-1 focus:ring-stone-900">
-                  <option value="all">Semua Toko (14 Akun Marketplace)</option>
+                  <option value="all">Semua Toko (22 Akun Marketplace)</option>
                   <optgroup label="🏢 CABANG A (PUSAT &amp; SEMARANG)">
                     <option value="Shopee Official Store A1 (Pusat)">Shopee Official Store A1 (Pusat)</option>
                     <option value="Shopee Mall Store A2 (Pusat)">Shopee Mall Store A2 (Pusat)</option>
@@ -9795,7 +9795,10 @@
         // Search filter
         if (search && o.id.toLowerCase().indexOf(search) === -1 && o.resi.toLowerCase().indexOf(search) === -1 && o.product.toLowerCase().indexOf(search) === -1) return;
         // Store filter
-        if (storeFilter !== 'all' && o.store !== storeFilter) return;
+        if (storeFilter === 'ONLINE MJA' || storeFilter === 'ONLINE HOT 38') {
+          var grpMatch = (window.MJA_MASTER_STORES || []).some(function (ms) { return ms.group === storeFilter && ms.name === o.store; });
+          if (!grpMatch) return;
+        } else if (storeFilter !== 'all' && o.store !== storeFilter) return;
         // Courier filter
         if (courierFilter === 'exclude_instant' && o.isInstant) return;
         if (courierFilter === 'only_instant' && !o.isInstant) return;
@@ -16584,6 +16587,53 @@
   };
 
   // 2. SISTEM PENGGUNA & AUTENTIKASI DENGAN NIK DAN PASSWORD 123456
+  window.MJA_MASTER_STORES = [
+    { id: 'MJA-TT-1', name: 'AXOO PART - TikTok', group: 'ONLINE MJA', optgroup: 'ONLINE MJA - TIKTOK', platform: 'tiktok', fee: 9.5, active: true },
+    { id: 'MJA-TT-2', name: 'Jejak - TikTok', group: 'ONLINE MJA', optgroup: 'ONLINE MJA - TIKTOK', platform: 'tiktok', fee: 9.5, active: true },
+    { id: 'MJA-TT-3', name: 'M.Blkg - TikTok', group: 'ONLINE MJA', optgroup: 'ONLINE MJA - TIKTOK', platform: 'tiktok', fee: 9.5, active: true },
+    { id: 'MJA-TT-4', name: 'MJA - TikTok', group: 'ONLINE MJA', optgroup: 'ONLINE MJA - TIKTOK', platform: 'tiktok', fee: 9.5, active: true },
+    { id: 'MJA-TT-5', name: 'Woles - TikTok', group: 'ONLINE MJA', optgroup: 'ONLINE MJA - TIKTOK', platform: 'tiktok', fee: 9.5, active: true },
+    { id: 'MJA-SP-1', name: 'Bumi - Shopee', group: 'ONLINE MJA', optgroup: 'ONLINE MJA - SHOPEE', platform: 'shopee', fee: 9.5, active: true },
+    { id: 'MJA-SP-2', name: 'Woles - Shopee', group: 'ONLINE MJA', optgroup: 'ONLINE MJA - SHOPEE', platform: 'shopee', fee: 9.5, active: true },
+    { id: 'MJA-SP-3', name: 'Jahe - Shopee', group: 'ONLINE MJA', optgroup: 'ONLINE MJA - SHOPEE', platform: 'shopee', fee: 9.5, active: true },
+    { id: 'MJA-SP-4', name: 'Dalan - Shopee', group: 'ONLINE MJA', optgroup: 'ONLINE MJA - SHOPEE', platform: 'shopee', fee: 9.5, active: true },
+    { id: 'MJA-SP-5', name: 'AXOO PART - Shopee', group: 'ONLINE MJA', optgroup: 'ONLINE MJA - SHOPEE', platform: 'shopee', fee: 9.5, active: true },
+    { id: 'MJA-SP-6', name: 'Garuda - Shopee', group: 'ONLINE MJA', optgroup: 'ONLINE MJA - SHOPEE', platform: 'shopee', fee: 9.5, active: true },
+    { id: 'MJA-SP-7', name: 'MJA - Shopee', group: 'ONLINE MJA', optgroup: 'ONLINE MJA - SHOPEE', platform: 'shopee', fee: 9.5, active: true },
+    { id: 'HOT38-1', name: 'Suling.motor', group: 'ONLINE HOT 38', optgroup: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
+    { id: 'HOT38-2', name: 'Merdeka.oil', group: 'ONLINE HOT 38', optgroup: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
+    { id: 'HOT38-3', name: '53 Store', group: 'ONLINE HOT 38', optgroup: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
+    { id: 'HOT38-4', name: 'DJP', group: 'ONLINE HOT 38', optgroup: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
+    { id: 'HOT38-5', name: 'M18.Part', group: 'ONLINE HOT 38', optgroup: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
+    { id: 'HOT38-6', name: 'Hot53Bali', group: 'ONLINE HOT 38', optgroup: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
+    { id: 'HOT38-7', name: 'Toko Swalayan', group: 'ONLINE HOT 38', optgroup: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
+    { id: 'HOT38-8', name: 'Markas.Part', group: 'ONLINE HOT 38', optgroup: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
+    { id: 'HOT38-9', name: 'Pakis.motor', group: 'ONLINE HOT 38', optgroup: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
+    { id: 'HOT38-10', name: 'Absolutely53', group: 'ONLINE HOT 38', optgroup: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true }
+  ];
+
+  window.populateMasterStoreDropdown = function (selectEl, includeAll) {
+    if (!selectEl) return;
+    var cur = selectEl.value || 'all';
+    var h = includeAll ? '<option value="all">Semua Toko (22 Akun Marketplace)</option><option value="ONLINE MJA">ONLINE MJA</option><option value="ONLINE HOT 38">ONLINE HOT 38</option>' : '';
+    ['ONLINE MJA - TIKTOK', 'ONLINE MJA - SHOPEE', 'ONLINE HOT 38'].forEach(function (og) {
+      h += '<optgroup label="' + og + '">';
+      window.MJA_MASTER_STORES.filter(function (s) { return s.optgroup === og; }).forEach(function (s) {
+        h += '<option value="' + s.name + '">' + s.name + '</option>';
+      });
+      h += '</optgroup>';
+    });
+    selectEl.innerHTML = h;
+    if (cur) selectEl.value = cur;
+    if (!selectEl.value && includeAll) selectEl.value = 'all';
+  };
+
+  setTimeout(function () {
+    ['order-store-filter', 'sd-filter-store'].forEach(function (id) {
+      window.populateMasterStoreDropdown(document.getElementById(id), true);
+    });
+  }, 400);
+
   window.initUserDatabase = function () {
     var defaultUsers = [
       { email: 'admin@mja.co.id', name: 'Ahmad Fauzi (IT Admin)', role: 'admin', branch: 'Cabang 1 (Pusat & Gudang Utama)', password: '123456', nik: 'MJA-2026-ADM01' }
@@ -21804,7 +21854,7 @@ window.handleSaveLiveSession = function (e) {
 
       if (typeof XLSX !== 'undefined') {
         var aoa = [
-          ['Tanggal', 'Jam', 'NO REFERENSI', 'SALURAN', 'AKUN TOKO', 'HOST / OPERATOR', 'SKU SPION', 'NAMA PRODUK', 'QTY (PCS)', 'HARGA SATUAN (RP)', 'TOTAL VALUE (RP)', 'STATUS']
+          ['Tanggal', 'Jam', 'NO REFERENSI', 'SALURAN', 'AKUN TOKO', 'KETERANGAN', 'HOST / OPERATOR', 'SKU SPION', 'NAMA PRODUK', 'QTY (PCS)', 'HARGA SATUAN (RP)', 'TOTAL VALUE (RP)', 'STATUS']
         ];
         rawItems.forEach(function (it) {
           var dCol = window.cleanWibDate ? window.cleanWibDate(it.date) : String(it.date || '').slice(0, 10);
@@ -21816,6 +21866,7 @@ window.handleSaveLiveSession = function (e) {
             it.refId,
             it.sourceLabel,
             it.store,
+            (it.sourceLabel === 'Invoice' ? 'Invoice' : ''),
             it.operator,
             it.sku,
             it.name || '-',
@@ -21826,11 +21877,11 @@ window.handleSaveLiveSession = function (e) {
           ]);
         });
         // Baris TOTAL PCS & TOTAL VALUE
-        aoa.push(['TOTAL KESELURUHAN', '', '', '', '', '', '', '', totalPcs, '', totalOmset, '']);
+        aoa.push(['TOTAL KESELURUHAN', '', '', '', '', '', '', '', '', totalPcs, '', totalOmset, '']);
 
         var ws = XLSX.utils.aoa_to_sheet(aoa);
         // Aktifkan Auto-Filter otomatis di Excel pada baris header A1:K...
-        ws['!autofilter'] = { ref: 'A1:L' + (rawItems.length + 1) };
+        ws['!autofilter'] = { ref: 'A1:M' + (rawItems.length + 1) };
         ws['!cols'] = [
           { wch: 13 }, { wch: 10 }, { wch: 16 }, { wch: 15 }, { wch: 26 }, { wch: 22 },
           { wch: 15 }, { wch: 36 }, { wch: 12 }, { wch: 18 }, { wch: 20 }, { wch: 16 }
