@@ -16950,7 +16950,7 @@
     window.authenticateSuccess(newUser);
   };
 
-  window.handleLogin = function (e) {
+  window.handleLogin = async function (e) {
     if (e && e.preventDefault) e.preventDefault();
     var rawInput = (document.getElementById('login-email') ? document.getElementById('login-email').value : '').trim().toLowerCase();
     var password = (document.getElementById('login-password') ? document.getElementById('login-password').value : '').trim();
@@ -16976,6 +16976,24 @@
       else targetEmail = targetEmail + '@mja.co.id';
     } else if (targetEmail.indexOf('@demo.com') !== -1) {
       targetEmail = targetEmail.replace('@demo.com', '@mja.co.id');
+    }
+
+    if (window.sbClient) {
+      try {
+        var regRes = await window.sbClient
+          .from('inventory_mutations')
+          .select('notes, created_at')
+          .eq('sku', 'REGISTERED-USERS')
+          .order('created_at', { ascending: false })
+          .limit(1);
+        if (regRes && regRes.data && regRes.data.length > 0 && String(regRes.data[0].notes || '').indexOf('REGISTERED_USERS_JSON:') === 0) {
+          var cloudUsers = JSON.parse(String(regRes.data[0].notes).slice('REGISTERED_USERS_JSON:'.length));
+          if (Array.isArray(cloudUsers) && cloudUsers.length > 0) {
+            window.appState.data.users = cloudUsers;
+            try { localStorage.setItem('mja_registered_users', JSON.stringify(cloudUsers)); } catch (eRu) {}
+          }
+        }
+      } catch (eReg) {}
     }
 
     var users = window.appState.data.users || [];
