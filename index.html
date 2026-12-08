@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261208_v84';
+      var APP_BUILD_VER = '20261208_v85';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -9840,7 +9840,7 @@
 
       orders.forEach(function (o) {
         // Search filter
-        if (search && o.id.toLowerCase().indexOf(search) === -1 && o.resi.toLowerCase().indexOf(search) === -1 && o.product.toLowerCase().indexOf(search) === -1) return;
+        if (search && String(o.id || '').toLowerCase().indexOf(search) === -1 && String(o.resi || '').toLowerCase().indexOf(search) === -1 && String(o.product || o.sku || '').toLowerCase().indexOf(search) === -1) return;
         // Store filter
         if (storeFilter === 'ONLINE MJA' || storeFilter === 'ONLINE HOT 38') {
           var grpMatch = (window.MJA_MASTER_STORES || []).some(function (ms) { return ms.group === storeFilter && ms.name === o.store; });
