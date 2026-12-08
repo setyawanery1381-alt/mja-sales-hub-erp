@@ -17918,7 +17918,7 @@
             sourceLabel: 'Marketplace ' + (o.channel || 'Reguler'),
             date: oDate,
             time: oTime,
-            store: o.channel || 'Shopee Official Store A',
+            store: o.akunToko || o.store || o.channel || 'Shopee Official Store A',
             operator: o.picker || 'Admin Toko',
             sku: oi.sku || 'SPN-001',
             name: oi.name || ('Spion ' + oi.sku),
@@ -17936,7 +17936,7 @@
           sourceLabel: 'Marketplace ' + (o.channel || 'Reguler'),
           date: oDate,
           time: oTime,
-          store: o.channel || 'Shopee Official Store A',
+          store: o.akunToko || o.store || o.channel || 'Shopee Official Store A',
           operator: o.picker || 'Admin Toko',
           sku: o.sku || 'SPN-MBL-001',
           name: o.productName || 'Spion Retract All New Avanza / Xenia',
@@ -21224,7 +21224,9 @@ window.handleSaveLiveSession = function (e) {
                   status: r.order_status || 'new_order',
                   printed: r.print_status === 'printed',
                   notes: r.notes || '',
-                  cashier: r.cashier_name || ''
+                  cashier: r.cashier_name || '',
+                  createdAt: r.created_at || r.order_date || new Date().toISOString(),
+                  updatedAt: r.updated_at || r.created_at || r.order_date || new Date().toISOString()
                 };
               });
               var curOrders = Array.isArray(window.appState.data.orders) ? window.appState.data.orders : [];
