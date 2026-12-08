@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261208_v86';
+      var APP_BUILD_VER = '20261208_v87';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -21219,7 +21219,10 @@ window.handleSaveLiveSession = function (e) {
                   total: Number(r.total_amount) || 0,
                   statusQC: r.status_qc,
                   date: r.order_date,
-                  items: Array.isArray(r.items_json) ? r.items_json : [],
+                  items: (function(){ if (Array.isArray(r.items_json)) return r.items_json; if (typeof r.items_json === 'string' && r.items_json.trim().indexOf('[') === 0) { try { return JSON.parse(r.items_json); } catch(e){} } return []; })(),
+                  isInstant: Boolean(r.is_instant),
+                  status: r.order_status || 'new_order',
+                  printed: r.print_status === 'printed',
                   notes: r.notes || '',
                   cashier: r.cashier_name || ''
                 };
@@ -21231,6 +21234,7 @@ window.handleSaveLiveSession = function (e) {
                 else curOrders.unshift(mo);
               });
               window.appState.data.orders = curOrders;
+              console.log('[Supabase sales_orders] cloudRows:', ordRes.data.length, '-> mapped:', mappedOrders.length, '-> totalOrders:', curOrders.length);
               try {
                 var localInvs = JSON.parse(localStorage.getItem('mja_invoices_history') || '[]');
                 if (Array.isArray(localInvs)) {
