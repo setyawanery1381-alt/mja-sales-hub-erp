@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261208_v76';
+      var APP_BUILD_VER = '20261208_v77';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -16306,8 +16306,8 @@
             <img src="mja-logo.jpg" alt="Logo MJA" class="w-12 h-12 object-contain rounded-lg border border-slate-200 bg-white p-0.5 shrink-0">
             <div>
               <h2 class="text-base sm:text-lg font-black text-slate-900 tracking-tight">CV. MAJU JAYA AUTOPART</h2>
-              <p class="text-[10px] text-slate-500 font-semibold">Distributor &amp; Spesialis Sparepart &amp; Spion Mobil</p>
-              <p class="text-[9px] text-slate-400">Semarang &bull; Jawa Tengah</p>
+              <p class="text-[9.5px] text-slate-600 font-semibold leading-snug">Jl. Kawasan Industri Gatot Subroto, Tahap Blok E2 No. 16A-16B</p>
+              <p class="text-[9.5px] text-slate-500 leading-snug">Ngaliyan, Kota Semarang, Jawa Tengah, Kode Pos 50181</p>
             </div>
           </div>
           <div class="text-right shrink-0">
@@ -20714,7 +20714,7 @@ window.handleSaveLiveSession = function (e) {
       var hasSj = !!(inv.sjNo && String(inv.sjNo).trim() && String(inv.sjNo).trim() !== '-');
       var sjRow = document.getElementById('print-inv-sj-row');
       var sjEl = document.getElementById('print-inv-sj');
-      if (sjRow) sjRow.classList.toggle('hidden', !hasSj);
+      if (sjRow) { sjRow.classList.toggle('hidden', !hasSj); sjRow.style.display = hasSj ? '' : 'none'; }
       if (sjEl) sjEl.textContent = hasSj ? String(inv.sjNo).trim() : '';
 
       var hasPo = !!(inv.poNo && String(inv.poNo).trim() && String(inv.poNo).trim() !== '-');
