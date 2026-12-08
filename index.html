@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261208_v78';
+      var APP_BUILD_VER = '20261208_v79';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -16341,7 +16341,7 @@
         <!-- Tabel Produk -->
         <table class="w-full text-left text-xs border border-slate-200">
           <thead class="bg-slate-100 text-slate-700 text-[10px] uppercase font-bold border-b border-slate-200">
-            <tr>
+            <tr id="print-inv-thead-row">
               <th class="py-1.5 px-2 whitespace-nowrap">No</th>
               <th class="py-1.5 px-2 whitespace-nowrap">NO. PO</th>
               <th class="py-1.5 px-2 w-[42%]">Nama Barang</th>
@@ -20724,10 +20724,17 @@ window.handleSaveLiveSession = function (e) {
 
       var hasPo = !!(inv.poNo && String(inv.poNo).trim() && String(inv.poNo).trim() !== '-');
       var hasColi = !!(inv.coli && Number(inv.coli) > 0);
-      var thPo = document.getElementById('print-inv-th-po');
-      var thColi = document.getElementById('print-inv-th-coli');
-      if (thPo) thPo.classList.toggle('hidden', !hasPo);
-      if (thColi) thColi.classList.toggle('hidden', !hasColi);
+      var theadRow = document.getElementById('print-inv-thead-row');
+      if (theadRow) {
+        theadRow.innerHTML =
+          '<th class="py-1.5 px-1.5 whitespace-nowrap">No</th>' +
+          (hasPo ? '<th class="py-1.5 px-2 whitespace-nowrap min-w-[72px]">NO. PO</th>' : '') +
+          '<th class="py-1.5 px-2 w-[42%]">Nama Barang</th>' +
+          '<th class="py-1.5 px-1.5 text-center whitespace-nowrap">Jumlah</th>' +
+          (hasColi ? '<th class="py-1.5 px-1.5 text-center whitespace-nowrap">CTN/COLI</th>' : '') +
+          '<th class="py-1.5 px-2 text-right whitespace-nowrap min-w-[85px]">Harga</th>' +
+          '<th class="py-1.5 px-2 text-right whitespace-nowrap min-w-[95px]">Total</th>';
+      }
 
       var footColspan = 4 + (hasPo ? 1 : 0) + (hasColi ? 1 : 0);
       var printTbl = document.getElementById('printable-invoice-content');
