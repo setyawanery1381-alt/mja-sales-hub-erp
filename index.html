@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261208_v81';
+      var APP_BUILD_VER = '20261208_v83';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -21196,6 +21196,16 @@ window.handleSaveLiveSession = function (e) {
                   cashier: r.cashier_name || ''
                 };
               });
+              try {
+                var localInvs = JSON.parse(localStorage.getItem('mja_invoices_history') || '[]');
+                if (Array.isArray(localInvs)) {
+                  localInvs.forEach(function (li) {
+                    if (li && li.id && !window.appState.data.orders.some(function (o) { return o.id === li.id || o.orderNo === li.id; })) {
+                      window.appState.data.orders.unshift(li);
+                    }
+                  });
+                }
+              } catch (eLi) {}
             }
 
             // E0. QC Stage 1 Proofs (Foto Bukti Packing)
