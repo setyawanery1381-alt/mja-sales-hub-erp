@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261208_v73';
+      var APP_BUILD_VER = '20261208_v74';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -16615,21 +16615,21 @@
   ];
 
   window.resolveStoreAlias = function (rawName) {
-    var norm = String(rawName || '').toLowerCase().replace(/\./g, ' ').replace(/\s+/g, ' ').trim();
+    var norm = String(rawName || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     if (!norm) return 'Lainnya (belum cocok)';
     var aliases = {
       'suling': 'Suling.motor',
-      'suling motor': 'Suling.motor',
-      'merdeka oil': 'Merdeka.oil',
-      'merdeka oli': 'Merdeka.oil',
-      'toko swalayan': 'Toko Swalayan',
-      'shopee official': 'Shopee Official',
-      'shopee official store a': 'Shopee Official',
-      'tiktok official': 'TikTok Official'
+      'sulingmotor': 'Suling.motor',
+      'merdekaoil': 'Merdeka.oil',
+      'merdekaoli': 'Merdeka.oil',
+      'tokoswalayan': 'Toko Swalayan',
+      'shopeeofficial': 'Shopee Official',
+      'shopeeofficialstorea': 'Shopee Official',
+      'tiktokofficial': 'TikTok Official'
     };
     if (aliases[norm]) return aliases[norm];
     var found = (window.MJA_MASTER_STORES || []).find(function (s) {
-      return s.name.toLowerCase().replace(/\./g, ' ').replace(/\s+/g, ' ').trim() === norm;
+      return s.name.toLowerCase().replace(/[^a-z0-9]/g, '') === norm;
     });
     return found ? found.name : 'Lainnya (belum cocok)';
   };
