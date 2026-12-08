@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261208_v71';
+      var APP_BUILD_VER = '20261208_v72';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -20514,6 +20514,7 @@ window.handleSaveLiveSession = function (e) {
         orderNo: invNo,
         resi: 'MJA-DIR-' + Date.now().toString().slice(-6),
         store: invStore,
+        akunToko: invStore,
         branch: 'Cabang 1 (Pusat)',
         platform: invStore.indexOf('Shopee') !== -1 ? 'Shopee' : (invStore.indexOf('TikTok') !== -1 ? 'TikTok Shop' : 'Direct / Manual'),
         courier: 'Kurir Internal / Ambil Sendiri',
