@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261208_v72';
+      var APP_BUILD_VER = '20261208_v73';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -1154,13 +1154,13 @@
             class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
             <div>
               <h3 class="text-lg font-bold text-slate-900">Ringkasan Finansial Multi-Toko</h3>
-              <p class="text-xs text-slate-500">Konsolidasi 5 Akun Shopee dan TikTok Shop Live</p>
+              <p class="text-xs text-slate-500">Konsolidasi 24 Akun Marketplace</p>
             </div>
             <div class="flex items-center space-x-2">
               <select id="dashboard-store-filter" onchange="window.renderDashboardMetrics()"
                 class="text-xs bg-slate-50 border border-slate-200 rounded-lg p-2 font-medium">
                 <option value="all">Semua Toko (Shopee 1-5 + TikTok)</option>
-                <option value="shopee">Khusus Shopee (5 Akun)</option>
+                <option value="shopee">ONLINE MJA</option>
                 <option value="tiktok">Khusus TikTok Live</option>
               </select>
               <button type="button" onclick="window.openLiveTargetModal()"
@@ -1789,7 +1789,7 @@
                 <svg class="w-4 h-4 text-emerald-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                 </svg>
-                <span>📊 Rekap 22 Akun &amp; Potongan Biaya</span>
+                <span>📊 Rekap 24 Akun &amp; Potongan Biaya</span>
               </button>
             </div>
           </div>
@@ -1805,7 +1805,7 @@
                 <p class="text-xs text-stone-500 mt-0.5">Memisahkan omzet kotor, potongan komisi platform, gratis ongkir xtra, dan estimasi dana bersih pencairan</p>
               </div>
               <span class="px-2.5 py-1 bg-stone-100 text-stone-700 text-xs font-mono font-bold rounded-lg border border-stone-200 self-start sm:self-auto">
-                14 Toko Aktif (2 Cabang)
+                24 Akun Aktif (3 Grup)
               </span>
             </div>
 
@@ -1860,7 +1860,7 @@
                   class="text-xs bg-white border border-slate-200 rounded-lg px-3 py-1.5 outline-none focus:ring-1 focus:ring-slate-900">
                 <select id="order-store-filter" onchange="window.filterOrderTable()"
                   class="text-xs bg-white border border-stone-300 rounded-lg p-2 font-medium text-stone-900 focus:ring-1 focus:ring-stone-900">
-                  <option value="all">Semua Toko (22 Akun Marketplace)</option>
+                  <option value="all">Semua Toko (24 Akun Marketplace)</option>
                   <optgroup label="🏢 CABANG A (PUSAT &amp; SEMARANG)">
                     <option value="Shopee Official Store A1 (Pusat)">Shopee Official Store A1 (Pusat)</option>
                     <option value="Shopee Mall Store A2 (Pusat)">Shopee Mall Store A2 (Pusat)</option>
@@ -3488,7 +3488,7 @@
                         <span class="w-5 h-5 rounded bg-rose-50 text-rose-600 font-bold text-[11px] inline-flex items-center justify-center">-</span>
                       </td>
                       <td class="py-2.5 px-3 sm:px-4 pl-4 sm:pl-8">
-                        <div class="font-medium text-slate-700">Potongan Biaya Admin 5 Toko Shopee</div>
+                        <div class="font-medium text-slate-700">Potongan Biaya Admin 24 Akun Marketplace</div>
                         <div class="text-[10px] text-slate-400">Admin marketplace, gratis ongkir xtra, & fee layanan toko</div>
                       </td>
                       <td class="py-2.5 px-3 sm:px-4 text-right">
@@ -19934,7 +19934,7 @@ window.handleSaveLiveSession = function (e) {
     }
 
     var filteredSessions = liveSessions.filter(function (s) {
-      if (storeFilter === 'shopee' && (s.store || '').toLowerCase().indexOf('shopee') === -1) return false;
+      if (storeFilter === 'ONLINE MJA' || storeFilter === 'ONLINE HOT 38') { if (!(window.MJA_MASTER_STORES || []).some(function(ms){ return ms.group === storeFilter && ms.name === window.resolveStoreAlias(s.store); })) return false; } else if (storeFilter === 'shopee' && (s.store || '').toLowerCase().indexOf('shopee') === -1) return false; else if (storeFilter !== 'all' && storeFilter !== 'tiktok' && window.resolveStoreAlias(s.store) !== storeFilter) return false;
       if (storeFilter === 'tiktok' && (s.store || '').toLowerCase().indexOf('tiktok') === -1) return false;
 
       var sDate = window.cleanWibDate ? window.cleanWibDate(s.date) : (s.date || '').slice(0, 10);
@@ -19952,7 +19952,7 @@ window.handleSaveLiveSession = function (e) {
     });
 
     var filteredOrders = orders.filter(function (o) {
-      if (storeFilter === 'shopee' && (o.channel || o.store || '').toLowerCase().indexOf('shopee') === -1) return false;
+      if (storeFilter === 'ONLINE MJA' || storeFilter === 'ONLINE HOT 38') { if (!(window.MJA_MASTER_STORES || []).some(function(ms){ return ms.group === storeFilter && ms.name === (o.akunToko || window.resolveStoreAlias(o.buyer || o.store)); })) return false; } else if (storeFilter === 'shopee' && (o.channel || o.store || '').toLowerCase().indexOf('shopee') === -1) return false; else if (storeFilter !== 'all' && storeFilter !== 'tiktok' && (o.akunToko || window.resolveStoreAlias(o.buyer || o.store)) !== storeFilter) return false;
       if (storeFilter === 'tiktok' && (o.channel || o.store || '').toLowerCase().indexOf('tiktok') === -1) return false;
 
       var oDate = window.cleanWibDate ? window.cleanWibDate(o.date) : (o.date || '').slice(0, 10);
@@ -21814,7 +21814,7 @@ window.handleSaveLiveSession = function (e) {
         [],
         ['Ref', 'Komponen Arus Keuangan', 'Nilai Nominal (IDR)'],
         ['+', 'PENDAPATAN KOTOR (GROSS REVENUE)', getVal('pl-gross')],
-        ['-', 'Potongan Biaya Admin 5 Toko Shopee', getVal('pl-admin-shopee')],
+        ['-', 'Potongan Biaya Admin 24 Akun Marketplace', getVal('pl-admin-shopee')],
         ['-', 'Potongan Komisi TikTok Shop Live', getVal('pl-admin-tiktok')],
         ['-', 'Biaya Voucher Diskon Toko', getVal('pl-voucher')],
         ['-', 'Pembatalan Omset dari Paket Retur', getVal('pl-returns')],
@@ -21854,7 +21854,7 @@ window.handleSaveLiveSession = function (e) {
       doc.write('<div class="sub">Dicetak pada: ' + new Date().toLocaleString('id-ID') + ' WIB | Format Akuntansi Multi-Toko (Shopee &amp; TikTok Shop Live)</div>');
       doc.write('<table><thead><tr><th style="width:40px;text-align:center;">Ref</th><th>Komponen Arus Keuangan</th><th style="text-align:right;width:220px;">Nilai Nominal (IDR)</th></tr></thead><tbody>');
       doc.write('<tr><td style="text-align:center;font-weight:bold;">+</td><td><strong>PENDAPATAN KOTOR (GROSS REVENUE)</strong></td><td class="right">' + getVal('pl-gross') + '</td></tr>');
-      doc.write('<tr><td style="text-align:center;">-</td><td>Potongan Biaya Admin 5 Toko Shopee</td><td class="right">' + getVal('pl-admin-shopee') + '</td></tr>');
+      doc.write('<tr><td style="text-align:center;">-</td><td>Potongan Biaya Admin 24 Akun Marketplace</td><td class="right">' + getVal('pl-admin-shopee') + '</td></tr>');
       doc.write('<tr><td style="text-align:center;">-</td><td>Potongan Komisi TikTok Shop Live</td><td class="right">' + getVal('pl-admin-tiktok') + '</td></tr>');
       doc.write('<tr><td style="text-align:center;">-</td><td>Biaya Voucher Diskon Toko</td><td class="right">' + getVal('pl-voucher') + '</td></tr>');
       doc.write('<tr><td style="text-align:center;">-</td><td>Pembatalan Omset dari Paket Retur</td><td class="right">' + getVal('pl-returns') + '</td></tr>');
