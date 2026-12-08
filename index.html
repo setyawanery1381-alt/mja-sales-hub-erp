@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261208_v81';
+      var APP_BUILD_VER = '20261208_v82';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -20706,7 +20706,7 @@ window.handleSaveLiveSession = function (e) {
           resi_no: String(newOrder.resi || ('MJA-DIR-' + Date.now())),
           store_name: newOrder.akunToko || newOrder.store || 'Shopee Official',
           branch: newOrder.branch || 'Cabang 1 (Pusat)',
-          platform: newOrder.platform || 'Direct / Manual',
+          platform: (newOrder.platform || '').toLowerCase().indexOf('shopee') !== -1 ? 'shopee' : ((newOrder.platform || '').toLowerCase().indexOf('tiktok') !== -1 ? 'tiktok' : 'manual'),
           courier: newOrder.courier || 'Kurir Internal',
           customer_name: newOrder.buyer || 'Pelanggan',
           sku: newOrder.sku || '',
