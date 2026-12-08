@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261208_v75';
+      var APP_BUILD_VER = '20261208_v76';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -1473,7 +1473,7 @@
             <div class="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-xs space-y-3">
               <div class="flex items-center justify-between border-b border-slate-100 pb-2">
                 <div>
-                  <h4 class="text-sm font-bold text-slate-800">Performa Host &amp; Admin</h4>
+                  <h4 class="text-sm font-bold text-slate-800">Performa Akun Toko &amp; Admin</h4>
                   <p class="text-[11px] text-slate-400">Kontribusi omset per personel</p>
                 </div>
                 <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-bold">Tim Sales</span>
@@ -9518,7 +9518,7 @@
     var hostEl = document.getElementById('dash-top-hosts');
     if (!chEl && !prodEl && !hostEl) return;
 
-    var chMap = { 'Live Streaming': 0, 'Marketplace Reguler': 0, 'Manual / Invoice': 0 };
+    var chMap = { 'Live Streaming': 0, 'Marketplace Reguler': 0, 'Online MJA': 0, 'Online HOT 38': 0 };
     var prodMap = {};
     var hostMap = {};
     var grandTotal = 0;
@@ -9552,11 +9552,12 @@
     (orders || []).forEach(function (o) {
       var om = Number(o.total) || 0;
       grandTotal += om;
-      var sLower = ((o.store || '') + ' ' + (o.platform || '')).toLowerCase();
-      var isOnline = sLower.indexOf('shopee') !== -1 || sLower.indexOf('tiktok') !== -1 || sLower.indexOf('lazada') !== -1 || sLower.indexOf('tokopedia') !== -1;
-      chMap[isOnline ? 'Marketplace Reguler' : 'Manual / Invoice'] += om;
+      var resolvedAcc = o.akunToko || (window.resolveStoreAlias ? window.resolveStoreAlias(o.buyer || o.store) : (o.store || 'Lainnya (belum cocok)'));
+      var cat = window.getStoreChannelCategory ? window.getStoreChannelCategory(resolvedAcc) : 'Marketplace Reguler';
+      if (chMap[cat] === undefined) chMap[cat] = 0;
+      chMap[cat] += om;
 
-      var hName = o.cashier || o.buyer || 'Admin Toko';
+      var hName = resolvedAcc;
       if (!hostMap[hName]) hostMap[hName] = { name: hName, count: 0, omset: 0, viewersSum: 0, viewersCount: 0, bestSlot: '' };
       hostMap[hName].count += 1;
       hostMap[hName].omset += om;
@@ -20145,7 +20146,7 @@ window.handleSaveLiveSession = function (e) {
     });
 
     filteredOrders.forEach(function (o) {
-      var sName = o.store || o.channel || 'Shopee Official Store';
+      var sName = o.akunToko || (window.resolveStoreAlias ? window.resolveStoreAlias(o.buyer || o.store) : (o.store || 'Lainnya (belum cocok)'));
       var sLower = (sName + ' ' + (o.platform || '')).toLowerCase();
       var isOnlineMarketplace = sLower.indexOf('shopee') !== -1 || sLower.indexOf('tiktok') !== -1 || sLower.indexOf('lazada') !== -1 || sLower.indexOf('tokopedia') !== -1;
       var gross = Number(o.total) || 0;
@@ -20161,7 +20162,7 @@ window.handleSaveLiveSession = function (e) {
       if (!storeMap[sName]) {
         storeMap[sName] = {
           name: sName,
-          platform: sLower.indexOf('tiktok') !== -1 ? 'tiktok' : (sLower.indexOf('shopee') !== -1 ? 'shopee' : 'manual'),
+          platform: (window.getStoreChannelCategory && window.getStoreChannelCategory(sName) !== 'Marketplace Reguler') ? window.getStoreChannelCategory(sName) : 'Official',
           gross: 0,
           admin: 0,
           ads: 0,
