@@ -20694,8 +20694,31 @@ window.handleSaveLiveSession = function (e) {
       window.lastSavedInvoiceData = newOrder;
 
       // Update Tampilan Orders & Dashboard
+      if (typeof window.renderOrderTable === 'function') window.renderOrderTable();
       if (typeof window.renderOrdersTable === 'function') window.renderOrdersTable();
+      if (typeof window.renderSalesDetailReport === 'function') window.renderSalesDetailReport();
       if (typeof window.renderDashboardMetrics === 'function') window.renderDashboardMetrics();
+
+      // Simpan langsung ke Supabase sales_orders
+      if (window.sbClient) {
+        window.sbClient.from('sales_orders').upsert({
+          order_no: String(newOrder.orderNo || newOrder.id),
+          resi_no: String(newOrder.resi || ('MJA-DIR-' + Date.now())),
+          store_name: newOrder.akunToko || newOrder.store || 'Shopee Official',
+          branch: newOrder.branch || 'Cabang 1 (Pusat)',
+          platform: newOrder.platform || 'Direct / Manual',
+          courier: newOrder.courier || 'Kurir Internal',
+          customer_name: newOrder.buyer || 'Pelanggan',
+          sku: newOrder.sku || '',
+          qty: Number(newOrder.qty) || 1,
+          total_amount: Number(newOrder.total) || 0,
+          status_qc: newOrder.statusQC || 'Lolos QC (Invoice Lunas)',
+          order_date: (newOrder.date && /^\d{4}-\d{2}-\d{2}$/.test(newOrder.date)) ? newOrder.date : new Date().toISOString().slice(0, 10),
+          notes: productsSummary || ''
+        }, { onConflict: 'order_no' }).then(function (res) {
+          if (res && res.error) console.warn('[Supabase SaveInvoice] Error:', res.error);
+        });
+      }
 
       window.closeModal('modal-create-invoice');
       window.showToast('✅ Berhasil membuat Invoice ' + invNo + ' (' + window.formatRupiah(totals.grandTotal) + ')!', 'success');
