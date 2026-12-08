@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261208_v80';
+      var APP_BUILD_VER = '20261208_v81';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -20716,7 +20716,10 @@ window.handleSaveLiveSession = function (e) {
           order_date: (newOrder.date && /^\d{4}-\d{2}-\d{2}$/.test(newOrder.date)) ? newOrder.date : new Date().toISOString().slice(0, 10),
           notes: productsSummary || ''
         }, { onConflict: 'order_no' }).then(function (res) {
-          if (res && res.error) console.warn('[Supabase SaveInvoice] Error:', res.error);
+          if (res && res.error) {
+            console.warn('[Supabase SaveInvoice] Error:', res.error);
+            window.showToast('Peringatan Cloud: ' + (res.error.message || 'Gagal sinkron ke Supabase'), 'warning');
+          }
         });
       }
 
