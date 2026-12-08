@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261207_v67';
+      var APP_BUILD_VER = '20261208_v68';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -906,7 +906,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
               d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
           </svg>
-          <span class="font-medium">Order & Cetak Resi</span>
+          <span class="font-medium">Manajemen Pesanan</span>
         </button>
 
         <!-- NEW: SCAN KIRIM & ANTI-DOBEL (GUDANG & SEMUA KECUALI HOST) -->
@@ -1766,7 +1766,7 @@
           <div
             class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
             <div>
-              <h3 class="text-lg font-bold text-slate-900">Manajemen Pesanan & Cetak Resi Massal</h3>
+              <h3 class="text-lg font-bold text-slate-900">MANAJEMEN PESANAN</h3>
               <p class="text-xs text-slate-500">Pengiriman kilat (Shopee Instant / Sameday) dapat dikecualikan otomatis
                 dari cetak massal</p>
             </div>
@@ -1782,7 +1782,7 @@
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
                 </svg>
-                <span>Cetak Resi Terpilih</span>
+                <span>Cetak Invoice Terpilih</span>
               </button>
               <button type="button" onclick="window.toggleStoreRecapPanel()"
                 class="px-3.5 py-2 bg-[#2F5D50] hover:bg-[#24483E] text-white rounded-lg text-xs font-semibold shadow-xs flex items-center space-x-1.5 transition-all">
@@ -6700,23 +6700,31 @@
       },
       data: {
         stores: [
-          // CABANG A (PUSAT & GUDANG SEMARANG) - 4 SHOPEE & 3 TIKTOK SHOP
-          { id: 'SHP-A1', branch: 'Cabang A (Pusat)', name: 'Shopee Official Store A1 (Pusat)', platform: 'shopee', feeAdmin: 6.5, feeOngkir: 4.0, feeService: 1.0 },
-          { id: 'SHP-A2', branch: 'Cabang A (Pusat)', name: 'Shopee Mall Store A2 (Pusat)', platform: 'shopee', feeAdmin: 7.0, feeOngkir: 4.0, feeService: 1.0 },
-          { id: 'SHP-A3', branch: 'Cabang A (Pusat)', name: 'Shopee Grosir Store A3 (Pusat)', platform: 'shopee', feeAdmin: 6.0, feeOngkir: 3.5, feeService: 1.0 },
-          { id: 'SHP-A4', branch: 'Cabang A (Pusat)', name: 'Shopee Retail Store A4 (Pusat)', platform: 'shopee', feeAdmin: 6.5, feeOngkir: 4.0, feeService: 1.0 },
-          { id: 'TTK-A1', branch: 'Cabang A (Pusat)', name: 'TikTok Shop Live A1 (Pusat)', platform: 'tiktok', feeAdmin: 7.5, feeOngkir: 3.0, feeService: 1.0 },
-          { id: 'TTK-A2', branch: 'Cabang A (Pusat)', name: 'TikTok Shop Auto A2 (Pusat)', platform: 'tiktok', feeAdmin: 7.5, feeOngkir: 3.0, feeService: 1.0 },
-          { id: 'TTK-A3', branch: 'Cabang A (Pusat)', name: 'TikTok Clearance A3 (Pusat)', platform: 'tiktok', feeAdmin: 7.0, feeOngkir: 3.0, feeService: 1.0 },
-
-          // CABANG B (HUB EKSPEDISI BEKASI) - 4 SHOPEE & 3 TIKTOK SHOP
-          { id: 'SHP-B1', branch: 'Cabang B (Bekasi)', name: 'Shopee Official Store B1 (Bekasi)', platform: 'shopee', feeAdmin: 6.5, feeOngkir: 4.0, feeService: 1.0 },
-          { id: 'SHP-B2', branch: 'Cabang B (Bekasi)', name: 'Shopee Grosir Store B2 (Bekasi)', platform: 'shopee', feeAdmin: 6.0, feeOngkir: 3.5, feeService: 1.0 },
-          { id: 'SHP-B3', branch: 'Cabang B (Bekasi)', name: 'Shopee Spion Express B3 (Bekasi)', platform: 'shopee', feeAdmin: 6.5, feeOngkir: 4.0, feeService: 1.0 },
-          { id: 'SHP-B4', branch: 'Cabang B (Bekasi)', name: 'Shopee Sparepart B4 (Bekasi)', platform: 'shopee', feeAdmin: 6.5, feeOngkir: 4.0, feeService: 1.0 },
-          { id: 'TTK-B1', branch: 'Cabang B (Bekasi)', name: 'TikTok Shop Live B1 (Bekasi)', platform: 'tiktok', feeAdmin: 7.5, feeOngkir: 3.0, feeService: 1.0 },
-          { id: 'TTK-B2', branch: 'Cabang B (Bekasi)', name: 'TikTok Modifikasi B2 (Bekasi)', platform: 'tiktok', feeAdmin: 7.5, feeOngkir: 3.0, feeService: 1.0 },
-          { id: 'TTK-B3', branch: 'Cabang B (Bekasi)', name: 'TikTok Flash Sale B3 (Bekasi)', platform: 'tiktok', feeAdmin: 7.0, feeOngkir: 3.0, feeService: 1.0 }
+          // ONLINE MJA - TIKTOK
+          { id: 'MJA-TT-1', name: 'AXOO PART - TikTok', group: 'ONLINE MJA', platform: 'tiktok', fee: 9.5, active: true },
+          { id: 'MJA-TT-2', name: 'Jejak - TikTok', group: 'ONLINE MJA', platform: 'tiktok', fee: 9.5, active: true },
+          { id: 'MJA-TT-3', name: 'M.Blkg - TikTok', group: 'ONLINE MJA', platform: 'tiktok', fee: 9.5, active: true },
+          { id: 'MJA-TT-4', name: 'MJA - TikTok', group: 'ONLINE MJA', platform: 'tiktok', fee: 9.5, active: true },
+          { id: 'MJA-TT-5', name: 'Woles - TikTok', group: 'ONLINE MJA', platform: 'tiktok', fee: 9.5, active: true },
+          // ONLINE MJA - SHOPEE
+          { id: 'MJA-SP-1', name: 'Bumi - Shopee', group: 'ONLINE MJA', platform: 'shopee', fee: 9.5, active: true },
+          { id: 'MJA-SP-2', name: 'Woles - Shopee', group: 'ONLINE MJA', platform: 'shopee', fee: 9.5, active: true },
+          { id: 'MJA-SP-3', name: 'Jahe - Shopee', group: 'ONLINE MJA', platform: 'shopee', fee: 9.5, active: true },
+          { id: 'MJA-SP-4', name: 'Dalan - Shopee', group: 'ONLINE MJA', platform: 'shopee', fee: 9.5, active: true },
+          { id: 'MJA-SP-5', name: 'AXOO PART - Shopee', group: 'ONLINE MJA', platform: 'shopee', fee: 9.5, active: true },
+          { id: 'MJA-SP-6', name: 'Garuda - Shopee', group: 'ONLINE MJA', platform: 'shopee', fee: 9.5, active: true },
+          { id: 'MJA-SP-7', name: 'MJA - Shopee', group: 'ONLINE MJA', platform: 'shopee', fee: 9.5, active: true },
+          // ONLINE HOT 38
+          { id: 'HOT38-1', name: 'Suling.motor', group: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
+          { id: 'HOT38-2', name: 'Merdeka.oil', group: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
+          { id: 'HOT38-3', name: '53 Store', group: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
+          { id: 'HOT38-4', name: 'DJP', group: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
+          { id: 'HOT38-5', name: 'M18.Part', group: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
+          { id: 'HOT38-6', name: 'Hot53Bali', group: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
+          { id: 'HOT38-7', name: 'Toko Swalayan', group: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
+          { id: 'HOT38-8', name: 'Markas.Part', group: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
+          { id: 'HOT38-9', name: 'Pakis.motor', group: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
+          { id: 'HOT38-10', name: 'Absolutely53', group: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true }
         ],
         liveSessions: [],
         qcProofPhotos: [],
@@ -7506,7 +7514,7 @@
         'section-dashboard': 'Dashboard Eksekutif',
         'section-live': 'Rekap Sesi Live Shopping',
         'section-pricing': 'Kalkulator Harga Modal & Jual Online',
-        'section-orders': 'Order & Cetak Resi Multi-Toko',
+        'section-orders': 'MANAJEMEN PESANAN',
         'section-qc-scan': 'Scan Validasi Packing Sebelum Kirim',
         'section-returns': 'Penerimaan Retur Paket (Restock)',
         'section-inventory': 'Inventori Stok Spion (Mobil & Motor)',
@@ -9827,7 +9835,9 @@
         } else if (o.printed) {
           printBtn = '<button type="button" onclick="window.openReprintModal(\'' + o.id + '\')" class="px-2.5 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded text-[11px] font-bold border border-amber-200">Cetak Ulang</button>';
         } else {
-          printBtn = '<button type="button" onclick="window.printSingleResi(\'' + o.id + '\')" class="px-3 py-1 bg-stone-900 hover:bg-stone-800 text-white rounded text-[11px] font-bold shadow-xs">Cetak Resi</button>';
+          var isHot38 = ['suling.motor','merdeka.oil','53 store','djp','m18.part','hot53bali','toko swalayan','markas.part','pakis.motor','absolutely53'].some(function(k){ return String(o.store||'').toLowerCase().indexOf(k) !== -1; });
+          printBtn = '<button type="button" onclick="window.openInvoiceReceiptModal(window.appState.data.orders.find(function(x){return x.id===\'' + o.id + '\';}))" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded text-[11px] font-bold mr-1">Lihat</button>' +
+            (isHot38 || String(o.id||'').indexOf('INV-')===0 ? '<button type="button" onclick="window.openInvoiceReceiptModal(window.appState.data.orders.find(function(x){return x.id===\'' + o.id + '\';})); setTimeout(function(){if(window.printInvoiceReceipt)window.printInvoiceReceipt();},200);" class="px-2.5 py-1 bg-stone-900 hover:bg-stone-800 text-white rounded text-[11px] font-bold shadow-xs">Cetak Invoice</button>' : '');
         }
         printBtn += '<button type="button" onclick="window.deleteOrderOrInvoice(\'' + o.id + '\')" class="ml-1 px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded text-[11px] font-bold cursor-pointer" title="Hapus Order / Invoice">🗑️</button>';
 
@@ -15819,7 +15829,13 @@
     var filtered = rawItems.filter(function (it) {
       if (it.date < curStart || it.date > curEnd) return false;
       if (channel !== 'all' && it.source !== channel) return false;
-      if (store !== 'all' && it.store !== store) return false;
+      if (store === 'ONLINE MJA') {
+          var mjaList = ['axoo part - tiktok','jejak - tiktok','m.blkg - tiktok','mja - tiktok','woles - tiktok','bumi - shopee','woles - shopee','jahe - shopee','dalan - shopee','axoo part - shopee','garuda - shopee','mja - shopee'];
+          if (mjaList.indexOf(String(it.store || '').toLowerCase()) === -1) return false;
+        } else if (store === 'ONLINE HOT 38') {
+          var hotList = ['suling.motor','merdeka.oil','53 store','djp','m18.part','hot53bali','toko swalayan','markas.part','pakis.motor','absolutely53'];
+          if (hotList.indexOf(String(it.store || '').toLowerCase()) === -1) return false;
+        } else if (store !== 'all' && it.store !== store) return false;
       if (host !== 'all' && it.operator !== host) return false;
       if (sku !== 'all' && it.sku !== sku) return false;
 
@@ -17254,7 +17270,7 @@
       'section-live-reports': 'Pusat Analitik & Laporan Live Stream',
       'section-sales-detail': 'Laporan Penjualan Detail',
       'section-pricing': 'Kalkulator Harga Modal & Jual Online',
-      'section-orders': 'Order & Cetak Resi Multi-Toko',
+      'section-orders': 'MANAJEMEN PESANAN',
       'section-qc-scan': 'Scan Validasi Packing Sebelum Kirim',
       'section-returns': 'Penerimaan Retur Paket (Restock)',
       'section-inventory': 'Inventori Stok Spion (Mobil & Motor)',
@@ -21788,11 +21804,15 @@ window.handleSaveLiveSession = function (e) {
 
       if (typeof XLSX !== 'undefined') {
         var aoa = [
-          ['WAKTU INDONESIA (WIB)', 'NO REFERENSI', 'SALURAN', 'AKUN TOKO', 'HOST / OPERATOR', 'SKU SPION', 'NAMA PRODUK', 'QTY (PCS)', 'HARGA SATUAN (RP)', 'TOTAL VALUE (RP)', 'STATUS']
+          ['Tanggal', 'Jam', 'NO REFERENSI', 'SALURAN', 'AKUN TOKO', 'HOST / OPERATOR', 'SKU SPION', 'NAMA PRODUK', 'QTY (PCS)', 'HARGA SATUAN (RP)', 'TOTAL VALUE (RP)', 'STATUS']
         ];
         rawItems.forEach(function (it) {
+          var dCol = window.cleanWibDate ? window.cleanWibDate(it.date) : String(it.date || '').slice(0, 10);
+          var tCol = String(it.time || '00:00:00').replace('WIB', '').trim();
+          if (tCol.length === 5) tCol += ':00';
           aoa.push([
-            window.formatWibDateTime(it.date, it.time),
+            dCol,
+            tCol,
             it.refId,
             it.sourceLabel,
             it.store,
@@ -21806,13 +21826,13 @@ window.handleSaveLiveSession = function (e) {
           ]);
         });
         // Baris TOTAL PCS & TOTAL VALUE
-        aoa.push(['TOTAL KESELURUHAN', '', '', '', '', '', '', totalPcs, '', totalOmset, '']);
+        aoa.push(['TOTAL KESELURUHAN', '', '', '', '', '', '', '', totalPcs, '', totalOmset, '']);
 
         var ws = XLSX.utils.aoa_to_sheet(aoa);
         // Aktifkan Auto-Filter otomatis di Excel pada baris header A1:K...
-        ws['!autofilter'] = { ref: 'A1:K' + (rawItems.length + 1) };
+        ws['!autofilter'] = { ref: 'A1:L' + (rawItems.length + 1) };
         ws['!cols'] = [
-          { wch: 22 }, { wch: 16 }, { wch: 15 }, { wch: 26 }, { wch: 22 },
+          { wch: 13 }, { wch: 10 }, { wch: 16 }, { wch: 15 }, { wch: 26 }, { wch: 22 },
           { wch: 15 }, { wch: 36 }, { wch: 12 }, { wch: 18 }, { wch: 20 }, { wch: 16 }
         ];
         var wb = XLSX.utils.book_new();
