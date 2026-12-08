@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261208_v83';
+      var APP_BUILD_VER = '20261208_v84';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -20686,7 +20686,7 @@ window.handleSaveLiveSession = function (e) {
           });
           fetch(window.GAS_ENDPOINT_URL + (window.GAS_ENDPOINT_URL.indexOf('?') === -1 ? '?' : '&') + params.toString())
             .then(function (r) { return r.json(); })
-            .then(function (res) { console.log('GAS saveOrder response:', res); })
+            .then(function (res) { console.log('GAS saveOrder response:', res); if (res && (res.error || res.status === 'error')) window.showToast('Error GAS: ' + (res.error || res.message || 'Gagal'), 'error'); })
             .catch(function (err) { console.warn('GAS saveOrder error:', err); });
         } catch (eG) { }
       }
@@ -21168,8 +21168,8 @@ window.handleSaveLiveSession = function (e) {
 
             // D. Sales Orders & Quick POS Invoices
             var ordRes = await sb.from('sales_orders').select('*').order('created_at', { ascending: false }).limit(250);
-            if (!ordRes.error && Array.isArray(ordRes.data)) {
-              window.appState.data.orders = ordRes.data.filter(function (r) {
+            if (!ordRes.error && Array.isArray(ordRes.data) && ordRes.data.length > 0) {
+              var mappedOrders = ordRes.data.filter(function (r) {
                 return r.notes !== '__DELETED__' && r.status_qc !== 'deleted';
               }).map(function (r) {
                 return {
@@ -21177,6 +21177,7 @@ window.handleSaveLiveSession = function (e) {
                   orderNo: r.order_no,
                   resi: r.resi_no,
                   store: r.store_name,
+                  akunToko: r.store_name || '',
                   branch: r.branch,
                   platform: r.platform,
                   courier: r.courier,
@@ -21184,6 +21185,7 @@ window.handleSaveLiveSession = function (e) {
                   phone: r.customer_phone,
                   payment: r.payment_method,
                   sku: r.sku,
+                  product: r.sku || '',
                   qty: r.qty,
                   subtotal: Number(r.subtotal) || 0,
                   discount: Number(r.discount) || 0,
@@ -21196,6 +21198,13 @@ window.handleSaveLiveSession = function (e) {
                   cashier: r.cashier_name || ''
                 };
               });
+              var curOrders = Array.isArray(window.appState.data.orders) ? window.appState.data.orders : [];
+              mappedOrders.forEach(function (mo) {
+                var idx = curOrders.findIndex(function (co) { return co.id === mo.id || co.orderNo === mo.orderNo; });
+                if (idx !== -1) curOrders[idx] = Object.assign({}, curOrders[idx], mo);
+                else curOrders.unshift(mo);
+              });
+              window.appState.data.orders = curOrders;
               try {
                 var localInvs = JSON.parse(localStorage.getItem('mja_invoices_history') || '[]');
                 if (Array.isArray(localInvs)) {
