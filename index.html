@@ -12119,7 +12119,8 @@
         else finRow.classList.remove('hidden');
       }
 
-      document.getElementById('modal-edit-stock').classList.remove('hidden');
+      var mEdit = document.getElementById('modal-edit-stock');
+      if (mEdit) { mEdit.classList.remove('hidden'); mEdit.style.display = 'flex'; }
     };
 
     window.saveStockEdit = function (e) {
