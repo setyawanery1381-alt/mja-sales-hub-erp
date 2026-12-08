@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261208_v70';
+      var APP_BUILD_VER = '20261208_v71';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -4249,6 +4249,8 @@
                   <option value="all">Semua Saluran</option>
                   <option value="live">Live Streaming</option>
                   <option value="marketplace">Marketplace Reguler</option>
+                  <option value="online_mja">Online MJA</option>
+                  <option value="online_hot38">Online HOT 38</option>
                 </select>
               </div>
               <div>
@@ -16612,10 +16614,39 @@
     { id: 'HOT38-10', name: 'Absolutely53', group: 'ONLINE HOT 38', optgroup: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true }
   ];
 
+  window.resolveStoreAlias = function (rawName) {
+    var norm = String(rawName || '').toLowerCase().replace(/\./g, ' ').replace(/\s+/g, ' ').trim();
+    if (!norm) return 'Lainnya (belum cocok)';
+    var aliases = {
+      'suling': 'Suling.motor',
+      'suling motor': 'Suling.motor',
+      'merdeka oil': 'Merdeka.oil',
+      'merdeka oli': 'Merdeka.oil',
+      'toko swalayan': 'Toko Swalayan',
+      'shopee official': 'Shopee Official',
+      'shopee official store a': 'Shopee Official',
+      'tiktok official': 'TikTok Official'
+    };
+    if (aliases[norm]) return aliases[norm];
+    var found = (window.MJA_MASTER_STORES || []).find(function (s) {
+      return s.name.toLowerCase().replace(/\./g, ' ').replace(/\s+/g, ' ').trim() === norm;
+    });
+    return found ? found.name : 'Lainnya (belum cocok)';
+  };
+
+  window.getStoreChannelCategory = function (storeName) {
+    var resolved = window.resolveStoreAlias(storeName);
+    var ms = (window.MJA_MASTER_STORES || []).find(function (s) { return s.name === resolved; });
+    if (ms && ms.group === 'ONLINE MJA') return 'Online MJA';
+    if (ms && ms.group === 'ONLINE HOT 38') return 'Online HOT 38';
+    return 'Marketplace Reguler';
+  };
+
   window.populateMasterStoreDropdown = function (selectEl, includeAll) {
     if (!selectEl) return;
     var cur = selectEl.value || 'all';
-    var h = includeAll ? '<option value="all">Semua Toko (22 Akun)</option>' : '';
+    var h = includeAll ? '<option value="all">Semua Toko (24 Akun)</option>' : '';
+    h += '<optgroup label="OFFICIAL"><option value="Shopee Official">Shopee Official</option><option value="TikTok Official">TikTok Official</option></optgroup>';
     ['ONLINE MJA', 'ONLINE HOT 38'].forEach(function (grp) {
       h += '<optgroup label="' + grp + '">';
       if (includeAll) h += '<option value="' + grp + '">Semua ' + grp + '</option>';
