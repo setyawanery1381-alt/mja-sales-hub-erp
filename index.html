@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261208_v69';
+      var APP_BUILD_VER = '20261208_v70';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -16297,7 +16297,7 @@
             <tr>
               <th class="py-1.5 px-2 whitespace-nowrap">No</th>
               <th class="py-1.5 px-2 whitespace-nowrap">NO. PO</th>
-              <th class="py-1.5 px-2">Nama Barang</th>
+              <th class="py-1.5 px-2 w-[42%]">Nama Barang</th>
               <th class="py-1.5 px-2 text-center whitespace-nowrap">Jumlah</th>
               <th class="py-1.5 px-2 text-center whitespace-nowrap">CTN/COLI</th>
               <th class="py-1.5 px-2 text-right whitespace-nowrap">Harga</th>
@@ -16615,10 +16615,11 @@
   window.populateMasterStoreDropdown = function (selectEl, includeAll) {
     if (!selectEl) return;
     var cur = selectEl.value || 'all';
-    var h = includeAll ? '<option value="all">Semua Toko (22 Akun Marketplace)</option><option value="ONLINE MJA">ONLINE MJA</option><option value="ONLINE HOT 38">ONLINE HOT 38</option>' : '';
-    ['ONLINE MJA - TIKTOK', 'ONLINE MJA - SHOPEE', 'ONLINE HOT 38'].forEach(function (og) {
-      h += '<optgroup label="' + og + '">';
-      window.MJA_MASTER_STORES.filter(function (s) { return s.optgroup === og; }).forEach(function (s) {
+    var h = includeAll ? '<option value="all">Semua Toko (22 Akun)</option>' : '';
+    ['ONLINE MJA', 'ONLINE HOT 38'].forEach(function (grp) {
+      h += '<optgroup label="' + grp + '">';
+      if (includeAll) h += '<option value="' + grp + '">Semua ' + grp + '</option>';
+      window.MJA_MASTER_STORES.filter(function (s) { return s.group === grp; }).forEach(function (s) {
         h += '<option value="' + s.name + '">' + s.name + '</option>';
       });
       h += '</optgroup>';
@@ -20637,12 +20638,12 @@ window.handleSaveLiveSession = function (e) {
       var tbody = document.getElementById('print-inv-table-body');
       if (tbody) {
         tbody.innerHTML = '';
-        var items = inv.items || [{ name: inv.sku || 'Spion Mobil', price: inv.total, qty: inv.qty, subtotal: inv.total }];
+        var items = Array.isArray(inv.items) && inv.items.length > 0 ? inv.items : [{ name: inv.product || inv.sku || 'Spion Mobil', sku: inv.sku || '', price: Number(inv.total) || 0, qty: Number(inv.qty) || 1, subtotal: Number(inv.total) || 0 }];
         items.forEach(function (it, idx) {
           var tr = document.createElement('tr');
           tr.innerHTML = '<td class="py-1 px-1.5 text-slate-500">' + (idx + 1) + '</td>' +
             (hasPo ? '<td class="py-1 px-2 font-mono text-slate-600 whitespace-nowrap">' + String(inv.poNo).trim() + '</td>' : '') +
-            '<td class="py-1 px-2 font-bold text-slate-800">' + it.name + ' <span class="text-[9px] text-slate-400 font-normal">(' + it.sku + ')</span></td>' +
+            '<td class="py-1 px-2 font-bold text-slate-800 break-words whitespace-normal">' + (it.name || it.sku || 'Produk') + (it.sku ? ' <span class="text-[9px] text-slate-400 font-normal">(' + it.sku + ')</span>' : '') + '</td>' +
             '<td class="py-1 px-1.5 text-center font-bold">' + it.qty + '</td>' +
             (hasColi ? '<td class="py-1 px-1.5 text-center font-mono">' + (idx === 0 ? inv.coli : '') + '</td>' : '') +
             '<td class="py-1 px-2 text-right font-mono whitespace-nowrap">' + window.formatRupiah(it.price) + '</td>' +
