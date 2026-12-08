@@ -2652,18 +2652,9 @@
                 manual, dan pantau modal HPP</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 w-full md:w-auto mt-2 md:mt-0">
-              <!-- Excel Template Download & Upload Buttons (Req 9 Klien) -->
+              <!-- Excel Upload Button -->
               <input type="file" id="inventory-excel-file" accept=".csv,.xlsx,.xls,.txt"
                 onchange="window.handleInventoryExcelUpload(event)" class="hidden">
-              <button type="button" onclick="window.downloadInventoryExcelTemplate()"
-                class="py-2 px-3 shrink-0 whitespace-nowrap bg-[#F9FAFB] hover:bg-[#E5E7EB] text-[#1F2937] border border-[#E5E7EB] rounded-xl text-xs font-bold flex items-center space-x-1 shadow-xs transition-all cursor-pointer"
-                title="Unduh Format Template Kolom Excel/CSV">
-                <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                </svg>
-                <span class="whitespace-nowrap">Unduh Format Excel</span>
-              </button>
               <button type="button" onclick="document.getElementById('inventory-excel-file').click()"
                 class="py-2 px-3 shrink-0 whitespace-nowrap bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center space-x-1 shadow-xs transition-all cursor-pointer"
                 title="Upload Stok Sekaligus via File Excel/CSV">
@@ -2760,12 +2751,13 @@
               <table class="w-full text-left text-xs min-w-[650px]">
                 <thead class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
                   <tr>
-                    <th class="p-3">SKU</th>
+                    <th class="p-3 text-center w-10">No</th>
+                    <th class="p-3">KODE</th>
                     <th class="p-3">Group / Kategori</th>
                     <th class="p-3">Nama Produk Spion</th>
                     <th class="p-3">HPP Modal (COGS)</th>
                     <th class="p-3">Harga Jual Normal</th>
-                    <th class="p-3 text-center bg-stone-100/80">Stok Fisik Rak</th>
+                    <th class="p-3 text-center bg-stone-100/80 whitespace-nowrap">Stok Min</th>
                     <th class="p-3 text-center bg-amber-50/60 text-amber-900">Dialokasikan</th>
                     <th class="p-3 text-center bg-emerald-50/70 text-emerald-950 font-extrabold">Stok Tersedia</th>
                     <th class="p-3">Status</th>
@@ -12003,40 +11995,47 @@
       if (countEl) countEl.textContent = 'Menampilkan ' + filtered.length + ' dari ' + list.length + ' produk';
 
       if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" class="p-8 text-center text-slate-400 font-medium">Tidak ada produk spion yang cocok dengan filter pencarian.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="11" class="p-8 text-center text-slate-400 font-medium">Tidak ada produk spion yang cocok dengan filter pencarian.</td></tr>';
         window.renderInventoryPills();
         return;
       }
 
       var isWarehouseRole = (window.appState.currentRole === 'warehouse');
 
-      filtered.forEach(function (i) {
+      filtered.forEach(function (i, idx) {
         var tr = document.createElement('tr');
-        tr.className = 'hover:bg-stone-50 transition-colors border-b border-stone-100';
-
         var phys = i.physicalStock !== undefined ? i.physicalStock : (i.stock || 0);
         var alloc = i.allocatedStock !== undefined ? i.allocatedStock : 0;
         var avail = i.stock !== undefined ? i.stock : Math.max(0, phys - alloc);
+        var minStock = 15;
+        var isBelowMin = avail < minStock;
+
+        tr.className = (isBelowMin ? 'bg-amber-50/40 hover:bg-amber-50/70' : 'hover:bg-stone-50') + ' transition-colors border-b border-stone-100';
 
         var statusBadge = '';
         if (avail <= 0) {
-          statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-300">Habis</span>';
-        } else if (avail <= 15) {
-          statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-300">Stok Menipis</span>';
+          statusBadge = '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-300 whitespace-nowrap inline-block">Habis</span>';
+        } else if (avail < minStock) {
+          statusBadge = '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-300 whitespace-nowrap inline-block">Stok Menipis</span>';
         } else {
-          statusBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-300">Tersedia Aman</span>';
+          statusBadge = '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-300 whitespace-nowrap inline-block">Tersedia Aman</span>';
         }
+
+        var availClass = avail <= 0
+          ? 'bg-rose-100/80 text-rose-800'
+          : (isBelowMin ? 'bg-amber-100/80 text-amber-900' : 'bg-emerald-50/60 text-emerald-950');
 
         var cogsDisplay = isWarehouseRole ? '<span class="text-stone-400 italic text-[11px] font-sans">Dirahasiakan</span>' : window.formatRupiah(i.cogs);
 
-        tr.innerHTML = '<td class="p-3 font-mono font-bold text-stone-900">' + i.sku + '</td>' +
+        tr.innerHTML = '<td class="p-3 text-center font-mono text-slate-500">' + (idx + 1) + '</td>' +
+          '<td class="p-3 font-mono font-bold text-stone-900">' + i.sku + '</td>' +
           '<td class="p-3">' + window.getGroupBadgeHtml(i.group) + '</td>' +
           '<td class="p-3 font-semibold text-stone-900 max-w-xs">' + i.name + '</td>' +
           '<td class="p-3 font-mono text-stone-600">' + cogsDisplay + '</td>' +
           '<td class="p-3 font-mono font-bold text-stone-900">' + window.formatRupiah(i.price) + '</td>' +
-          '<td class="p-3 font-mono font-bold text-center bg-stone-50">' + phys + '</td>' +
+          '<td class="p-3 font-mono font-bold text-center bg-stone-50 text-slate-600 whitespace-nowrap">' + minStock + ' pcs</td>' +
           '<td class="p-3 font-mono font-bold text-center bg-amber-50/50 text-amber-900">' + alloc + '</td>' +
-          '<td class="p-3 font-mono font-extrabold text-center bg-emerald-50/60 text-emerald-950">' + avail + '</td>' +
+          '<td class="p-3 font-mono font-extrabold text-center ' + availClass + '">' + avail + '</td>' +
           '<td class="p-3 text-center">' + statusBadge + '</td>' +
           '<td class="p-3 text-right whitespace-nowrap">' +
           '<button onclick="window.openTransferStockModal(\'' + i.sku + '\')" class="px-2 py-1 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded text-[11px] font-bold mr-1 cursor-pointer" title="Transfer Antar Cabang">Mutasi</button>' +
