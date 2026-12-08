@@ -12133,7 +12133,7 @@
       var physQty = Number(document.getElementById('edit-stock-qty').value) || 0;
       var allocQty = Number(document.getElementById('edit-stock-allocated') ? document.getElementById('edit-stock-allocated').value : 0) || 0;
 
-      var item = window.appState.data.inventory.find(function (i) { return i.id === id; });
+      var item = window.appState.data.inventory.find(function (i) { return String(i.id) === String(id) || String(i.sku) === String(sku); });
       if (item) {
         var oldPhys = item.physicalStock !== undefined ? item.physicalStock : item.stock;
         var diff = physQty - oldPhys;
