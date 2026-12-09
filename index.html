@@ -18123,7 +18123,7 @@
     // Ekstrak dari Marketplace Orders
     orders.forEach(function (o) {
       var oDate = window.cleanWibDate(o.date);
-      var oTime = o.time || '14:30:00 WIB';
+      var oTime = o.time || (o.createdAt ? new Date(o.createdAt).toLocaleTimeString('id-ID', { hour12: false, timeZone: 'Asia/Jakarta' }).replace(/\./g, ':') + ' WIB' : '14:30:00 WIB');
 
       var oStore = String(o.akunToko || o.store || '').toUpperCase();
       var oChan = String(o.channel || '').toUpperCase();
