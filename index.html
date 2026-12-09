@@ -8436,7 +8436,7 @@
 
       // Sinkronisasi Real-Time QC Tahap 1 (Foto Bukti Fisik) ke Supabase
       if (window.sbClient) {
-        window.sbClient.from('qc_stage1_proofs').upsert({
+        var qc1Payload = {
           proof_code: newProof.id,
           resi_no: newProof.resi,
           store_name: newProof.store,
@@ -8446,10 +8446,15 @@
           proof_date: newProof.date,
           proof_time: newProof.time,
           photo_url: newProof.photo
-        }, { onConflict: 'proof_code' }).then(function (res) {
+        };
+        window.sbClient.from('qc_stage1_proofs').upsert(qc1Payload, { onConflict: 'proof_code' }).then(function (res) {
           if (res && res.error) {
-            console.warn('[Supabase QC1] Error:', res.error);
-            window.showToast('Gagal sinkron QC 1 ke Supabase: ' + (res.error.message || 'Error'), 'warning');
+            console.warn('[Supabase QC1] Upsert Error, trying insert:', res.error);
+            window.sbClient.from('qc_stage1_proofs').insert(qc1Payload).then(function (insRes) {
+              if (insRes && insRes.error) {
+                window.showToast('Gagal sinkron QC 1 ke Supabase: ' + (insRes.error.message || 'Error'), 'error');
+              }
+            });
           }
         });
       }
