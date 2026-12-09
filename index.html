@@ -22627,6 +22627,14 @@ window.handleSaveLiveSession = function (e) {
       var invAddr = document.getElementById('inv-address');
       if (invAddr && cfg.invoiceAddress && !invAddr.value) invAddr.value = cfg.invoiceAddress;
       if (typeof window.renderInventory === 'function') window.renderInventory();
+      if (window.appState && window.appState.currentRole === 'qc') {
+        var allowedQc = ['section-qc-scan', 'section-returns', 'section-attendance'];
+        document.querySelectorAll('#desktop-sidebar .nav-link, #desktop-sidebar button[onclick*="switchSection"]').forEach(function (el) {
+          var oc = el.getAttribute('onclick') || '';
+          var ok = allowedQc.some(function (id) { return oc.indexOf(id) !== -1; });
+          el.style.display = ok ? '' : 'none';
+        });
+      }
     };
 
     window.saveAdminControlSettings = async function () {
