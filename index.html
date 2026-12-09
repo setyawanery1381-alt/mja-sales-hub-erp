@@ -8606,7 +8606,7 @@
         var idx = wrap.origIdx;
         var tr = document.createElement('tr');
         tr.className = 'hover:bg-slate-50 transition-colors';
-        var thumbHtml = p.photo ? '<div class="flex items-center justify-center gap-1.5 min-w-[180px]"><img src="' + p.photo + '" class="w-9 h-12 min-w-[36px] shrink-0 object-cover rounded border border-slate-300 cursor-pointer shadow-xs" onclick="window.viewProofPhotoModal(' + idx + ')" title="Klik untuk perbesar"><button type="button" onclick="window.downloadStage1Photo(' + idx + ')" class="px-2 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-[10px] font-bold cursor-pointer whitespace-nowrap shrink-0" title="Unduh Foto Bukti QC 1">📥</button><button type="button" onclick="window.editStage1Note(' + idx + ')" class="px-2 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded text-[10px] font-bold cursor-pointer whitespace-nowrap shrink-0" title="Edit Catatan / Batal">📝 Note</button><button type="button" onclick="window.editStage1Note(' + idx + ')" class="px-2 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded text-[10px] font-bold cursor-pointer whitespace-nowrap shrink-0" title="Edit Catatan">✏️</button><button type="button" onclick="window.deleteStage1Photo(' + idx + ')" class="px-2 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded text-[10px] font-bold cursor-pointer whitespace-nowrap shrink-0" title="Hapus Foto QC 1">🗑️</button></div>' : '<button type="button" onclick="window.editStage1Note(' + idx + ')" class="px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded text-[10px] font-bold mr-1">📝 Note</button><button type="button" onclick="window.deleteStage1Photo(' + idx + ')" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded text-[10px] font-bold cursor-pointer">🗑️ Hapus</button>';
+        var thumbHtml = p.photo ? '<div class="flex items-center justify-center gap-1.5 min-w-[150px]"><img src="' + p.photo + '" class="w-9 h-12 min-w-[36px] shrink-0 object-cover rounded border border-slate-300 cursor-pointer shadow-xs" onclick="window.viewProofPhotoModal(' + idx + ')" title="Klik untuk perbesar"><button type="button" onclick="window.downloadStage1Photo(' + idx + ')" class="px-2 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-[10px] font-bold cursor-pointer whitespace-nowrap shrink-0" title="Unduh Foto Bukti QC 1">📥</button><button type="button" onclick="window.editStage1Product(' + idx + ')" class="px-2 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded text-[10px] font-bold cursor-pointer whitespace-nowrap shrink-0" title="Edit Nama Produk & Qty">✏️</button><button type="button" onclick="window.deleteStage1Photo(' + idx + ')" class="px-2 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded text-[10px] font-bold cursor-pointer whitespace-nowrap shrink-0" title="Hapus Foto QC 1">🗑️</button></div>' : '<button type="button" onclick="window.editStage1Product(' + idx + ')" class="px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded text-[10px] font-bold mr-1" title="Edit Nama Produk & Qty">✏️</button><button type="button" onclick="window.deleteStage1Photo(' + idx + ')" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded text-[10px] font-bold cursor-pointer">🗑️ Hapus</button>';
         var noteBadge = p.cancelNote ? '<div class="mt-0.5 px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-bold">📝 ' + p.cancelNote + '</div>' : '';
         var dateLabel = p.date ? '<div class="text-[10px] text-slate-400">' + p.date + '</div>' : '';
 
@@ -22694,6 +22694,30 @@ window.handleSaveLiveSession = function (e) {
         '<table><thead><tr><th>No</th><th>Waktu</th><th>No. Resi</th><th>Toko / Kurir</th><th>Produk</th><th>Petugas</th><th>Foto QC 1</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
         '</body></html>');
       win.document.close();
+    };
+
+    window.editStage1Product = async function (idx) {
+      var list = (window.appState && window.appState.data && window.appState.data.qcProofPhotos) || [];
+      var item = list[idx];
+      if (!item) return;
+      var curProd = String(item.product || '').replace(/\s*\(x\d+\)\s*$/i, '').trim();
+      var newProd = prompt('Edit Nama Produk (Resi: ' + (item.resi || '-') + '):', curProd);
+      if (newProd === null) return;
+      newProd = newProd.trim();
+      if (!newProd) return;
+      var newQtyStr = prompt('Edit Jumlah (Qty):', String(item.qty || 1));
+      if (newQtyStr === null) return;
+      var newQty = Math.max(1, Number(newQtyStr) || 1);
+      item.product = newProd + ' (x' + newQty + ')';
+      item.qty = newQty;
+      try { localStorage.setItem('mja_qc_stage1_photos', JSON.stringify(list.slice(0, 50))); } catch (e) {}
+      if (window.sbClient && item.id) {
+        try {
+          await window.sbClient.from('qc_stage1_proofs').update({ product_name: item.product }).eq('proof_code', item.id);
+        } catch (err) {}
+      }
+      if (typeof window.renderStage1Gallery === 'function') window.renderStage1Gallery();
+      if (typeof window.showToast === 'function') window.showToast('✅ Produk & Qty QC 1 diperbarui!', 'success');
     };
 
     window.exportReturnsExcel = function () {
