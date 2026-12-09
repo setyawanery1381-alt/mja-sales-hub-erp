@@ -2104,7 +2104,7 @@
                     </div>
                     <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
                       <span class="text-[10px] text-slate-400 font-bold uppercase block">Jasa Kirim (Ekspedisi)</span>
-                      <span class="font-bold text-slate-900 font-mono" id="qc-stage1-courier">Menunggu Scan Resi...</span>
+                      <span class="font-bold text-slate-900 font-mono" id="qc-stage1-courier">-</span>
                     </div>
                   </div>
 
@@ -8289,7 +8289,7 @@
 
     window.detectCourierFromResi = function (val) {
       val = String(val || '').trim().toUpperCase();
-      if (!val) return 'Menunggu Scan Resi...';
+      if (!val) return '-';
 
       // Cek kecocokan di data order jika sudah tercatat
       var matched = (window.appState && window.appState.data && window.appState.data.orders || []).find(function (o) {
