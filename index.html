@@ -4471,6 +4471,54 @@
             </div>
           </div>
 
+          <!-- Admin Control Center (Edit Semua Pengaturan Aplikasi) -->
+          <div class="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <span>⚙️ Admin Control Center (Pengaturan Semua Menu)</span>
+                </h3>
+                <p class="text-xs text-slate-500">Ubah daftar saluran, batas stok minimum, rekening invoice, dan target omset. Otomatis sinkron ke semua perangkat.</p>
+              </div>
+              <button type="button" onclick="window.saveAdminControlSettings()"
+                class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-sm cursor-pointer whitespace-nowrap">
+                💾 Simpan &amp; Sinkronkan
+              </button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Daftar Pilihan Saluran Invoice (pisahkan dengan koma)</label>
+                <input type="text" id="admin-cfg-channels" value="ONLINE MJA, ONLINE HOT 53, SHOPEE SHOP, TIKTOK SHOP"
+                  class="w-full h-10 px-3 bg-slate-50 border border-slate-300 rounded-lg font-semibold text-slate-800">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Batas Stok Minimum Inventory (pcs)</label>
+                <input type="number" id="admin-cfg-minstock" value="15" min="1"
+                  class="w-full h-10 px-3 bg-slate-50 border border-slate-300 rounded-lg font-bold text-slate-800">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">No. Rekening Default Invoice</label>
+                <input type="text" id="admin-cfg-bank" value="BAMBANG TULUS - BCA : 7961304362"
+                  class="w-full h-10 px-3 bg-slate-50 border border-slate-300 rounded-lg font-semibold text-slate-800">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Alamat Default Invoice</label>
+                <input type="text" id="admin-cfg-address" placeholder="Contoh: Jalan Gatot Subroto Kav V Semarang"
+                  class="w-full h-10 px-3 bg-slate-50 border border-slate-300 rounded-lg font-semibold text-slate-800">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Target Omset Bulanan (Rp)</label>
+                <input type="number" id="admin-cfg-target" value="0" min="0"
+                  class="w-full h-10 px-3 bg-slate-50 border border-slate-300 rounded-lg font-bold text-slate-800">
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Teks Pengumuman / Catatan Admin (Opsional)</label>
+                <input type="text" id="admin-cfg-banner" placeholder="Kosongkan jika tidak ada pengumuman"
+                  class="w-full h-10 px-3 bg-slate-50 border border-slate-300 rounded-lg font-semibold text-slate-800">
+              </div>
+            </div>
+          </div>
+
           <!-- User Management Table -->
           <div
             class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -12014,7 +12062,7 @@
         var phys = i.physicalStock !== undefined ? i.physicalStock : (i.stock || 0);
         var alloc = i.allocatedStock !== undefined ? i.allocatedStock : 0;
         var avail = i.stock !== undefined ? i.stock : Math.max(0, phys - alloc);
-        var minStock = 15;
+        var minStock = (window.appState && window.appState.data && window.appState.data.appSettings && Number(window.appState.data.appSettings.minStock)) || 15;
         var isBelowMin = avail < minStock;
 
         tr.className = (isBelowMin ? 'bg-amber-50/40 hover:bg-amber-50/70' : 'hover:bg-stone-50') + ' transition-colors border-b border-stone-100';
@@ -21380,6 +21428,18 @@ window.handleSaveLiveSession = function (e) {
                   return oTs > dTs;
                 });
               }
+              try {
+                var appSetRow = mutRes.data.find(function (m) { return m.sku === 'APP-SETTINGS' && String(m.notes || '').indexOf('APP_SETTINGS_JSON:') === 0; });
+                if (appSetRow) {
+                  var parsedCfg = JSON.parse(String(appSetRow.notes).slice('APP_SETTINGS_JSON:'.length));
+                  if (parsedCfg && typeof parsedCfg === 'object') {
+                    window.appState.data.appSettings = parsedCfg;
+                    try { localStorage.setItem('mja_app_settings', JSON.stringify(parsedCfg)); } catch (eCs) {}
+                    if (typeof window.applyAppSettingsToUI === 'function') window.applyAppSettingsToUI();
+                  }
+                }
+              } catch (eAppSet) {}
+
               var daysId = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
               var monthsId = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
               window.appState.data.stockLogs = mutRes.data.filter(function (m) {
@@ -22508,6 +22568,87 @@ window.handleSaveLiveSession = function (e) {
         });
       });
     })();
+  </script>
+  <script>
+    window.applyAppSettingsToUI = function () {
+      var cfg = (window.appState && window.appState.data && window.appState.data.appSettings) || {};
+      if (!cfg.channels) {
+        try {
+          var ls = JSON.parse(localStorage.getItem('mja_app_settings') || 'null');
+          if (ls && typeof ls === 'object') { cfg = ls; if (window.appState && window.appState.data) window.appState.data.appSettings = cfg; }
+        } catch (e) {}
+      }
+      var channels = Array.isArray(cfg.channels) && cfg.channels.length ? cfg.channels : ['ONLINE MJA', 'ONLINE HOT 53', 'SHOPEE SHOP', 'TIKTOK SHOP'];
+      var chInput = document.getElementById('admin-cfg-channels');
+      if (chInput) chInput.value = channels.join(', ');
+      var msInput = document.getElementById('admin-cfg-minstock');
+      if (msInput && cfg.minStock) msInput.value = cfg.minStock;
+      var bkInput = document.getElementById('admin-cfg-bank');
+      if (bkInput && cfg.invoiceBank) bkInput.value = cfg.invoiceBank;
+      var adInput = document.getElementById('admin-cfg-address');
+      if (adInput && cfg.invoiceAddress !== undefined) adInput.value = cfg.invoiceAddress;
+      var tgInput = document.getElementById('admin-cfg-target');
+      if (tgInput && cfg.targetOmset !== undefined) tgInput.value = cfg.targetOmset;
+      var bnInput = document.getElementById('admin-cfg-banner');
+      if (bnInput && cfg.bannerText !== undefined) bnInput.value = cfg.bannerText;
+
+      var invSel = document.getElementById('inv-store-select');
+      var invInp = document.getElementById('inv-store');
+      if (invSel) {
+        var prev = invSel.value;
+        invSel.innerHTML = channels.map(function (c) {
+          var esc = String(c).replace(/"/g, '&quot;');
+          return '<option value="' + esc + '">' + esc + '</option>';
+        }).join('') + '<option value="__manual__">MANUAL KETIK SENDIRI</option>';
+        if (prev && (channels.indexOf(prev) !== -1 || prev === '__manual__')) invSel.value = prev;
+        else if (invInp && invSel.value !== '__manual__') invInp.value = invSel.value;
+      }
+      var invBank = document.getElementById('inv-bank-account');
+      if (invBank && cfg.invoiceBank && !invBank.value) invBank.value = cfg.invoiceBank;
+      var invAddr = document.getElementById('inv-address');
+      if (invAddr && cfg.invoiceAddress && !invAddr.value) invAddr.value = cfg.invoiceAddress;
+      if (typeof window.renderInventory === 'function') window.renderInventory();
+    };
+
+    window.saveAdminControlSettings = async function () {
+      var rawCh = (document.getElementById('admin-cfg-channels') ? document.getElementById('admin-cfg-channels').value : '') || '';
+      var channels = rawCh.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+      if (channels.length === 0) channels = ['ONLINE MJA', 'ONLINE HOT 53', 'SHOPEE SHOP', 'TIKTOK SHOP'];
+      var minStock = Math.max(1, Number(document.getElementById('admin-cfg-minstock') ? document.getElementById('admin-cfg-minstock').value : 15) || 15);
+      var invoiceBank = (document.getElementById('admin-cfg-bank') ? document.getElementById('admin-cfg-bank').value : '').trim();
+      var invoiceAddress = (document.getElementById('admin-cfg-address') ? document.getElementById('admin-cfg-address').value : '').trim();
+      var targetOmset = Math.max(0, Number(document.getElementById('admin-cfg-target') ? document.getElementById('admin-cfg-target').value : 0) || 0);
+      var bannerText = (document.getElementById('admin-cfg-banner') ? document.getElementById('admin-cfg-banner').value : '').trim();
+
+      var cfg = { channels: channels, minStock: minStock, invoiceBank: invoiceBank, invoiceAddress: invoiceAddress, targetOmset: targetOmset, bannerText: bannerText };
+      if (window.appState && window.appState.data) window.appState.data.appSettings = cfg;
+      try { localStorage.setItem('mja_app_settings', JSON.stringify(cfg)); } catch (e) {}
+      window.applyAppSettingsToUI();
+
+      if (window.sbClient) {
+        try {
+          var res = await window.sbClient.from('inventory_mutations').insert({
+            sku: 'APP-SETTINGS',
+            mutation_type: 'in',
+            qty: 1,
+            branch_to: 'Cabang A (Semarang)',
+            notes: 'APP_SETTINGS_JSON:' + JSON.stringify(cfg)
+          });
+          if (res && res.error) {
+            window.showToast('❌ Gagal sinkron pengaturan ke cloud: ' + res.error.message, 'error');
+            return;
+          }
+        } catch (err) {
+          window.showToast('❌ Gagal sinkron pengaturan: ' + (err.message || err), 'error');
+          return;
+        }
+      }
+      window.showToast('✅ Pengaturan Admin tersimpan & tersinkron ke semua perangkat!', 'success');
+    };
+
+    document.addEventListener('DOMContentLoaded', function () {
+      setTimeout(function () { window.applyAppSettingsToUI(); }, 200);
+    });
   </script>
 </body>
 </html>
