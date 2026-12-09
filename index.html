@@ -1965,6 +1965,11 @@
                 title="Ekspor Backup Excel Data QC 1 & QC 2">
                 <span>📊 Ekspor Excel QC 1 &amp; 2</span>
               </button>
+              <button type="button" onclick="window.printQC1WithPhotos()"
+                class="h-9 px-3 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-md shadow-sm transition-all flex items-center space-x-1.5 active:scale-95 cursor-pointer"
+                title="Cetak PDF Laporan QC 1 lengkap dengan Foto Bukti Packing">
+                <span>🖨️ Cetak PDF (Foto QC 1)</span>
+              </button>
               <button type="button" onclick="window.exportQCManifest()"
                 class="h-9 px-3 bg-[#2F5D50] hover:bg-[#254A40] text-white font-bold text-xs rounded-md shadow-sm transition-all flex items-center space-x-1.5 active:scale-95">
                 <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -22474,7 +22479,8 @@ window.handleSaveLiveSession = function (e) {
       // Sheet 1: QC 1 Bukti Packing
       var rows1 = [['No', 'Tanggal', 'Jam WIB', 'No. Resi', 'Toko', 'Kurir', 'Produk Spion', 'Petugas', 'Status Foto']];
       qc1.forEach(function (p, i) {
-        rows1.push([i + 1, p.date || '-', p.time || '-', p.resi || '-', p.store || '-', p.courier || '-', p.product || '-', p.operator || '-', p.photo ? 'Tersedia (Arsip Web/Cloud)' : 'Tidak Ada']);
+        var fotoVal = !p.photo ? 'Tidak Ada' : (String(p.photo).indexOf('http') === 0 ? p.photo : 'Tersedia (Arsip Web/Cloud)');
+        rows1.push([i + 1, p.date || '-', p.time || '-', p.resi || '-', p.store || '-', p.courier || '-', p.product || '-', p.operator || '-', fotoVal]);
       });
       var ws1 = XLSX.utils.aoa_to_sheet(rows1);
       if (qc1.length > 0) ws1['!autofilter'] = { ref: 'A1:I' + (qc1.length + 1) };
@@ -22493,6 +22499,37 @@ window.handleSaveLiveSession = function (e) {
 
       XLSX.writeFile(wb, 'Backup_Data_QC1_QC2_MJA_' + new Date().toISOString().slice(0, 10) + '.xlsx');
       window.showToast('✅ Backup Excel QC 1 & QC 2 berhasil diunduh!', 'success');
+    };
+
+    window.printQC1WithPhotos = function () {
+      var qc1 = window.appState.data.qcProofPhotos || [];
+      if (qc1.length === 0) {
+        window.showToast('Belum ada data foto QC 1 untuk dicetak!', 'warning');
+        return;
+      }
+      var rowsHtml = qc1.map(function (p, idx) {
+        var imgHtml = p.photo ? '<img src="' + p.photo + '" style="width:90px;height:90px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1;" />' : '<span style="color:#94a3b8;">Tidak ada foto</span>';
+        return '<tr>' +
+          '<td style="text-align:center;">' + (idx + 1) + '</td>' +
+          '<td>' + (p.date || '-') + '<br><small>' + (p.time || '-') + '</small></td>' +
+          '<td><b>' + (p.resi || '-') + '</b></td>' +
+          '<td>' + (p.store || '-') + '<br><small>' + (p.courier || '-') + '</small></td>' +
+          '<td>' + (p.product || '-') + '</td>' +
+          '<td>' + (p.operator || '-') + '</td>' +
+          '<td style="text-align:center;">' + imgHtml + '</td>' +
+          '</tr>';
+      }).join('');
+      var win = window.open('', '_blank');
+      if (!win) { window.showToast('Popup diblokir browser. Izinkan popup untuk mencetak PDF.', 'warning'); return; }
+      win.document.write('<!DOCTYPE html><html><head><title>Laporan QC 1 &amp; Foto Bukti Packing - MJA</title>' +
+        '<style>body{font-family:Arial,sans-serif;padding:20px;color:#0f172a;}h2{margin:0 0 6px;}p{margin:0 0 14px;color:#475569;font-size:12px;}table{width:100%;border-collapse:collapse;font-size:12px;}th,td{border:1px solid #cbd5e1;padding:8px;vertical-align:middle;}th{background:#f1f5f9;text-align:left;}@media print{button{display:none;}}</style>' +
+        '</head><body>' +
+        '<button onclick="window.print()" style="padding:8px 14px;background:#0f172a;color:#fff;border:none;border-radius:6px;cursor:pointer;margin-bottom:12px;">🖨️ Cetak / Simpan PDF</button>' +
+        '<h2>Laporan QC 1 — Bukti Packing &amp; Foto</h2>' +
+        '<p>Total: ' + qc1.length + ' paket | Dicetak: ' + new Date().toLocaleString('id-ID') + '</p>' +
+        '<table><thead><tr><th>No</th><th>Waktu</th><th>No. Resi</th><th>Toko / Kurir</th><th>Produk</th><th>Petugas</th><th>Foto QC 1</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
+        '</body></html>');
+      win.document.close();
     };
 
     window.openAdminFeeDetailModal = function (sessionId) {
