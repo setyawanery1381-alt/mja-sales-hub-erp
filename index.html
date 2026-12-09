@@ -5359,7 +5359,8 @@
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Stok Fisik Rak (pcs)</label>
             <div class="relative">
-              <input type="number" id="edit-stock-qty" required min="0"
+              <input type="text" inputmode="numeric" id="edit-stock-qty" required
+                oninput="this.value=this.value.replace(/[^0-9]/g,'')"
                 class="w-full p-2.5 bg-white border-2 border-emerald-500 rounded-lg font-extrabold text-base text-slate-900 outline-none">
               <span class="absolute right-3 top-2.5 text-slate-400 font-bold text-xs">pcs</span>
             </div>
