@@ -23060,8 +23060,9 @@ window.handleSaveLiveSession = function (e) {
         }
       }
       if (matches.length === 0) { box.classList.add('hidden'); return; }
-      box.innerHTML = matches.slice(0, 20).map(function (m) {
-        return '<div data-idx="' + m.idx + '" class="px-3 py-2 hover:bg-emerald-50 cursor-pointer border-b border-slate-100 font-semibold text-slate-800">' + m.text + '</div>';
+      window._invAutoIdx = -1;
+      box.innerHTML = matches.slice(0, 20).map(function (m, idx) {
+        return '<div data-idx="' + m.idx + '" data-pos="' + idx + '" class="px-3 py-2 hover:bg-emerald-50 cursor-pointer border-b border-slate-100 font-semibold text-slate-800">' + m.text + '</div>';
       }).join('');
       box.classList.remove('hidden');
       box.querySelectorAll('div[data-idx]').forEach(function (el) {
@@ -23072,6 +23073,35 @@ window.handleSaveLiveSession = function (e) {
           box.classList.add('hidden');
         };
       });
+      if (!inp.dataset.invKeyInit) {
+        inp.dataset.invKeyInit = '1';
+        inp.addEventListener('keydown', function (ev) {
+          var items = box.querySelectorAll('div[data-idx]');
+          if (box.classList.contains('hidden') || items.length === 0) return;
+          if (ev.key === 'ArrowDown') {
+            ev.preventDefault();
+            window._invAutoIdx = Math.min(items.length - 1, (window._invAutoIdx || -1) + 1);
+          } else if (ev.key === 'ArrowUp') {
+            ev.preventDefault();
+            window._invAutoIdx = Math.max(0, (window._invAutoIdx || 0) - 1);
+          } else if (ev.key === 'Enter' && window._invAutoIdx >= 0 && items[window._invAutoIdx]) {
+            ev.preventDefault();
+            items[window._invAutoIdx].onmousedown({ preventDefault: function () {} });
+            return;
+          } else if (ev.key === 'Escape') {
+            box.classList.add('hidden');
+            return;
+          } else { return; }
+          items.forEach(function (it, idx) {
+            if (idx === window._invAutoIdx) {
+              it.classList.add('bg-emerald-100');
+              it.scrollIntoView({ block: 'nearest' });
+            } else {
+              it.classList.remove('bg-emerald-100');
+            }
+          });
+        });
+      }
     };
 
     (function initGenericSearchClearBtn() {
