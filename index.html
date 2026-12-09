@@ -17934,13 +17934,25 @@
       var oDate = window.cleanWibDate(o.date);
       var oTime = o.time || '14:30:00 WIB';
 
+      var oStore = String(o.akunToko || o.store || '').toUpperCase();
+      var oChan = String(o.channel || '').toUpperCase();
+      var ordSource = 'marketplace';
+      var ordSourceLabel = 'Marketplace Reguler';
+      if (oChan.indexOf('HOT 53') !== -1 || oChan.indexOf('HOT 38') !== -1 || oStore.indexOf('HOT 53') !== -1 || oStore.indexOf('HOT 38') !== -1 || oStore === 'MARKAS PART' || oStore === 'SALING MOTOR') {
+        ordSource = 'online_hot38';
+        ordSourceLabel = 'ONLINE HOT 53';
+      } else if (oChan.indexOf('ONLINE MJA') !== -1 || oStore.indexOf('ONLINE MJA') !== -1) {
+        ordSource = 'online_mja';
+        ordSourceLabel = 'ONLINE MJA';
+      }
+
       if (Array.isArray(o.items) && o.items.length > 0) {
         o.items.forEach(function (oi, oiIdx) {
           items.push({
             id: (o.id || 'ORD') + '-' + oiIdx,
             refId: o.id || o.resi || 'ORD-REGULER',
-            source: 'marketplace',
-            sourceLabel: 'Marketplace ' + (o.channel || 'Reguler'),
+            source: ordSource,
+            sourceLabel: ordSourceLabel,
             date: oDate,
             time: oTime,
             store: o.akunToko || o.store || o.channel || 'Shopee Official Store A',
@@ -17957,8 +17969,8 @@
         items.push({
           id: o.id || o.resi || ('ORD-' + oDate),
           refId: o.resi || o.id || 'ORD-REGULER',
-          source: 'marketplace',
-          sourceLabel: 'Marketplace ' + (o.channel || 'Reguler'),
+          source: ordSource,
+          sourceLabel: ordSourceLabel,
           date: oDate,
           time: oTime,
           store: o.akunToko || o.store || o.channel || 'Shopee Official Store A',
