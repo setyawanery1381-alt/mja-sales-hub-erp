@@ -11990,6 +11990,12 @@
         }
       });
 
+      filtered.sort(function (a, b) {
+        var nameCmp = String(a.name || '').localeCompare(String(b.name || ''), 'id', { sensitivity: 'base' });
+        if (nameCmp !== 0) return nameCmp;
+        return String(a.sku || '').localeCompare(String(b.sku || ''), 'id', { sensitivity: 'base' });
+      });
+
       // Update counter
       var countEl = document.getElementById('inventory-total-count');
       if (countEl) countEl.textContent = 'Menampilkan ' + filtered.length + ' dari ' + list.length + ' produk';
