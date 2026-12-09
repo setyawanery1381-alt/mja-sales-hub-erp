@@ -22577,10 +22577,20 @@ window.handleSaveLiveSession = function (e) {
         return;
       }
       var orders = (window.appState && window.appState.data && window.appState.data.orders) || [];
+      var qc1 = (window.appState && window.appState.data && window.appState.data.qcProofPhotos) || [];
+      var inv = (window.appState && window.appState.data && window.appState.data.inventory) || [];
       var rows = [['No', 'Waktu', 'No. Resi', 'Kondisi', 'Nominal Retur (Rp)', 'Efek ke Stok & Omset', 'Catatan']];
       list.forEach(function (r, idx) {
         var matched = orders.find(function (o) { return o.resi === r.resi || o.id === r.resi || o.orderNo === r.resi; });
         var nom = Number(r.nominal || r.total || (matched ? matched.total : 0)) || 0;
+        if (!nom) {
+          var qMatch = qc1.find(function (p) { return p.resi === r.resi; });
+          var pName = qMatch ? String(qMatch.product || '').replace(/\s*\(x\d+\)\s*$/i, '').trim().toLowerCase() : '';
+          var invMatch = inv.find(function (i) {
+            return (r.sku && i.sku === r.sku) || (pName && String(i.name || '').toLowerCase() === pName);
+          });
+          if (invMatch) nom = (Number(invMatch.price) || 0) * (Number(r.qty) || 1);
+        }
         rows.push([
           idx + 1,
           r.date || r.time || '-',
