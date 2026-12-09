@@ -18239,8 +18239,8 @@
           sku: o.sku || 'SPN-MBL-001',
           name: o.productName || (function(){ var invM = (window.appState && window.appState.data && window.appState.data.inventory || []).find(function(x){ return x.sku === o.sku; }); return invM ? invM.name : (o.sku || '-'); })(),
           qty: Number(o.qty) || 1,
-          price: o.price || o.total || 0,
-          omset: Number(o.total) || (Number(o.qty || 1) * Number(o.price || 0)) || 0,
+          price: Number(o.price) || ((Number(o.qty) || 1) > 0 && Number(o.total) ? Math.round(Number(o.total) / (Number(o.qty) || 1)) : 0),
+          omset: Number(o.total) || ((Number(o.qty) || 1) * (Number(o.price) || 0)) || 0,
           status: o.status || 'Terkirim'
         });
       }
