@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261209_v113';
+      var APP_BUILD_VER = '20261209_v114';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -17164,17 +17164,27 @@
 
     if (window.sbClient) {
       try {
-        var regRes = await window.sbClient
-          .from('inventory_mutations')
-          .select('notes, id')
-          .eq('sku', 'REGISTERED-USERS')
-          .order('id', { ascending: false })
+        var appSetU = await window.sbClient
+          .from('app_settings')
+          .select('value')
+          .eq('key', 'registered_users')
           .limit(1);
-        if (regRes && regRes.data && regRes.data.length > 0 && String(regRes.data[0].notes || '').indexOf('REGISTERED_USERS_JSON:') === 0) {
-          var cloudUsers = JSON.parse(String(regRes.data[0].notes).slice('REGISTERED_USERS_JSON:'.length));
-          if (Array.isArray(cloudUsers) && cloudUsers.length > 0) {
-            window.appState.data.users = cloudUsers;
-            try { localStorage.setItem('mja_registered_users', JSON.stringify(cloudUsers)); } catch (eRu) {}
+        if (appSetU && appSetU.data && appSetU.data.length > 0 && Array.isArray(appSetU.data[0].value) && appSetU.data[0].value.length > 0) {
+          window.appState.data.users = appSetU.data[0].value;
+          try { localStorage.setItem('mja_registered_users', JSON.stringify(appSetU.data[0].value)); } catch (eRu0) {}
+        } else {
+          var regRes = await window.sbClient
+            .from('inventory_mutations')
+            .select('notes, id')
+            .eq('sku', 'REGISTERED-USERS')
+            .order('id', { ascending: false })
+            .limit(1);
+          if (regRes && regRes.data && regRes.data.length > 0 && String(regRes.data[0].notes || '').indexOf('REGISTERED_USERS_JSON:') === 0) {
+            var cloudUsers = JSON.parse(String(regRes.data[0].notes).slice('REGISTERED_USERS_JSON:'.length));
+            if (Array.isArray(cloudUsers) && cloudUsers.length > 0) {
+              window.appState.data.users = cloudUsers;
+              try { localStorage.setItem('mja_registered_users', JSON.stringify(cloudUsers)); } catch (eRu) {}
+            }
           }
         }
       } catch (eReg) {}
