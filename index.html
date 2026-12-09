@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261209_v108';
+      var APP_BUILD_VER = '20261209_v111';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -4533,10 +4533,16 @@
               <p class="text-xs text-slate-500">Atur hak akses akun berdasarkan peran (Owner, Finance, Live Host,
                 Gudang)</p>
             </div>
-            <button type="button" onclick="window.openModal('modal-add-user')"
-              class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold shadow-sm flex items-center space-x-1.5 cursor-pointer">
-              <span>+ Tambah Pengguna Baru</span>
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="window.syncLocalUsersToCloud()"
+                class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold shadow-sm cursor-pointer">
+                ☁️ Sinkronkan Akun ke Cloud
+              </button>
+              <button type="button" onclick="window.openModal('modal-add-user')"
+                class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold shadow-sm flex items-center space-x-1.5 cursor-pointer">
+                <span>+ Tambah Pengguna Baru</span>
+              </button>
+            </div>
           </div>
 
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -7762,11 +7768,14 @@
       localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users));
     } catch (e) {}
     if (window.sbClient) {
+      window.sbClient.from('profiles').upsert({
+        email: email, full_name: name, role: role, branch: 'Cabang 1 (Pusat & Gudang Utama)'
+      }, { onConflict: 'email' }).then(function () {});
       window.sbClient.from('app_settings').upsert({
         key: 'registered_users',
         value: window.appState.data.users
       }, { onConflict: 'key' }).then(function (r1) {
-        if (r1 && r1.error) console.warn('[Supabase app_settings Users] Error:', r1.error);
+        if (r1 && r1.error) window.showToast('❌ Gagal simpan akun ke cloud: ' + r1.error.message, 'error');
       });
       window.sbClient.from('inventory_mutations').insert({
         sku: 'REGISTERED-USERS',
@@ -7774,7 +7783,7 @@
         qty: 1,
         notes: 'REGISTERED_USERS_JSON:' + JSON.stringify(window.appState.data.users)
       }).then(function (res) {
-        if (res && res.error) console.warn('[Supabase Users Sync] Error:', res.error);
+        if (res && res.error) window.showToast('❌ Gagal sinkron akun: ' + res.error.message, 'error');
       });
     }
     window.renderAdminUsersTable();
@@ -7843,6 +7852,28 @@
     window.openModal('modal-add-user');
   };
 
+  window.syncLocalUsersToCloud = async function () {
+    var users = (window.appState && window.appState.data && window.appState.data.users) || [];
+    if (!window.sbClient) { window.showToast('❌ Supabase belum tersambung!', 'error'); return; }
+    try {
+      var profRows = users.map(function (u) {
+        return { email: String(u.email || '').trim().toLowerCase(), full_name: String(u.name || '').trim(), role: u.role || 'host', branch: u.branch || 'Cabang 1 (Pusat & Gudang Utama)' };
+      }).filter(function (p) { return p.email; });
+      if (profRows.length > 0) {
+        await window.sbClient.from('profiles').upsert(profRows, { onConflict: 'email' });
+      }
+      var r1 = await window.sbClient.from('app_settings').upsert({ key: 'registered_users', value: users }, { onConflict: 'key' });
+      var r2 = await window.sbClient.from('inventory_mutations').insert({ sku: 'REGISTERED-USERS', mutation_type: 'in', qty: 1, notes: 'REGISTERED_USERS_JSON:' + JSON.stringify(users) });
+      if ((r1 && r1.error) && (r2 && r2.error)) {
+        window.showToast('❌ Gagal sinkron akun ke cloud: ' + r1.error.message, 'error');
+        return;
+      }
+      window.showToast('✅ ' + users.length + ' akun berhasil disinkronkan ke cloud!', 'success');
+    } catch (err) {
+      window.showToast('❌ Gagal sinkron akun: ' + (err.message || err), 'error');
+    }
+  };
+
   window.handleAdminAddUser = function (e) {
     if (e && e.preventDefault) e.preventDefault();
     var name = (document.getElementById('admin-add-name') && document.getElementById('admin-add-name').value.trim()) || '';
@@ -7879,11 +7910,14 @@
       localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users));
     } catch (err) {}
     if (window.sbClient) {
+      window.sbClient.from('profiles').upsert({
+        email: email, full_name: name, role: role, branch: 'Cabang 1 (Pusat & Gudang Utama)'
+      }, { onConflict: 'email' }).then(function () {});
       window.sbClient.from('app_settings').upsert({
         key: 'registered_users',
         value: window.appState.data.users
       }, { onConflict: 'key' }).then(function (r1) {
-        if (r1 && r1.error) console.warn('[Supabase app_settings Users] Error:', r1.error);
+        if (r1 && r1.error) window.showToast('❌ Gagal simpan akun ke cloud: ' + r1.error.message, 'error');
       });
       window.sbClient.from('inventory_mutations').insert({
         sku: 'REGISTERED-USERS',
@@ -7891,7 +7925,7 @@
         qty: 1,
         notes: 'REGISTERED_USERS_JSON:' + JSON.stringify(window.appState.data.users)
       }).then(function (res) {
-        if (res && res.error) console.warn('[Supabase Users Sync] Error:', res.error);
+        if (res && res.error) window.showToast('❌ Gagal sinkron akun: ' + res.error.message, 'error');
       });
     }
     window.renderAdminUsersTable();
@@ -16877,11 +16911,14 @@
       localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users));
     } catch (e) {}
     if (window.sbClient) {
+      window.sbClient.from('profiles').upsert({
+        email: email, full_name: name, role: role, branch: 'Cabang 1 (Pusat & Gudang Utama)'
+      }, { onConflict: 'email' }).then(function () {});
       window.sbClient.from('app_settings').upsert({
         key: 'registered_users',
         value: window.appState.data.users
       }, { onConflict: 'key' }).then(function (r1) {
-        if (r1 && r1.error) console.warn('[Supabase app_settings Users] Error:', r1.error);
+        if (r1 && r1.error) window.showToast('❌ Gagal simpan akun ke cloud: ' + r1.error.message, 'error');
       });
       window.sbClient.from('inventory_mutations').insert({
         sku: 'REGISTERED-USERS',
@@ -16889,7 +16926,7 @@
         qty: 1,
         notes: 'REGISTERED_USERS_JSON:' + JSON.stringify(window.appState.data.users)
       }).then(function (res) {
-        if (res && res.error) console.warn('[Supabase Users Sync] Error:', res.error);
+        if (res && res.error) window.showToast('❌ Gagal sinkron akun: ' + res.error.message, 'error');
       });
     }
     window.renderAdminUsersTable();
@@ -16946,6 +16983,28 @@
     }
   };
 
+  window.syncLocalUsersToCloud = async function () {
+    var users = (window.appState && window.appState.data && window.appState.data.users) || [];
+    if (!window.sbClient) { window.showToast('❌ Supabase belum tersambung!', 'error'); return; }
+    try {
+      var profRows = users.map(function (u) {
+        return { email: String(u.email || '').trim().toLowerCase(), full_name: String(u.name || '').trim(), role: u.role || 'host', branch: u.branch || 'Cabang 1 (Pusat & Gudang Utama)' };
+      }).filter(function (p) { return p.email; });
+      if (profRows.length > 0) {
+        await window.sbClient.from('profiles').upsert(profRows, { onConflict: 'email' });
+      }
+      var r1 = await window.sbClient.from('app_settings').upsert({ key: 'registered_users', value: users }, { onConflict: 'key' });
+      var r2 = await window.sbClient.from('inventory_mutations').insert({ sku: 'REGISTERED-USERS', mutation_type: 'in', qty: 1, notes: 'REGISTERED_USERS_JSON:' + JSON.stringify(users) });
+      if ((r1 && r1.error) && (r2 && r2.error)) {
+        window.showToast('❌ Gagal sinkron akun ke cloud: ' + r1.error.message, 'error');
+        return;
+      }
+      window.showToast('✅ ' + users.length + ' akun berhasil disinkronkan ke cloud!', 'success');
+    } catch (err) {
+      window.showToast('❌ Gagal sinkron akun: ' + (err.message || err), 'error');
+    }
+  };
+
   window.handleAdminAddUser = function (e) {
     if (e && e.preventDefault) e.preventDefault();
     var name = (document.getElementById('admin-add-name') && document.getElementById('admin-add-name').value.trim()) || '';
@@ -16982,11 +17041,14 @@
       localStorage.setItem('mja_registered_users', JSON.stringify(window.appState.data.users));
     } catch (err) {}
     if (window.sbClient) {
+      window.sbClient.from('profiles').upsert({
+        email: email, full_name: name, role: role, branch: 'Cabang 1 (Pusat & Gudang Utama)'
+      }, { onConflict: 'email' }).then(function () {});
       window.sbClient.from('app_settings').upsert({
         key: 'registered_users',
         value: window.appState.data.users
       }, { onConflict: 'key' }).then(function (r1) {
-        if (r1 && r1.error) console.warn('[Supabase app_settings Users] Error:', r1.error);
+        if (r1 && r1.error) window.showToast('❌ Gagal simpan akun ke cloud: ' + r1.error.message, 'error');
       });
       window.sbClient.from('inventory_mutations').insert({
         sku: 'REGISTERED-USERS',
@@ -16994,7 +17056,7 @@
         qty: 1,
         notes: 'REGISTERED_USERS_JSON:' + JSON.stringify(window.appState.data.users)
       }).then(function (res) {
-        if (res && res.error) console.warn('[Supabase Users Sync] Error:', res.error);
+        if (res && res.error) window.showToast('❌ Gagal sinkron akun: ' + res.error.message, 'error');
       });
     }
     window.renderAdminUsersTable();
