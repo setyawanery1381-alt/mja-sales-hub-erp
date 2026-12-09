@@ -12039,7 +12039,7 @@
           '<td class="p-3 text-center">' + statusBadge + '</td>' +
           '<td class="p-3 text-right whitespace-nowrap">' +
           '<button onclick="window.openTransferStockModal(\'' + i.sku + '\')" class="px-2 py-1 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded text-[11px] font-bold mr-1 cursor-pointer" title="Transfer Antar Cabang">Mutasi</button>' +
-          '<button onclick="window.openEditStockModal(\'' + i.id + '\')" class="px-2 py-1 bg-[#2F5D50] hover:bg-[#24483E] text-white rounded text-[11px] font-bold mr-1 cursor-pointer">Edit</button>' +
+          '<button onclick="window.openEditStockModal(\'' + String(i.sku || i.id || '').replace(/'/g, "\\'") + '\')" class="px-2 py-1 bg-[#2F5D50] hover:bg-[#24483E] text-white rounded text-[11px] font-bold mr-1 cursor-pointer">Edit</button>' +
           '<button onclick="window.deleteInventoryProduct(\'' + i.sku + '\')" class="px-2 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded text-[11px] font-bold cursor-pointer" title="Hapus Produk">Hapus</button>' +
           '</td>';
         tbody.appendChild(tr);
@@ -12120,13 +12120,10 @@
       }
 
       var mEdit = document.getElementById('modal-edit-stock');
-      if (mEdit) {
-        mEdit.classList.remove('hidden');
-        mEdit.style.setProperty('display', 'flex', 'important');
-      }
+      if (mEdit) { mEdit.classList.remove('hidden'); mEdit.style.display = 'flex'; }
     };
 
-    window.saveStockEdit = async function (e) {
+    window.saveStockEdit = function (e) {
       e.preventDefault();
       var id = document.getElementById('edit-stock-id').value;
       var sku = document.getElementById('edit-stock-sku').value.trim();
@@ -12185,26 +12182,18 @@
         try { localStorage.setItem('mja_stock_logs', JSON.stringify(window.appState.data.stockLogs.slice(0, 200))); } catch (eSl) {}
 
         if (window.sbClient) {
-          try {
-            var upRes = await window.sbClient.from('inventory_items').upsert({
-              kode: sku, group_name: group, product_name: name,
-              stock_a: physQty, stock_b: Number(item.stockB || 0),
-              cogs: cogs || 0, selling_price: price || 0
-            }, { onConflict: 'kode' });
-            if (upRes && upRes.error) {
-              window.showToast('❌ Gagal simpan stok ke cloud: ' + upRes.error.message, 'error');
-            } else {
-              await window.sbClient.from('inventory_mutations').insert({
-                sku: sku,
-                mutation_type: diff >= 0 ? 'in' : 'out',
-                qty: Math.max(1, Math.abs(diff) || 1),
-                branch_to: 'Cabang A (Semarang)',
-                notes: opName + ' (' + (window.appState.currentRole || 'staff').toUpperCase() + ') | ' + logType + ' -> Sisa: ' + item.stock
-              });
-            }
-          } catch (eSb) {
-            window.showToast('❌ Gagal sinkron ke cloud: ' + (eSb.message || eSb), 'error');
-          }
+          window.sbClient.from('inventory_items').upsert({
+            kode: sku, group_name: group, product_name: name,
+            stock_a: physQty, stock_b: Number(item.stockB || 0),
+            cogs: cogs || 0, selling_price: price || 0
+          }, { onConflict: 'kode' }).then(function(){});
+          window.sbClient.from('inventory_mutations').insert({
+            sku: sku,
+            mutation_type: diff >= 0 ? 'in' : 'out',
+            qty: Math.max(1, Math.abs(diff) || 1),
+            branch_to: 'Cabang A (Semarang)',
+            notes: opName + ' (' + (window.appState.currentRole || 'staff').toUpperCase() + ') | ' + logType + ' -> Sisa: ' + item.stock
+          }).then(function(){});
         }
         if (window.GAS_ENDPOINT_URL) {
           fetch(window.GAS_ENDPOINT_URL, {
