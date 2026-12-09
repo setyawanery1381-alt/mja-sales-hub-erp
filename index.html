@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261209_v114';
+      var APP_BUILD_VER = '20261209_v116';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -21654,8 +21654,8 @@ window.handleSaveLiveSession = function (e) {
 
             // F. Returns
             var retRes = await sb.from('returns').select('*').order('created_at', { ascending: false }).limit(200);
-            if (!retRes.error && Array.isArray(retRes.data)) {
-              window.appState.data.returns = retRes.data.map(function (r) {
+            if (!retRes.error && Array.isArray(retRes.data) && retRes.data.length > 0) {
+              var mappedRet = retRes.data.map(function (r) {
                 return {
                   id: r.return_code,
                   date: r.return_date,
@@ -21670,6 +21670,13 @@ window.handleSaveLiveSession = function (e) {
                   notes: r.damage_notes || ''
                 };
               });
+              var curRet = Array.isArray(window.appState.data.returns) ? window.appState.data.returns : [];
+              mappedRet.forEach(function (mr) {
+                var idx = curRet.findIndex(function (cr) { return (cr.resi && cr.resi === mr.resi) || (cr.id && cr.id === mr.id); });
+                if (idx !== -1) curRet[idx] = Object.assign({}, curRet[idx], mr);
+                else curRet.unshift(mr);
+              });
+              window.appState.data.returns = curRet;
             }
 
             // G. Attendance Logs
