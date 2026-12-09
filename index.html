@@ -805,6 +805,7 @@
             <select id="reg-role"
               class="w-full h-12 px-2.5 text-[13px] bg-white border border-[#D1D5DB] rounded-lg font-medium text-[#1F2937] outline-none focus:border-[#2B3A9F] focus:ring-1 focus:ring-[#2B3A9F]">
               <option value="warehouse">Gudang &amp; QC Spion</option>
+              <option value="qc">QC 1 &amp; QC 2 (Validasi Kirim)</option>
               <option value="host">Host Live Shopping</option>
               <option value="finance">Finance &amp; Akuntansi</option>
               <option value="admin">Administrator Staff</option>
@@ -4574,6 +4575,7 @@
                     <select id="admin-add-role" class="w-full h-10 px-2.5 border border-slate-300 rounded-lg font-semibold bg-white">
                       <option value="host">Host Live</option>
                       <option value="warehouse">Gudang &amp; QC</option>
+                      <option value="qc">QC 1 &amp; QC 2 (Validasi Kirim)</option>
                       <option value="finance">Finance</option>
                       <option value="owner">Owner</option>
                       <option value="admin">IT Admin</option>
@@ -7241,6 +7243,23 @@
       role = role || window.appState.currentRole || 'admin';
 
       var navConfig = {
+        qc: [
+          {
+            id: 'section-qc-scan',
+            label: 'QC',
+            icon: '<svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>'
+          },
+          {
+            id: 'section-returns',
+            label: 'Retur',
+            icon: '<svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 15v-1a4 4 0 00-4-4H4m0 0l4-4m-4 4l4 4"/></svg>'
+          },
+          {
+            id: 'section-attendance',
+            label: 'Absen',
+            icon: '<svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>'
+          }
+        ],
         warehouse: [
           {
             id: 'section-inventory',
