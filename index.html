@@ -1949,12 +1949,8 @@
                 <span class="p-1.5 bg-emerald-50 text-emerald-600 rounded-lg">
                   <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
                 </span>
-                <h3 class="text-lg font-bold text-slate-900">QC &amp; Validasi Pengiriman (SOP 2-Tahap Gudang)</h3>
+                <h3 class="text-lg font-bold text-slate-900">QC &amp; Validasi Pengiriman</h3>
               </div>
-              <p class="text-xs text-slate-500 mt-1">
-                <strong>Tahap 1:</strong> Foto Bukti Packing (Anti-Retur ke Cloud/Drive) &bull; 
-                <strong>Tahap 2:</strong> Scan Akhir Kurir (Anti-Dobel Kirim &amp; Cek Selisih Paket)
-              </p>
             </div>
             <div class="flex items-center space-x-2 text-xs font-semibold flex-wrap gap-2">
               <button type="button" onclick="window.syncAllQCAndReturns(true)"
@@ -1972,13 +1968,6 @@
                 class="h-9 px-3 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-md shadow-sm transition-all flex items-center space-x-1.5 active:scale-95 cursor-pointer"
                 title="Cetak PDF Laporan QC 1 lengkap dengan Foto Bukti Packing">
                 <span>🖨️ Cetak PDF (Foto QC 1)</span>
-              </button>
-              <button type="button" onclick="window.exportQCManifest()"
-                class="h-9 px-3 bg-[#2F5D50] hover:bg-[#254A40] text-white font-bold text-xs rounded-md shadow-sm transition-all flex items-center space-x-1.5 active:scale-95">
-                <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-                <span>Export Rekap Manifest</span>
               </button>
               <span class="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-xl border border-slate-200">
                 Gudang: <strong id="qc-active-branch">MJA Pusat (Semarang)</strong>
@@ -2004,16 +1993,7 @@
           <!-- KONTEN TAB 1: QC TAHAP 1 (FOTO BUKTI PACKING ANTI-RETUR) -->
           <!-- ================================================================= -->
           <div id="qc-tab-stage1" class="space-y-5">
-            <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-xl text-emerald-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div class="space-y-0.5">
-                <p class="font-bold text-xs flex items-center space-x-1.5">
-                  <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-                  <span>SOP QC Tahap 1: Wajib Foto Produk &amp; Resi Sebelum Ditutup Lakban</span>
-                </p>
-                <p class="text-[11px] text-emerald-800">
-                  Foto otomatis di-watermark Nomor Resi, Nama Toko, Tanggal &amp; Jam, lalu tersimpan rapi berdasar No. Resi ke Cloud Drive. Galeri HP tidak akan penuh lagi!
-                </p>
-              </div>
+            <div class="flex justify-end">
               <button type="button" onclick="document.getElementById('search-retur-resi-input').focus()"
                 class="px-3 py-1.5 bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-lg text-xs font-bold shadow-xs whitespace-nowrap">
                 🔍 Cari Bukti Banding Retur
@@ -2067,7 +2047,7 @@
                   </button>
                   <button type="button" id="btn-snap-stage1" onclick="window.snapQCStage1ProofPhoto()" class="col-span-8 h-11 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center space-x-1.5 active:scale-95 transition-all">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                    <span>Jepret Foto Bukti Packing</span>
+                    <span>Foto bukti packing</span>
                   </button>
                   <button type="button" id="btn-retake-stage1" onclick="window.retakeQCStage1Photo()" class="hidden col-span-8 h-11 bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center space-x-1.5 active:scale-95 transition-all">
                     <span>Foto Ulang</span>
