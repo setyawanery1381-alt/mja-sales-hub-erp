@@ -13883,7 +13883,7 @@
         courier: courier,
         driverName: driver,
         vehicleNo: vehicle,
-        time: new Date().toTimeString().slice(0, 5) + ' WIB',
+        time: new Date().toLocaleTimeString('id-ID', { hour12: false, timeZone: 'Asia/Jakarta' }).replace(/\./g, ':') + ' WIB',
         date: new Date().toISOString().slice(0, 10),
         totalPackages: readyOrders.length,
         resiList: readyOrders.map(function (o) { return o.resi; })
@@ -13958,7 +13958,7 @@
           qty: qty,
           suratJalan: sjNo,
           driver: driver,
-          time: new Date().toTimeString().slice(0, 5) + ' WIB',
+          time: new Date().toLocaleTimeString('id-ID', { hour12: false, timeZone: 'Asia/Jakarta' }).replace(/\./g, ':') + ' WIB',
           date: new Date().toISOString().slice(0, 10),
           status: 'Selesai (Fisik Berpindah)'
         });
@@ -20997,7 +20997,7 @@ window.handleSaveLiveSession = function (e) {
         payment: invPayment,
         notes: invNotes,
         date: invDate,
-        time: new Date().toTimeString().slice(0, 5) + ' WIB',
+        time: new Date().toLocaleTimeString('id-ID', { hour12: false, timeZone: 'Asia/Jakarta' }).replace(/\./g, ':') + ' WIB',
         statusQC: 'Lolos QC (Invoice Lunas)',
         items: window.currentInvoiceItems.slice(),
         cashier: invCashier
@@ -21340,7 +21340,7 @@ window.handleSaveLiveSession = function (e) {
       var previewData = {
         orderNo: (document.getElementById('inv-no') && document.getElementById('inv-no').value.trim()) || 'DRAFT-INV',
         date: (document.getElementById('inv-date') && document.getElementById('inv-date').value) || new Date().toISOString().slice(0, 10),
-        time: new Date().toTimeString().slice(0, 5) + ' WIB',
+        time: new Date().toLocaleTimeString('id-ID', { hour12: false, timeZone: 'Asia/Jakarta' }).replace(/\./g, ':') + ' WIB',
         buyer: (document.getElementById('inv-buyer') && document.getElementById('inv-buyer').value.trim()) || 'Pelanggan Umum',
         address: (document.getElementById('inv-address') && document.getElementById('inv-address').value.trim()) || '-',
         phone: (document.getElementById('inv-phone') && document.getElementById('inv-phone').value.trim()) || '-',
