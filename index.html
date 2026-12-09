@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261209_v111';
+      var APP_BUILD_VER = '20261209_v113';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -806,6 +806,7 @@
               class="w-full h-12 px-2.5 text-[13px] bg-white border border-[#D1D5DB] rounded-lg font-medium text-[#1F2937] outline-none focus:border-[#2B3A9F] focus:ring-1 focus:ring-[#2B3A9F]">
               <option value="warehouse">Gudang &amp; QC Spion</option>
               <option value="qc">QC 1 &amp; QC 2 (Validasi Kirim)</option>
+              <option value="manager">Manager</option>
               <option value="host">Host Live Shopping</option>
               <option value="finance">Finance &amp; Akuntansi</option>
               <option value="admin">Administrator Staff</option>
@@ -4592,6 +4593,8 @@
                       <option value="host">Host Live</option>
                       <option value="warehouse">Gudang &amp; QC</option>
                       <option value="qc">QC 1 &amp; QC 2 (Validasi Kirim)</option>
+                      <option value="manager">Manager</option>
+                      <option value="__custom__">+ Buat Role Manual...</option>
                       <option value="finance">Finance</option>
                       <option value="owner">Owner</option>
                       <option value="admin">IT Admin</option>
@@ -7883,7 +7886,12 @@
     if (e && e.preventDefault) e.preventDefault();
     var name = (document.getElementById('admin-add-name') && document.getElementById('admin-add-name').value.trim()) || '';
     var email = (document.getElementById('admin-add-email') && document.getElementById('admin-add-email').value.trim().toLowerCase()) || '';
-    var role = (document.getElementById('admin-add-role') && document.getElementById('admin-add-role').value) || 'host';
+    var roleSel = document.getElementById('admin-add-role');
+    var role = (roleSel && roleSel.value) || 'host';
+    if (role === '__custom__') {
+      var customRole = prompt('Masukkan nama Role baru (contoh: supervisor, cs, packer):');
+      role = (customRole || 'staff').trim().toLowerCase().replace(/\s+/g, '_');
+    }
     var password = (document.getElementById('admin-add-password') && document.getElementById('admin-add-password').value) || '123456';
     if (!name || !email) return;
 
@@ -17014,7 +17022,12 @@
     if (e && e.preventDefault) e.preventDefault();
     var name = (document.getElementById('admin-add-name') && document.getElementById('admin-add-name').value.trim()) || '';
     var email = (document.getElementById('admin-add-email') && document.getElementById('admin-add-email').value.trim().toLowerCase()) || '';
-    var role = (document.getElementById('admin-add-role') && document.getElementById('admin-add-role').value) || 'host';
+    var roleSel = document.getElementById('admin-add-role');
+    var role = (roleSel && roleSel.value) || 'host';
+    if (role === '__custom__') {
+      var customRole = prompt('Masukkan nama Role baru (contoh: supervisor, cs, packer):');
+      role = (customRole || 'staff').trim().toLowerCase().replace(/\s+/g, '_');
+    }
     var password = (document.getElementById('admin-add-password') && document.getElementById('admin-add-password').value) || '123456';
     if (!name || !email) return;
 
