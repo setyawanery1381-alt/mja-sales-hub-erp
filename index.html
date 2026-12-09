@@ -16049,7 +16049,7 @@
   <!-- MODAL: GANTI KATA SANDI PENGGUNA -->
   <!-- ========================================================================= -->
   <!-- MODAL: KASIR & BUAT INVOICE PENJUALAN CEPAT (User Req: Pilih Produk, Otomatis Keluar Harga & Total) -->
-  <div id="modal-create-invoice"
+  <div id="modal-create-invoice" data-lenis-prevent
     class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto"
     onclick="if(event.target === this) window.closeModal('modal-create-invoice')">
     <div class="bg-white rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl animate-scale-up border border-slate-200 my-auto flex flex-col max-h-[92dvh]">
@@ -16069,7 +16069,7 @@
       </div>
 
       <!-- Scrollable Form Body -->
-      <form onsubmit="window.handleSaveInvoice(event)" class="p-4 sm:p-5 space-y-4 text-xs overflow-y-auto flex-1 min-h-0">
+      <form onsubmit="window.handleSaveInvoice(event)" data-lenis-prevent class="p-4 sm:p-5 space-y-4 text-xs overflow-y-auto flex-1 min-h-0">
         <!-- Baris 1: No Invoice, Tanggal, Channel Toko -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
