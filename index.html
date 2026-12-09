@@ -21171,8 +21171,9 @@ window.handleSaveLiveSession = function (e) {
       var storeEl = document.getElementById('print-inv-store');
       if (storeEl) storeEl.textContent = inv.store || 'Penjualan Langsung';
 
+      var isNotesItemList = (!Array.isArray(inv.items) || inv.items.length === 0) && inv.notes && /\(\d+\s*pcs\)/i.test(inv.notes);
       var notesEl = document.getElementById('print-inv-notes');
-      if (notesEl) notesEl.textContent = inv.notes || 'Barang telah melalui pemeriksaan Quality Control (QC). Terima kasih atas pesanan Anda.';
+      if (notesEl) notesEl.textContent = (isNotesItemList ? '' : inv.notes) || 'Barang telah melalui pemeriksaan Quality Control (QC). Terima kasih atas pesanan Anda.';
 
       var cashierEl = document.getElementById('print-inv-cashier');
       if (cashierEl) cashierEl.textContent = inv.cashier || 'Admin MJA';
@@ -21181,7 +21182,20 @@ window.handleSaveLiveSession = function (e) {
       if (tbody) {
         tbody.innerHTML = '';
         var items = Array.isArray(inv.items) && inv.items.length > 0 ? inv.items : (function () {
-          var invM = (window.appState && window.appState.data && window.appState.data.inventory || []).find(function (x) { return x.sku === inv.sku; });
+          var invList = (window.appState && window.appState.data && window.appState.data.inventory) || [];
+          if (isNotesItemList) {
+            var parsed = String(inv.notes).split(';').map(function (part) {
+              var m = part.trim().match(/^(.+?)\s*\((\d+)\s*pcs\)$/i);
+              if (!m) return null;
+              var pName = m[1].trim();
+              var pQty = Number(m[2]) || 1;
+              var invM = invList.find(function (x) { return String(x.name || '').toLowerCase() === pName.toLowerCase(); });
+              var uPrice = invM && Number(invM.price) ? Number(invM.price) : 0;
+              return { name: pName, sku: invM ? invM.sku : '', price: uPrice, qty: pQty, subtotal: uPrice * pQty };
+            }).filter(Boolean);
+            if (parsed.length > 0) return parsed;
+          }
+          var invM = invList.find(function (x) { return x.sku === inv.sku; });
           var q = Number(inv.qty) || 1;
           var tot = Number(inv.total) || 0;
           var uPrice = invM && Number(invM.price) ? Number(invM.price) : (q > 0 ? Math.round(tot / q) : tot);
