@@ -2621,6 +2621,10 @@
                   <span class="text-xs text-slate-400">Kondisi bagus otomatis mengoreksi stok gudang dan membatalkan
                     omset di P&L</span>
                 </div>
+                <button type="button" onclick="window.exportReturnsExcel()"
+                  class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-lg shadow-sm cursor-pointer whitespace-nowrap">
+                  📊 Ekspor Excel Retur
+                </button>
               </div>
               <div class="overflow-x-auto flex-1 w-full">
                 <table class="w-full text-left text-xs min-w-[550px]">
@@ -22553,6 +22557,40 @@ window.handleSaveLiveSession = function (e) {
         '<table><thead><tr><th>No</th><th>Waktu</th><th>No. Resi</th><th>Toko / Kurir</th><th>Produk</th><th>Petugas</th><th>Foto QC 1</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
         '</body></html>');
       win.document.close();
+    };
+
+    window.exportReturnsExcel = function () {
+      var list = (window.appState && window.appState.data && window.appState.data.returns) || [];
+      if (list.length === 0) {
+        window.showToast('Belum ada data paket retur untuk diekspor!', 'warning');
+        return;
+      }
+      if (typeof XLSX === 'undefined') {
+        window.showToast('Library Excel belum termuat. Silakan refresh halaman.', 'error');
+        return;
+      }
+      var orders = (window.appState && window.appState.data && window.appState.data.orders) || [];
+      var rows = [['No', 'Waktu', 'No. Resi', 'Kondisi', 'Nominal Retur (Rp)', 'Efek ke Stok & Omset', 'Catatan']];
+      list.forEach(function (r, idx) {
+        var matched = orders.find(function (o) { return o.resi === r.resi || o.id === r.resi || o.orderNo === r.resi; });
+        var nom = Number(r.nominal || r.total || (matched ? matched.total : 0)) || 0;
+        rows.push([
+          idx + 1,
+          r.date || r.time || '-',
+          r.resi || '-',
+          r.condition || r.status || '-',
+          nom,
+          r.effect || r.action || '-',
+          r.notes || '-'
+        ]);
+      });
+      var ws = XLSX.utils.aoa_to_sheet(rows);
+      ws['!autofilter'] = { ref: 'A1:G' + (list.length + 1) };
+      ws['!cols'] = [{ wch: 5 }, { wch: 20 }, { wch: 20 }, { wch: 18 }, { wch: 18 }, { wch: 30 }, { wch: 28 }];
+      var wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Data Retur');
+      XLSX.writeFile(wb, 'Laporan_Retur_MJA_' + new Date().toISOString().slice(0, 10) + '.xlsx');
+      window.showToast('✅ Excel Retur berhasil diunduh!', 'success');
     };
 
     window.openAdminFeeDetailModal = function (sessionId) {
