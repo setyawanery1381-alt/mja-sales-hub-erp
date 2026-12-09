@@ -23029,6 +23029,18 @@ window.handleSaveLiveSession = function (e) {
       var ws = XLSX.utils.aoa_to_sheet(aoa);
       var wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Stok Keluar');
+
+      // Sheet 2: Detail Per Toko
+      var allItems = (typeof window.getAllItemizedSales === 'function') ? window.getAllItemizedSales() : [];
+      var detailRows = [['Tanggal', 'Nama Toko / Pembeli', 'KODE', 'Nama Produk', 'Qty', 'Total']];
+      allItems.forEach(function (it) {
+        var dt = window.cleanWibDate ? window.cleanWibDate(it.date) : String(it.date || '').slice(0, 10);
+        if (!dt || dt < d.dStart || dt > d.dEnd) return;
+        detailRows.push([dt, it.store || '-', it.sku || '-', it.name || '-', Number(it.qty) || 0, Number(it.omset) || 0]);
+      });
+      var ws2 = XLSX.utils.aoa_to_sheet(detailRows);
+      XLSX.utils.book_append_sheet(wb, ws2, 'Detail Per Toko');
+
       XLSX.writeFile(wb, 'StokKeluar_' + d.dStart + '_' + d.dEnd + '.xlsx');
       window.showToast('✅ Excel Stok Keluar berhasil diunduh!', 'success');
     };
