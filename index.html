@@ -22945,10 +22945,10 @@ window.handleSaveLiveSession = function (e) {
       if (document.getElementById('so-date-end')) document.getElementById('so-date-end').value = dEnd;
 
       var dates = [];
-      var curD = new Date(dStart + 'T00:00:00');
-      var endD = new Date(dEnd + 'T00:00:00');
+      var curD = new Date(dStart + 'T12:00:00+07:00');
+      var endD = new Date(dEnd + 'T12:00:00+07:00');
       while (curD <= endD && dates.length < 62) {
-        dates.push(curD.toISOString().slice(0, 10));
+        dates.push(curD.toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }));
         curD.setDate(curD.getDate() + 1);
       }
 
