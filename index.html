@@ -16375,7 +16375,7 @@
               <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Pilih Produk Spion:</label>
               <input type="text" id="inv-product-search" oninput="window.filterInvoiceProductSelect(); window.renderInvAutocomplete && window.renderInvAutocomplete()" onfocus="window.renderInvAutocomplete && window.renderInvAutocomplete()" placeholder="🔍 Cari KODE atau NAMA PRODUK..."
                 class="w-full h-8 px-2.5 mb-1.5 bg-white border border-slate-300 rounded-lg font-semibold text-slate-800 text-xs focus:outline-none focus:border-emerald-500">
-              <div id="inv-product-autocomplete" class="hidden absolute left-0 right-0 z-50 bg-white border border-emerald-400 rounded-lg shadow-xl max-h-48 overflow-y-auto text-xs"></div>
+              <div id="inv-product-autocomplete" data-lenis-prevent class="hidden absolute left-0 right-0 z-50 bg-white border border-emerald-400 rounded-lg shadow-xl max-h-48 overflow-y-auto text-xs"></div>
               <select id="inv-product-select" onchange="window.onInvoiceProductSelected()"
                 class="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg font-semibold text-slate-800 text-xs focus:outline-none focus:border-emerald-500">
                 <!-- Terisi dinamis -->
@@ -23061,7 +23061,7 @@ window.handleSaveLiveSession = function (e) {
       }
       if (matches.length === 0) { box.classList.add('hidden'); return; }
       window._invAutoIdx = -1;
-      box.innerHTML = matches.slice(0, 20).map(function (m, idx) {
+      box.innerHTML = matches.slice(0, 50).map(function (m, idx) {
         return '<div data-idx="' + m.idx + '" data-pos="' + idx + '" class="px-3 py-2 hover:bg-emerald-50 cursor-pointer border-b border-slate-100 font-semibold text-slate-800">' + m.text + '</div>';
       }).join('');
       box.classList.remove('hidden');
