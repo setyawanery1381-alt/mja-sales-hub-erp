@@ -18909,7 +18909,8 @@
       var opt = document.createElement('option');
       opt.value = item.name || item.sku;
       opt.setAttribute('data-sku', item.sku || '');
-      opt.textContent = (item.sku ? item.sku + ' - ' : '') + (item.name || item.sku);
+      var st = item.stock !== undefined ? item.stock : ((item.stockA || 0) + (item.stockB || 0));
+      opt.textContent = (item.sku ? item.sku + ' - ' : '') + (item.name || item.sku) + ' (Stok: ' + st + ')';
       selectEl.appendChild(opt);
     });
     if (prevVal) {
