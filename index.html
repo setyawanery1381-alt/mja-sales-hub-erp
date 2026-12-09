@@ -20469,7 +20469,13 @@ window.handleSaveLiveSession = function (e) {
         return;
       }
 
-      inventory.forEach(function (it, idx) {
+      var sortedInv = inventory.slice().sort(function (a, b) {
+        var nameCmp = String(a.name || '').localeCompare(String(b.name || ''), 'id', { sensitivity: 'base' });
+        if (nameCmp !== 0) return nameCmp;
+        return String(a.sku || '').localeCompare(String(b.sku || ''), 'id', { sensitivity: 'base' });
+      });
+
+      sortedInv.forEach(function (it, idx) {
         var opt = document.createElement('option');
         opt.value = it.sku;
         var stockTotal = (it.stockA || 0) + (it.stockB || 0);
