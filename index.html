@@ -21151,7 +21151,8 @@ window.handleSaveLiveSession = function (e) {
       }
 
       var dateEl = document.getElementById('print-inv-date');
-      if (dateEl) dateEl.textContent = (window.cleanWibDate ? window.cleanWibDate(inv.date) : inv.date) + ' ' + (inv.time || '');
+      var invTimeStr = inv.time || (inv.createdAt ? new Date(inv.createdAt).toLocaleTimeString('id-ID', { hour12: false, timeZone: 'Asia/Jakarta' }).replace(/\./g, ':') + ' WIB' : '');
+      if (dateEl) dateEl.textContent = (window.cleanWibDate ? window.cleanWibDate(inv.date) : inv.date) + (invTimeStr ? ' ' + invTimeStr : '');
 
       var buyerEl = document.getElementById('print-inv-buyer');
       if (buyerEl) buyerEl.textContent = inv.buyer || 'Pelanggan Umum';
