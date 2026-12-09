@@ -21180,7 +21180,13 @@ window.handleSaveLiveSession = function (e) {
       var tbody = document.getElementById('print-inv-table-body');
       if (tbody) {
         tbody.innerHTML = '';
-        var items = Array.isArray(inv.items) && inv.items.length > 0 ? inv.items : [{ name: inv.product || inv.sku || 'Spion Mobil', sku: inv.sku || '', price: Number(inv.total) || 0, qty: Number(inv.qty) || 1, subtotal: Number(inv.total) || 0 }];
+        var items = Array.isArray(inv.items) && inv.items.length > 0 ? inv.items : (function () {
+          var invM = (window.appState && window.appState.data && window.appState.data.inventory || []).find(function (x) { return x.sku === inv.sku; });
+          var q = Number(inv.qty) || 1;
+          var tot = Number(inv.total) || 0;
+          var uPrice = invM && Number(invM.price) ? Number(invM.price) : (q > 0 ? Math.round(tot / q) : tot);
+          return [{ name: (invM ? invM.name : '') || inv.product || inv.sku || 'Spion Mobil', sku: inv.sku || '', price: uPrice, qty: q, subtotal: tot }];
+        })();
         items.forEach(function (it, idx) {
           var tr = document.createElement('tr');
           tr.innerHTML = '<td class="py-1 px-1.5 text-slate-500">' + (idx + 1) + '</td>' +
