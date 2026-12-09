@@ -22099,7 +22099,7 @@ window.handleSaveLiveSession = function (e) {
 
       if (typeof XLSX !== 'undefined') {
         var aoa = [
-          ['Tanggal', 'Jam', 'NO REFERENSI', 'SALURAN', 'AKUN TOKO', 'KETERANGAN', 'HOST / OPERATOR', 'SKU SPION', 'NAMA PRODUK', 'QTY (PCS)', 'HARGA SATUAN (RP)', 'TOTAL VALUE (RP)', 'STATUS']
+          ['Tanggal', 'Jam', 'NO REFERENSI', 'SALURAN', 'AKUN TOKO', 'HOST / OPERATOR', 'SKU SPION', 'NAMA PRODUK', 'QTY (PCS)', 'HARGA SATUAN (RP)', 'TOTAL VALUE (RP)', 'STATUS', 'KETERANGAN']
         ];
         rawItems.forEach(function (it) {
           var dCol = window.cleanWibDate ? window.cleanWibDate(it.date) : String(it.date || '').slice(0, 10);
@@ -22111,18 +22111,18 @@ window.handleSaveLiveSession = function (e) {
             it.refId,
             it.sourceLabel,
             it.store,
-            (it.sourceLabel === 'Invoice' ? 'Invoice' : ''),
             it.operator,
             it.sku,
             it.name || '-',
             Number(it.qty) || 0,
             Number(it.price) || 0,
             Number(it.omset) || 0,
-            it.status || 'Selesai'
+            it.status || 'Selesai',
+            (it.sourceLabel === 'Invoice' ? 'Invoice' : '')
           ]);
         });
         // Baris TOTAL PCS & TOTAL VALUE
-        aoa.push(['TOTAL KESELURUHAN', '', '', '', '', '', '', '', '', totalPcs, '', totalOmset, '']);
+        aoa.push(['TOTAL KESELURUHAN', '', '', '', '', '', '', '', totalPcs, '', totalOmset, '', '']);
 
         var ws = XLSX.utils.aoa_to_sheet(aoa);
         // Aktifkan Auto-Filter otomatis di Excel pada baris header A1:K...
