@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261209_v116';
+      var APP_BUILD_VER = '20261209_v129';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -2368,11 +2368,6 @@
                     <input type="text" id="qc-resi-input" required placeholder="Contoh: CM75705456362"
                       class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl font-mono font-bold text-slate-900 outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white text-sm uppercase">
                   </div>
-                  <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">No. Pesanan SPX / Order ID J&amp;T <span class="text-slate-400 font-normal">(Opsional — Otomatis jika ada di sistem)</span></label>
-                    <input type="text" id="qc-order-id-input" placeholder="Scan / ketik No. Pesanan atau Order ID untuk tracking retur"
-                      class="w-full p-2 bg-slate-50 border border-slate-300 rounded-xl font-mono font-semibold text-slate-900 outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-xs uppercase">
-                  </div>
 
                   <button type="submit" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center space-x-1.5 active:scale-95">
                     <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
@@ -2765,6 +2760,34 @@
                 <tbody id="table-inventory-body" class="divide-y divide-slate-100 font-medium">
                   <!-- Populated by JS -->
                 </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Panel: Tarik Stok Keluar (Khusus Admin / Owner) -->
+          <div id="admin-stock-out-panel" class="hidden bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h4 class="font-bold text-sm text-slate-900">📤 Tarik Stok Keluar (Penjualan / Invoice / Live)</h4>
+                <p class="text-[11px] text-slate-500">Rekap qty keluar per hari (WIB) mengikuti filter Group &amp; pencarian SKU di atas</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <input type="date" id="so-date-start" class="h-9 px-2 bg-slate-50 border border-slate-300 rounded-lg font-semibold text-slate-800">
+                <span class="text-slate-400">s/d</span>
+                <input type="date" id="so-date-end" class="h-9 px-2 bg-slate-50 border border-slate-300 rounded-lg font-semibold text-slate-800">
+                <button type="button" onclick="window.tarikStokKeluar()"
+                  class="h-9 px-3 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-lg cursor-pointer">Tarik Data</button>
+                <button type="button" onclick="window.ekstrakStokKeluarExcel()"
+                  class="h-9 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg cursor-pointer">📊 Ekstrak Excel</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto w-full">
+              <table class="w-full text-left text-xs min-w-[650px]">
+                <thead id="so-table-head" class="bg-slate-50 text-slate-600 font-bold border-b border-slate-200"></thead>
+                <tbody id="so-table-body" class="divide-y divide-slate-100">
+                  <tr><td class="p-6 text-center text-slate-400 italic">Pilih tanggal lalu klik "Tarik Data".</td></tr>
+                </tbody>
+                <tfoot id="so-table-foot" class="bg-slate-100 font-extrabold text-slate-900 border-t-2 border-slate-300"></tfoot>
               </table>
             </div>
           </div>
@@ -4489,7 +4512,7 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Daftar Pilihan Saluran Invoice (pisahkan dengan koma)</label>
-                <input type="text" id="admin-cfg-channels" value="ONLINE MJA, ONLINE HOT 53, SHOPEE SHOP, TIKTOK SHOP"
+                <input type="text" id="admin-cfg-channels" value="ONLINE MJA, ONLINE HOT 53"
                   class="w-full h-10 px-3 bg-slate-50 border border-slate-300 rounded-lg font-semibold text-slate-800">
               </div>
               <div>
@@ -16256,8 +16279,6 @@
               class="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg font-semibold text-slate-800 focus:outline-none focus:border-emerald-500">
               <option value="ONLINE MJA">ONLINE MJA</option>
               <option value="ONLINE HOT 53">ONLINE HOT 53</option>
-              <option value="SHOPEE SHOP">SHOPEE SHOP</option>
-              <option value="TIKTOK SHOP">TIKTOK SHOP</option>
               <option value="__manual__">MANUAL KETIK SENDIRI</option>
             </select>
             <input type="text" id="inv-store" required value="ONLINE MJA" placeholder="Ketik saluran / nama toko..."
@@ -16330,24 +16351,10 @@
         </div>
 
         <!-- Baris 5: Nama Pembuat / Admin Manual -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">Nama Pembuat / Admin (Manual)</label>
-            <input type="text" id="inv-cashier" placeholder="Kosongkan untuk pakai nama akun login, atau ketik manual"
-              class="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:outline-none focus:border-emerald-500">
-          </div>
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">Order ID (SPX) / No. Pesanan (J&amp;T)</label>
-            <div class="flex gap-1.5">
-              <select id="inv-tracking-type"
-                class="w-36 shrink-0 h-10 px-2 bg-slate-50 border border-slate-300 rounded-lg text-xs font-bold text-slate-800">
-                <option value="SPX Order ID">Order ID (SPX)</option>
-                <option value="J&T No. Pesanan">No. Pesanan (J&amp;T)</option>
-              </select>
-              <input type="text" id="inv-tracking-no" placeholder="Ketik / scan nomor..."
-                class="flex-1 h-10 px-3 bg-white border border-slate-300 rounded-lg font-mono text-xs font-bold text-slate-800 uppercase">
-            </div>
-          </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Nama Pembuat / Admin (Manual)</label>
+          <input type="text" id="inv-cashier" placeholder="Kosongkan untuk pakai nama akun login, atau ketik manual"
+            class="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-800 focus:outline-none focus:border-emerald-500">
         </div>
 
         <!-- KOTAK PEMILIH PRODUK (The Core Request: Klik Produk -> Keluar Nama & Harga) -->
@@ -16364,10 +16371,11 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
             <!-- Selector Produk -->
-            <div class="sm:col-span-6">
+            <div class="sm:col-span-6 relative">
               <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Pilih Produk Spion:</label>
-              <input type="text" id="inv-product-search" oninput="window.filterInvoiceProductSelect()" placeholder="🔍 Cari KODE atau NAMA PRODUK..."
+              <input type="text" id="inv-product-search" oninput="window.filterInvoiceProductSelect(); window.renderInvAutocomplete && window.renderInvAutocomplete()" onfocus="window.renderInvAutocomplete && window.renderInvAutocomplete()" placeholder="🔍 Cari KODE atau NAMA PRODUK..."
                 class="w-full h-8 px-2.5 mb-1.5 bg-white border border-slate-300 rounded-lg font-semibold text-slate-800 text-xs focus:outline-none focus:border-emerald-500">
+              <div id="inv-product-autocomplete" class="hidden absolute left-0 right-0 z-50 bg-white border border-emerald-400 rounded-lg shadow-xl max-h-48 overflow-y-auto text-xs"></div>
               <select id="inv-product-select" onchange="window.onInvoiceProductSelected()"
                 class="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg font-semibold text-slate-800 text-xs focus:outline-none focus:border-emerald-500">
                 <!-- Terisi dinamis -->
@@ -22608,13 +22616,13 @@ window.handleSaveLiveSession = function (e) {
       XLSX.utils.book_append_sheet(wb, ws1, 'QC 1 Bukti Packing');
 
       // Sheet 2: QC 2 Validasi Kirim
-      var rows2 = [['No', 'Jam Scan', 'No. Resi', 'No. Pesanan', 'Tahap QC', 'Status Validasi', 'Petugas', 'Catatan']];
+      var rows2 = [['No', 'Jam Scan', 'No. Resi', 'Tahap QC', 'Status Validasi', 'Petugas', 'Catatan']];
       qc2.forEach(function (q, i) {
-        rows2.push([i + 1, q.time || '-', q.resi || '-', q.orderNo || '-', q.stage || 'QC 2', q.status || '-', q.checker || '-', q.notes || '-']);
+        rows2.push([i + 1, q.time || '-', q.resi || '-', q.stage || 'QC 2', q.status || '-', q.checker || '-', q.notes || '-']);
       });
       var ws2 = XLSX.utils.aoa_to_sheet(rows2);
-      if (qc2.length > 0) ws2['!autofilter'] = { ref: 'A1:H' + (qc2.length + 1) };
-      ws2['!cols'] = [{ wch: 5 }, { wch: 14 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 20 }, { wch: 20 }, { wch: 30 }];
+      if (qc2.length > 0) ws2['!autofilter'] = { ref: 'A1:G' + (qc2.length + 1) };
+      ws2['!cols'] = [{ wch: 5 }, { wch: 14 }, { wch: 18 }, { wch: 18 }, { wch: 20 }, { wch: 20 }, { wch: 30 }];
       XLSX.utils.book_append_sheet(wb, ws2, 'QC 2 Validasi Kirim');
 
       XLSX.writeFile(wb, 'Backup_Data_QC1_QC2_MJA_' + new Date().toISOString().slice(0, 10) + '.xlsx');
@@ -22881,7 +22889,7 @@ window.handleSaveLiveSession = function (e) {
           if (ls && typeof ls === 'object') { cfg = ls; if (window.appState && window.appState.data) window.appState.data.appSettings = cfg; }
         } catch (e) {}
       }
-      var channels = Array.isArray(cfg.channels) && cfg.channels.length ? cfg.channels : ['ONLINE MJA', 'ONLINE HOT 53', 'SHOPEE SHOP', 'TIKTOK SHOP'];
+      var channels = Array.isArray(cfg.channels) && cfg.channels.length ? cfg.channels : ['ONLINE MJA', 'ONLINE HOT 53'];
       var chInput = document.getElementById('admin-cfg-channels');
       if (chInput) chInput.value = channels.join(', ');
       var msInput = document.getElementById('admin-cfg-minstock');
@@ -22919,12 +22927,179 @@ window.handleSaveLiveSession = function (e) {
           el.style.display = ok ? '' : 'none';
         });
       }
+      var soPanel = document.getElementById('admin-stock-out-panel');
+      if (soPanel) {
+        var r = window.appState && window.appState.currentRole;
+        if (r === 'admin' || r === 'owner') soPanel.classList.remove('hidden');
+        else soPanel.classList.add('hidden');
+      }
     };
+
+    window._lastStokKeluarData = null;
+    window.tarikStokKeluar = async function () {
+      var role = window.appState && window.appState.currentRole;
+      if (role !== 'admin' && role !== 'owner') return;
+      var dStart = (document.getElementById('so-date-start') && document.getElementById('so-date-start').value) || new Date().toISOString().slice(0, 7) + '-01';
+      var dEnd = (document.getElementById('so-date-end') && document.getElementById('so-date-end').value) || new Date().toISOString().slice(0, 10);
+      if (document.getElementById('so-date-start')) document.getElementById('so-date-start').value = dStart;
+      if (document.getElementById('so-date-end')) document.getElementById('so-date-end').value = dEnd;
+
+      var dates = [];
+      var curD = new Date(dStart + 'T00:00:00');
+      var endD = new Date(dEnd + 'T00:00:00');
+      while (curD <= endD && dates.length < 62) {
+        dates.push(curD.toISOString().slice(0, 10));
+        curD.setDate(curD.getDate() + 1);
+      }
+
+      var muts = [];
+      if (window.sbClient) {
+        try {
+          var res = await window.sbClient.from('inventory_mutations').select('*').eq('mutation_type', 'out').order('created_at', { ascending: false }).limit(2000);
+          if (res && Array.isArray(res.data)) muts = res.data;
+        } catch (e) {}
+      }
+
+      var mapBySku = {};
+      muts.forEach(function (m) {
+        var sku = String(m.sku || '').trim();
+        if (!sku || sku === 'REGISTERED-USERS' || sku === 'APP-SETTINGS' || sku === 'SYSTEM-RESET') return;
+        var notes = String(m.notes || '').toLowerCase();
+        if (notes.indexOf('restock') !== -1 || notes.indexOf('impor') !== -1 || notes.indexOf('transfer') !== -1) return;
+        var wibDate = m.created_at ? new Date(m.created_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }) : '';
+        if (!wibDate || wibDate < dStart || wibDate > dEnd) return;
+        if (!mapBySku[sku]) mapBySku[sku] = { totalQty: 0, byDate: {} };
+        var q = Math.abs(Number(m.qty) || 0);
+        mapBySku[sku].totalQty += q;
+        mapBySku[sku].byDate[wibDate] = (mapBySku[sku].byDate[wibDate] || 0) + q;
+      });
+
+      var search = (document.getElementById('inventory-search-input') ? document.getElementById('inventory-search-input').value.toLowerCase().trim() : '');
+      var groupFilter = window.activeGroupFilter || 'all';
+      var inv = (window.appState && window.appState.data && window.appState.data.inventory) || [];
+      var rows = [];
+      inv.forEach(function (it) {
+        if (groupFilter !== 'all' && (it.group || '') !== groupFilter) return;
+        if (search && String(it.sku || '').toLowerCase().indexOf(search) === -1 && String(it.name || '').toLowerCase().indexOf(search) === -1) return;
+        var rec = mapBySku[it.sku] || { totalQty: 0, byDate: {} };
+        var harga = Number(it.price) || 0;
+        rows.push({ sku: it.sku, name: it.name || it.sku, harga: harga, qty: rec.totalQty, total: harga * rec.totalQty, byDate: rec.byDate });
+      });
+
+      window._lastStokKeluarData = { dStart: dStart, dEnd: dEnd, dates: dates, rows: rows };
+      var headEl = document.getElementById('so-table-head');
+      var bodyEl = document.getElementById('so-table-body');
+      var footEl = document.getElementById('so-table-foot');
+      if (!headEl || !bodyEl || !footEl) return;
+
+      headEl.innerHTML = '<tr><th class="p-2.5">KODE</th><th class="p-2.5">NAMA PRODUK</th><th class="p-2.5 text-right">HARGA</th><th class="p-2.5 text-center">STOK KELUAR</th><th class="p-2.5 text-right">TOTAL</th>' +
+        dates.map(function (d) { return '<th class="p-2 text-center font-mono">' + Number(d.slice(8, 10)) + '</th>'; }).join('') + '</tr>';
+
+      var sumQty = 0, sumVal = 0, sumDates = {};
+      bodyEl.innerHTML = rows.map(function (r) {
+        sumQty += r.qty; sumVal += r.total;
+        var dCells = dates.map(function (d) {
+          var v = r.byDate[d] || 0;
+          sumDates[d] = (sumDates[d] || 0) + v;
+          return '<td class="p-2 text-center font-mono ' + (v > 0 ? 'font-bold text-slate-900' : 'text-slate-300') + '">' + v + '</td>';
+        }).join('');
+        return '<tr><td class="p-2.5 font-mono font-bold">' + r.sku + '</td><td class="p-2.5 font-semibold">' + r.name + '</td><td class="p-2.5 text-right font-mono">' + window.formatRupiah(r.harga) + '</td><td class="p-2.5 text-center font-mono font-bold">' + r.qty + '</td><td class="p-2.5 text-right font-mono font-bold">' + window.formatRupiah(r.total) + '</td>' + dCells + '</tr>';
+      }).join('');
+
+      footEl.innerHTML = '<tr><td class="p-2.5" colspan="3">TOTAL</td><td class="p-2.5 text-center font-mono">' + sumQty + '</td><td class="p-2.5 text-right font-mono">' + window.formatRupiah(sumVal) + '</td>' +
+        dates.map(function (d) { return '<td class="p-2 text-center font-mono">' + (sumDates[d] || 0) + '</td>'; }).join('') + '</tr>';
+      window.showToast('✅ Data Stok Keluar berhasil ditarik (' + rows.length + ' produk)', 'success');
+    };
+
+    window.ekstrakStokKeluarExcel = function () {
+      var d = window._lastStokKeluarData;
+      if (!d || !d.rows || d.rows.length === 0) { window.showToast('Klik "Tarik Data" terlebih dahulu!', 'warning'); return; }
+      if (typeof XLSX === 'undefined') { window.showToast('Library Excel belum termuat.', 'error'); return; }
+      var header = ['KODE', 'NAMA PRODUK', 'HARGA', 'STOK KELUAR', 'TOTAL'].concat(d.dates.map(function (dt) { return Number(dt.slice(8, 10)); }));
+      var aoa = [header];
+      var sumQty = 0, sumVal = 0, sumDates = {};
+      d.rows.forEach(function (r) {
+        sumQty += r.qty; sumVal += r.total;
+        var row = [r.sku, r.name, Number(r.harga), Number(r.qty), Number(r.total)];
+        d.dates.forEach(function (dt) { var v = Number(r.byDate[dt] || 0); sumDates[dt] = (sumDates[dt] || 0) + v; row.push(v); });
+        aoa.push(row);
+      });
+      var foot = ['TOTAL', '', '', Number(sumQty), Number(sumVal)].concat(d.dates.map(function (dt) { return Number(sumDates[dt] || 0); }));
+      aoa.push(foot);
+      var ws = XLSX.utils.aoa_to_sheet(aoa);
+      var wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Stok Keluar');
+      XLSX.writeFile(wb, 'StokKeluar_' + d.dStart + '_' + d.dEnd + '.xlsx');
+      window.showToast('✅ Excel Stok Keluar berhasil diunduh!', 'success');
+    };
+
+    window.renderInvAutocomplete = function () {
+      var inp = document.getElementById('inv-product-search');
+      var box = document.getElementById('inv-product-autocomplete');
+      var sel = document.getElementById('inv-product-select');
+      if (!inp || !box || !sel) return;
+      var q = (inp.value || '').toLowerCase().trim();
+      if (!q) { box.classList.add('hidden'); return; }
+      var matches = [];
+      for (var i = 0; i < sel.options.length; i++) {
+        var opt = sel.options[i];
+        if ((opt.textContent || '').toLowerCase().indexOf(q) !== -1) {
+          matches.push({ idx: i, val: opt.value, text: opt.textContent });
+        }
+      }
+      if (matches.length === 0) { box.classList.add('hidden'); return; }
+      box.innerHTML = matches.slice(0, 20).map(function (m) {
+        return '<div data-idx="' + m.idx + '" class="px-3 py-2 hover:bg-emerald-50 cursor-pointer border-b border-slate-100 font-semibold text-slate-800">' + m.text + '</div>';
+      }).join('');
+      box.classList.remove('hidden');
+      box.querySelectorAll('div[data-idx]').forEach(function (el) {
+        el.onmousedown = function (ev) {
+          ev.preventDefault();
+          sel.selectedIndex = Number(el.getAttribute('data-idx'));
+          if (typeof window.onInvoiceProductSelected === 'function') window.onInvoiceProductSelected();
+          box.classList.add('hidden');
+        };
+      });
+    };
+
+    (function initGenericSearchClearBtn() {
+      var style = document.createElement('style');
+      style.textContent = '.mja-clear-btn{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:999px;background:#cbd5e1;color:#0f172a;font-size:12px;font-weight:700;line-height:18px;text-align:center;cursor:pointer;z-index:20;display:none;} .mja-clear-btn:hover{background:#94a3b8;}';
+      document.head.appendChild(style);
+      function attachAll() {
+        document.querySelectorAll('input[type="text"], input[type="search"]').forEach(function (inp) {
+          if (inp.dataset.mjaClearInit) return;
+          var id = (inp.id || '').toLowerCase();
+          var ph = (inp.placeholder || '').toLowerCase();
+          if (id.indexOf('search') === -1 && id.indexOf('cari') === -1 && ph.indexOf('cari') === -1 && ph.indexOf('search') === -1) return;
+          inp.dataset.mjaClearInit = '1';
+          var parent = inp.parentElement;
+          if (!parent) return;
+          if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
+          var btn = document.createElement('span');
+          btn.className = 'mja-clear-btn';
+          btn.textContent = '×';
+          btn.title = 'Bersihkan pencarian';
+          parent.appendChild(btn);
+          var toggle = function () { btn.style.display = inp.value ? 'block' : 'none'; };
+          inp.addEventListener('input', toggle);
+          btn.addEventListener('click', function () {
+            inp.value = '';
+            toggle();
+            inp.focus();
+            inp.dispatchEvent(new Event('input', { bubbles: true }));
+          });
+          toggle();
+        });
+      }
+      document.addEventListener('DOMContentLoaded', function () { setTimeout(attachAll, 300); });
+      document.addEventListener('focusin', function (e) { if (e.target && e.target.tagName === 'INPUT') attachAll(); });
+    })();
 
     window.saveAdminControlSettings = async function () {
       var rawCh = (document.getElementById('admin-cfg-channels') ? document.getElementById('admin-cfg-channels').value : '') || '';
       var channels = rawCh.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
-      if (channels.length === 0) channels = ['ONLINE MJA', 'ONLINE HOT 53', 'SHOPEE SHOP', 'TIKTOK SHOP'];
+      if (channels.length === 0) channels = ['ONLINE MJA', 'ONLINE HOT 53'];
       var minStock = Math.max(1, Number(document.getElementById('admin-cfg-minstock') ? document.getElementById('admin-cfg-minstock').value : 15) || 15);
       var invoiceBank = (document.getElementById('admin-cfg-bank') ? document.getElementById('admin-cfg-bank').value : '').trim();
       var invoiceAddress = (document.getElementById('admin-cfg-address') ? document.getElementById('admin-cfg-address').value : '').trim();
