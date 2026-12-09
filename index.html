@@ -248,7 +248,7 @@
 
   <script>
     (function () {
-      var APP_BUILD_VER = '20261209_v129';
+      var APP_BUILD_VER = '20261210_v135';
       try {
         var localVer = localStorage.getItem('mja_app_build_version');
         if (localVer !== APP_BUILD_VER) {
@@ -2096,11 +2096,37 @@
                     </div>
                   </div>
 
-                  <!-- Auto-detected Marketplace Store & Courier -->
-                  <div class="grid grid-cols-2 gap-2 text-xs">
+                  <!-- Tanggal & Toko Pengirim & Kurir -->
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                     <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
-                      <span class="text-[10px] text-slate-400 font-bold uppercase block">Toko Pengirim</span>
-                      <span class="font-bold text-slate-900" id="qc-stage1-store">MJA Semarang</span>
+                      <span class="text-[10px] text-slate-400 font-bold uppercase block mb-1">Tanggal QC 1</span>
+                      <input type="date" id="qc-stage1-date" class="w-full h-8 px-2 bg-white border border-slate-300 rounded-lg font-bold text-slate-900 text-xs">
+                    </div>
+                    <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                      <span class="text-[10px] text-slate-400 font-bold uppercase block mb-1">Toko Pengirim</span>
+                      <select id="qc-stage1-store" class="w-full h-8 px-2 bg-white border border-slate-300 rounded-lg font-bold text-slate-900 text-xs">
+                        <option value="AXOO SHOPEE">AXOO SHOPEE</option>
+                        <option value="JEJAK">JEJAK</option>
+                        <option value="MATA BELAKANG">MATA BELAKANG</option>
+                        <option value="MJA">MJA</option>
+                        <option value="WOLES SHOPPE">WOLES SHOPPE</option>
+                        <option value="BUMI">BUMI</option>
+                        <option value="WOLES SHOPE">WOLES SHOPE</option>
+                        <option value="JAHE">JAHE</option>
+                        <option value="DALAN">DALAN</option>
+                        <option value="AXOO">AXOO</option>
+                        <option value="GARUDA">GARUDA</option>
+                        <option value="MJA">MJA</option>
+                        <option value="SULING MOTOR">SULING MOTOR</option>
+                        <option value="MERDEKA OIL">MERDEKA OIL</option>
+                        <option value="53 STORE">53 STORE</option>
+                        <option value="M18 PART">M18 PART</option>
+                        <option value="HOT53 BALI">HOT53 BALI</option>
+                        <option value="TOKO SAWALAYAN">TOKO SAWALAYAN</option>
+                        <option value="MARKAS PART">MARKAS PART</option>
+                        <option value="PAKIS MOTOR">PAKIS MOTOR</option>
+                        <option value="ABSOLUTEY53">ABSOLUTEY53</option>
+                      </select>
                     </div>
                     <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200">
                       <span class="text-[10px] text-slate-400 font-bold uppercase block">Jasa Kirim (Ekspedisi)</span>
@@ -8374,7 +8400,7 @@
 
       // REVISI USER: Toko Pengirim MJA Semarang / MJA Bekasi
       var activeStore = window.getActiveStoreName();
-      storeEl.textContent = activeStore;
+      if (storeEl.tagName !== 'SELECT') storeEl.textContent = activeStore;
 
       // Deteksi Kurir otomatis sesuai barcode resi
       var courierName = window.detectCourierFromResi(val);
@@ -22604,25 +22630,29 @@ window.handleSaveLiveSession = function (e) {
 
       var wb = XLSX.utils.book_new();
 
-      // Sheet 1: QC 1 Bukti Packing
-      var rows1 = [['No', 'Tanggal', 'Jam WIB', 'No. Resi', 'Toko', 'Kurir', 'Produk Spion', 'Petugas', 'Status Foto']];
+      // Sheet 1: QC 1 Bukti Packing (Produk & Qty dipisah)
+      var rows1 = [['No', 'Tanggal', 'Jam WIB', 'No. Resi', 'Toko', 'Kurir', 'Produk Spion', 'Qty', 'Petugas', 'Status Foto']];
       qc1.forEach(function (p, i) {
         var fotoVal = !p.photo ? 'Tidak Ada' : (String(p.photo).indexOf('http') === 0 ? p.photo : 'Tersedia (Arsip Web/Cloud)');
-        rows1.push([i + 1, p.date || '-', p.time || '-', p.resi || '-', p.store || '-', p.courier || '-', p.product || '-', p.operator || '-', fotoVal]);
+        var rawProd = String(p.product || '-');
+        var qMatch = rawProd.match(/\(x(\d+)\)/i);
+        var qtyVal = Number(p.qty) || (qMatch ? Number(qMatch[1]) : 1);
+        var cleanProd = rawProd.replace(/\s*\(x\d+\)/gi, '').trim() || '-';
+        rows1.push([i + 1, p.date || '-', p.time || '-', p.resi || '-', p.store || '-', p.courier || '-', cleanProd, qtyVal, p.operator || '-', fotoVal]);
       });
       var ws1 = XLSX.utils.aoa_to_sheet(rows1);
-      if (qc1.length > 0) ws1['!autofilter'] = { ref: 'A1:I' + (qc1.length + 1) };
-      ws1['!cols'] = [{ wch: 5 }, { wch: 12 }, { wch: 12 }, { wch: 18 }, { wch: 22 }, { wch: 18 }, { wch: 34 }, { wch: 20 }, { wch: 22 }];
+      if (qc1.length > 0) ws1['!autofilter'] = { ref: 'A1:J' + (qc1.length + 1) };
+      ws1['!cols'] = [{ wch: 5 }, { wch: 12 }, { wch: 12 }, { wch: 18 }, { wch: 22 }, { wch: 18 }, { wch: 34 }, { wch: 8 }, { wch: 20 }, { wch: 22 }];
       XLSX.utils.book_append_sheet(wb, ws1, 'QC 1 Bukti Packing');
 
       // Sheet 2: QC 2 Validasi Kirim
-      var rows2 = [['No', 'Jam Scan', 'No. Resi', 'Tahap QC', 'Status Validasi', 'Petugas', 'Catatan']];
+      var rows2 = [['No', 'Tanggal', 'Jam Scan', 'No. Resi', 'Tahap QC', 'Status Validasi', 'Petugas', 'Catatan']];
       qc2.forEach(function (q, i) {
-        rows2.push([i + 1, q.time || '-', q.resi || '-', q.stage || 'QC 2', q.status || '-', q.checker || '-', q.notes || '-']);
+        rows2.push([i + 1, q.date || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }), q.time || '-', q.resi || '-', q.stage || 'QC 2', q.status || '-', q.checker || '-', q.notes || '-']);
       });
       var ws2 = XLSX.utils.aoa_to_sheet(rows2);
-      if (qc2.length > 0) ws2['!autofilter'] = { ref: 'A1:G' + (qc2.length + 1) };
-      ws2['!cols'] = [{ wch: 5 }, { wch: 14 }, { wch: 18 }, { wch: 18 }, { wch: 20 }, { wch: 20 }, { wch: 30 }];
+      if (qc2.length > 0) ws2['!autofilter'] = { ref: 'A1:H' + (qc2.length + 1) };
+      ws2['!cols'] = [{ wch: 5 }, { wch: 12 }, { wch: 14 }, { wch: 18 }, { wch: 18 }, { wch: 20 }, { wch: 20 }, { wch: 30 }];
       XLSX.utils.book_append_sheet(wb, ws2, 'QC 2 Validasi Kirim');
 
       XLSX.writeFile(wb, 'Backup_Data_QC1_QC2_MJA_' + new Date().toISOString().slice(0, 10) + '.xlsx');
@@ -22903,6 +22933,8 @@ window.handleSaveLiveSession = function (e) {
       var bnInput = document.getElementById('admin-cfg-banner');
       if (bnInput && cfg.bannerText !== undefined) bnInput.value = cfg.bannerText;
 
+      var qc1DateInp = document.getElementById('qc-stage1-date');
+      if (qc1DateInp && !qc1DateInp.value) qc1DateInp.value = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
       var invSel = document.getElementById('inv-store-select');
       var invInp = document.getElementById('inv-store');
       if (invSel) {
