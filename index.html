@@ -1655,6 +1655,7 @@
                         <option value="pct" selected>%</option>
                         <option value="rp">Rp</option>
                       </select>
+                    <div id="qc-stage1-stock-badge" class="mt-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-xs inline-block">Stok Update: -</div>
                     </div>
                     <input type="number" id="calc-ads-val" value="10" step="0.5" oninput="window.calculateOnlinePrice()"
                       class="w-full p-2 bg-white border border-slate-200 rounded-lg font-medium">
@@ -1667,6 +1668,7 @@
                         <option value="pct" selected>%</option>
                         <option value="rp">Rp</option>
                       </select>
+                    <div id="qc-stage1-stock-badge" class="mt-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-xs inline-block">Stok Update: -</div>
                     </div>
                     <input type="number" id="calc-voucher-val" value="2.5" step="0.5"
                       oninput="window.calculateOnlinePrice()"
@@ -2128,15 +2130,15 @@
 
                   <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Produk Spion</label>
-                    <input type="text" id="qc-stage1-product-search" oninput="window.filterQC1ProductSelect()" placeholder="🔍 Cari SKU / nama produk spion..."
+                    <input type="text" id="qc-stage1-product-search" oninput="window.filterQC1ProductSelect()" placeholder="🔍 Cari KODE atau NAMA PRODUK..."
                       class="w-full p-2 mb-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 outline-none focus:border-emerald-500">
-                    <input type="text" id="qc-stage1-product-search" oninput="window.filterQC1ProductSelect()" placeholder="🔍 Cari produk / SKU spion..." class="w-full p-2 mb-1.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-800 outline-none focus:border-emerald-500">
-                    <select id="qc-stage1-product" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 outline-none">
+                    <select id="qc-stage1-product" onchange="window.updateQC1SelectedStock && window.updateQC1SelectedStock()" class="w-full p-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 outline-none">
                       <option value="Spion Retract All New Avanza / Xenia (Set Kiri-Kanan)">Spion Retract All New Avanza / Xenia (Set Kiri-Kanan)</option>
                       <option value="Spion Retract All New Avanza / Xenia 2022+ Elektrik (Set Kiri-Kanan)">Spion Retract All New Avanza / Xenia 2022+ (Set Kiri-Kanan)</option>
                       <option value="Spion Innova Reborn Type V/Q/Venturer Chrome">Spion Innova Reborn Type V/Q/Venturer Chrome</option>
                       <option value="Spion Lipat NMAX All New Model Batman">Spion Lipat NMAX All New Model Batman</option>
                     </select>
+                    <div id="qc-stage1-stock-badge" class="mt-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-xs inline-block">Stok Update: -</div>
                     <div class="flex items-center gap-2 mt-2">
                       <input type="number" id="qc-stage1-item-qty" value="1" min="1" max="99"
                         class="w-16 p-2 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-900 text-center outline-none"
@@ -3130,6 +3132,7 @@
                       <option value="all">Semua</option>
                       <!-- 01 - 31 -->
                     </select>
+                    <div id="qc-stage1-stock-badge" class="mt-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-xs inline-block">Stok Update: -</div>
                   </div>
                   <div>
                     <label class="block text-[10px] font-semibold text-[#6B7280] mb-0.5">Bulan</label>
@@ -3149,6 +3152,7 @@
                       <option value="11">Nov</option>
                       <option value="12">Des</option>
                     </select>
+                    <div id="qc-stage1-stock-badge" class="mt-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-xs inline-block">Stok Update: -</div>
                   </div>
                   <div>
                     <label class="block text-[10px] font-semibold text-[#6B7280] mb-0.5">Tahun</label>
@@ -3160,6 +3164,7 @@
                       <option value="2026">2026</option>
                       <option value="2027">2027</option>
                     </select>
+                    <div id="qc-stage1-stock-badge" class="mt-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-xs inline-block">Stok Update: -</div>
                   </div>
                 </div>
               </div>
@@ -4603,6 +4608,7 @@
                       <option value="owner">Owner</option>
                       <option value="admin">IT Admin</option>
                     </select>
+                    <div id="qc-stage1-stock-badge" class="mt-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-xs inline-block">Stok Update: -</div>
                   </div>
                   <div>
                     <label class="block font-bold text-slate-700 mb-1">Kata Sandi *</label>
@@ -7849,6 +7855,28 @@
     }
     for (var j = 0; j < sel.options.length; j++) {
       if (sel.options[j].style.display !== 'none') { sel.selectedIndex = j; break; }
+    }
+    if (typeof window.updateQC1SelectedStock === 'function') window.updateQC1SelectedStock();
+  };
+
+  window.updateQC1SelectedStock = function () {
+    var sel = document.getElementById('qc-stage1-product');
+    var badge = document.getElementById('qc-stage1-stock-badge');
+    if (!sel || !badge) return;
+    var val = (sel.value || '').toLowerCase().trim();
+    var txt = (sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : '').toLowerCase();
+    var inv = (window.appState && window.appState.data && window.appState.data.inventory) || [];
+    var item = inv.find(function (i) {
+      return (i.sku && (i.sku.toLowerCase() === val || txt.indexOf(i.sku.toLowerCase()) !== -1)) ||
+             (i.name && (i.name.toLowerCase() === val || txt.indexOf(i.name.toLowerCase()) !== -1));
+    });
+    if (item) {
+      var st = item.stock !== undefined ? item.stock : ((item.stockA || 0) + (item.stockB || 0));
+      badge.textContent = 'Stok Update: ' + st + ' pcs (' + (item.sku || '-') + ')';
+      badge.className = 'mt-1.5 px-2.5 py-1 rounded-lg font-bold text-xs inline-block border ' +
+        (st <= 0 ? 'bg-rose-50 border-rose-300 text-rose-700' : (st < 15 ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-emerald-50 border-emerald-200 text-emerald-800'));
+    } else {
+      badge.textContent = 'Stok Update: -';
     }
   };
 
@@ -16998,6 +17026,28 @@
     for (var j = 0; j < sel.options.length; j++) {
       if (sel.options[j].style.display !== 'none') { sel.selectedIndex = j; break; }
     }
+    if (typeof window.updateQC1SelectedStock === 'function') window.updateQC1SelectedStock();
+  };
+
+  window.updateQC1SelectedStock = function () {
+    var sel = document.getElementById('qc-stage1-product');
+    var badge = document.getElementById('qc-stage1-stock-badge');
+    if (!sel || !badge) return;
+    var val = (sel.value || '').toLowerCase().trim();
+    var txt = (sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : '').toLowerCase();
+    var inv = (window.appState && window.appState.data && window.appState.data.inventory) || [];
+    var item = inv.find(function (i) {
+      return (i.sku && (i.sku.toLowerCase() === val || txt.indexOf(i.sku.toLowerCase()) !== -1)) ||
+             (i.name && (i.name.toLowerCase() === val || txt.indexOf(i.name.toLowerCase()) !== -1));
+    });
+    if (item) {
+      var st = item.stock !== undefined ? item.stock : ((item.stockA || 0) + (item.stockB || 0));
+      badge.textContent = 'Stok Update: ' + st + ' pcs (' + (item.sku || '-') + ')';
+      badge.className = 'mt-1.5 px-2.5 py-1 rounded-lg font-bold text-xs inline-block border ' +
+        (st <= 0 ? 'bg-rose-50 border-rose-300 text-rose-700' : (st < 15 ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-emerald-50 border-emerald-200 text-emerald-800'));
+    } else {
+      badge.textContent = 'Stok Update: -';
+    }
   };
 
   window.syncLocalUsersToCloud = async function () {
@@ -18831,6 +18881,28 @@
     }
     for (var j = 0; j < sel.options.length; j++) {
       if (sel.options[j].style.display !== 'none') { sel.selectedIndex = j; break; }
+    }
+    if (typeof window.updateQC1SelectedStock === 'function') window.updateQC1SelectedStock();
+  };
+
+  window.updateQC1SelectedStock = function () {
+    var sel = document.getElementById('qc-stage1-product');
+    var badge = document.getElementById('qc-stage1-stock-badge');
+    if (!sel || !badge) return;
+    var val = (sel.value || '').toLowerCase().trim();
+    var txt = (sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : '').toLowerCase();
+    var inv = (window.appState && window.appState.data && window.appState.data.inventory) || [];
+    var item = inv.find(function (i) {
+      return (i.sku && (i.sku.toLowerCase() === val || txt.indexOf(i.sku.toLowerCase()) !== -1)) ||
+             (i.name && (i.name.toLowerCase() === val || txt.indexOf(i.name.toLowerCase()) !== -1));
+    });
+    if (item) {
+      var st = item.stock !== undefined ? item.stock : ((item.stockA || 0) + (item.stockB || 0));
+      badge.textContent = 'Stok Update: ' + st + ' pcs (' + (item.sku || '-') + ')';
+      badge.className = 'mt-1.5 px-2.5 py-1 rounded-lg font-bold text-xs inline-block border ' +
+        (st <= 0 ? 'bg-rose-50 border-rose-300 text-rose-700' : (st < 15 ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-emerald-50 border-emerald-200 text-emerald-800'));
+    } else {
+      badge.textContent = 'Stok Update: -';
     }
   };
 
