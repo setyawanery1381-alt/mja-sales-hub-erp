@@ -8748,11 +8748,27 @@
           window.showToast('Kamera ' + ((window.qcCameraFacingMode === 'environment') ? 'belakang' : 'depan') + ' HP berhasil aktif!', 'success');
           window.runAutoBarcodeScanLoop();
         }).catch(function (err) {
-          console.warn('Gagal akses kamera hardware:', err);
-          if (placeholder) {
-            placeholder.classList.remove('hidden');
-            var desc = document.getElementById('qc-placeholder-desc');
-            if (desc) desc.textContent = 'Izin kamera dibutuhkan. Silakan klik tombol di bawah atau izinkan di browser Anda.';
+          console.warn('Gagal akses kamera dengan constraint, coba fallback video:true:', err);
+          navigator.mediaDevices.getUserMedia({ video: true, audio: false }).then(function (stream) {
+            window.qcCameraStream = stream;
+            window.isQCCameraActive = true;
+            video.srcObject = stream;
+            var playPromise = video.play();
+            if (playPromise !== undefined) playPromise.catch(function () {});
+            if (placeholder) placeholder.classList.add('hidden');
+            if (statusText) statusText.textContent = 'KAMERA AKTIF';
+            if (btnText) btnText.textContent = 'Stop Cam';
+            window.showToast('Kamera berhasil aktif!', 'success');
+            window.runAutoBarcodeScanLoop();
+          }).catch(function (err2) {
+            console.warn('Gagal akses kamera hardware:', err2);
+            if (placeholder) {
+              placeholder.classList.remove('hidden');
+              var desc = document.getElementById('qc-placeholder-desc');
+              if (desc) desc.textContent = 'Izin kamera dibutuhkan (' + (err2.name || 'Error') + '). Izinkan kamera di pengaturan browser Anda.';
+            }
+            window.showToast('❌ Kamera gagal dibuka: ' + (err2.message || err2.name || 'Izin kamera ditolak'), 'error');
+          });
           }
           window.showToast('Klik "Nyalakan Kamera HP" dan izinkan akses kamera di browser Anda', 'info');
         });
