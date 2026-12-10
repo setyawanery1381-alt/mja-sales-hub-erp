@@ -2404,7 +2404,7 @@
                 </form>
 
                 <!-- Quick Testing Buttons for Client Test Cases -->
-                <div class="pt-2 border-t border-slate-100 space-y-2">
+                <div class="hidden pt-2 border-t border-slate-100 space-y-2">
                   <span class="text-[11px] font-bold text-slate-400 block uppercase">Uji Coba Kasus Klien:</span>
                   <div class="grid grid-cols-1 gap-1.5 text-xs">
                     <button type="button" onclick="window.quickQCScan('CM75705456362')" class="p-2 text-left rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 font-bold flex items-center justify-between transition-all active:scale-95">
@@ -10593,13 +10593,33 @@
         else badge = '<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800">⛔ Cancel Dicegah</span>';
 
         var dateSub = l.date ? '<div class="text-[10px] text-slate-400">' + l.date + '</div>' : '';
+        var canDelQc2 = (window.appState && (window.appState.currentRole === 'admin' || window.appState.currentRole === 'owner'));
+        var origIdx = (window.appState && window.appState.data && Array.isArray(window.appState.data.qcLogs)) ? window.appState.data.qcLogs.indexOf(l) : -1;
+        var delBtnHtml = (canDelQc2 && origIdx !== -1) ? ' <button type="button" onclick="window.deleteQC2Log(' + origIdx + ')" class="ml-1.5 px-1.5 py-0.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded text-[10px] font-bold cursor-pointer" title="Hapus Log QC 2">🗑️</button>' : '';
         tr.innerHTML = '<td class="p-2.5 text-slate-500 font-mono whitespace-nowrap">' + (l.time || '-') + dateSub + '</td>' +
           '<td class="p-2.5 font-mono font-bold text-slate-800">' + (l.resi || '-') + '<br><span class="text-[10px] text-indigo-600 font-sans font-medium">' + (l.product || '-') + '</span></td>' +
           '<td class="p-2.5 text-slate-600">' + (l.store || '-') + (l.courier ? '<div class="text-[10px] font-mono text-slate-400">' + l.courier + '</div>' : '') + '</td>' +
           '<td class="p-2.5">' + badge + '</td>' +
-          '<td class="p-2.5 font-semibold text-slate-700">' + (l.action || '-') + '</td>';
+          '<td class="p-2.5 font-semibold text-slate-700">' + (l.action || '-') + delBtnHtml + '</td>';
         tbody.appendChild(tr);
       });
+    };
+
+    window.deleteQC2Log = async function (idx) {
+      var list = (window.appState && window.appState.data && window.appState.data.qcLogs) || [];
+      var item = list[idx];
+      if (!item) return;
+      if (!confirm('Hapus riwayat scan QC 2 untuk resi "' + (item.resi || '-') + '"?')) return;
+      list.splice(idx, 1);
+      try {
+        localStorage.setItem('mja_qc_logs', JSON.stringify(list.slice(0, 100)));
+        localStorage.setItem('mja_clean_qcLogs', JSON.stringify(list.slice(0, 100)));
+      } catch (e) {}
+      if (window.sbClient && item.id) {
+        try { await window.sbClient.from('qc_logs').delete().eq('qc_code', item.id); } catch (err) {}
+      }
+      if (typeof window.renderQCLogs === 'function') window.renderQCLogs();
+      if (typeof window.showToast === 'function') window.showToast('🗑️ Riwayat QC 2 berhasil dihapus!', 'success');
     };
 
     // =========================================================================
