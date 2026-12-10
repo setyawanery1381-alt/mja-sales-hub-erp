@@ -6824,9 +6824,9 @@
       data: {
         stores: [
           // ONLINE MJA - TIKTOK
-          { id: 'MJA-TT-1', name: 'AXOO PART - TikTok', group: 'ONLINE MJA', platform: 'tiktok', fee: 9.5, active: true },
+          { id: 'MJA-TT-1', name: 'Axoo Part Tiktok', group: 'ONLINE MJA', platform: 'tiktok', fee: 9.5, active: true },
           { id: 'MJA-TT-2', name: 'Jejak - TikTok', group: 'ONLINE MJA', platform: 'tiktok', fee: 9.5, active: true },
-          { id: 'MJA-TT-3', name: 'M.Blkg - TikTok', group: 'ONLINE MJA', platform: 'tiktok', fee: 9.5, active: true },
+          { id: 'MJA-TT-3', name: 'Mata Belakang - TikTok', group: 'ONLINE MJA', platform: 'tiktok', fee: 9.5, active: true },
           { id: 'MJA-TT-4', name: 'MJA - TikTok', group: 'ONLINE MJA', platform: 'tiktok', fee: 9.5, active: true },
           { id: 'MJA-TT-5', name: 'Woles - TikTok', group: 'ONLINE MJA', platform: 'tiktok', fee: 9.5, active: true },
           // ONLINE MJA - SHOPEE
@@ -6837,17 +6837,17 @@
           { id: 'MJA-SP-5', name: 'AXOO PART - Shopee', group: 'ONLINE MJA', platform: 'shopee', fee: 9.5, active: true },
           { id: 'MJA-SP-6', name: 'Garuda - Shopee', group: 'ONLINE MJA', platform: 'shopee', fee: 9.5, active: true },
           { id: 'MJA-SP-7', name: 'MJA - Shopee', group: 'ONLINE MJA', platform: 'shopee', fee: 9.5, active: true },
-          // ONLINE HOT 38
-          { id: 'HOT38-1', name: 'Suling.motor', group: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
-          { id: 'HOT38-2', name: 'Merdeka.oil', group: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
-          { id: 'HOT38-3', name: '53 Store', group: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
-          { id: 'HOT38-4', name: 'DJP', group: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
-          { id: 'HOT38-5', name: 'M18.Part', group: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
-          { id: 'HOT38-6', name: 'Hot53Bali', group: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
-          { id: 'HOT38-7', name: 'Toko Swalayan', group: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
-          { id: 'HOT38-8', name: 'Markas.Part', group: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
-          { id: 'HOT38-9', name: 'Pakis.motor', group: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
-          { id: 'HOT38-10', name: 'Absolutely53', group: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true }
+          // ONLINE HOT 53
+          { id: 'HOT38-1', name: 'Suling.motor', group: 'ONLINE HOT 53', platform: 'shopee', fee: 9.5, active: true },
+          { id: 'HOT38-2', name: 'Merdeka.oil', group: 'ONLINE HOT 53', platform: 'shopee', fee: 9.5, active: true },
+          { id: 'HOT38-3', name: '53 Store', group: 'ONLINE HOT 53', platform: 'shopee', fee: 9.5, active: true },
+          { id: 'HOT38-4', name: 'DJP', group: 'ONLINE HOT 53', platform: 'shopee', fee: 9.5, active: true },
+          { id: 'HOT38-5', name: 'M18.Part', group: 'ONLINE HOT 53', platform: 'shopee', fee: 9.5, active: true },
+          { id: 'HOT38-6', name: 'Hot53Bali', group: 'ONLINE HOT 53', platform: 'shopee', fee: 9.5, active: true },
+          { id: 'HOT38-7', name: 'Toko Swalayan', group: 'ONLINE HOT 53', platform: 'shopee', fee: 9.5, active: true },
+          { id: 'HOT38-8', name: 'Markas.Part', group: 'ONLINE HOT 53', platform: 'shopee', fee: 9.5, active: true },
+          { id: 'HOT38-9', name: 'Pakis.motor', group: 'ONLINE HOT 53', platform: 'shopee', fee: 9.5, active: true },
+          { id: 'HOT38-10', name: 'Absolutely53', group: 'ONLINE HOT 53', platform: 'shopee', fee: 9.5, active: true }
         ],
         liveSessions: [],
         qcProofPhotos: [],
@@ -10051,7 +10051,7 @@
         // Search filter
         if (search && String(o.id || '').toLowerCase().indexOf(search) === -1 && String(o.resi || '').toLowerCase().indexOf(search) === -1 && String(o.product || o.sku || '').toLowerCase().indexOf(search) === -1) return;
         // Store filter
-        if (storeFilter === 'ONLINE MJA' || storeFilter === 'ONLINE HOT 38') {
+        if (storeFilter === 'ONLINE MJA' || storeFilter === 'ONLINE HOT 53') {
           var grpMatch = (window.MJA_MASTER_STORES || []).some(function (ms) { return ms.group === storeFilter && ms.name === o.store; });
           if (!grpMatch) return;
         } else if (storeFilter !== 'all' && o.store !== storeFilter) return;
@@ -16204,7 +16204,7 @@
       if (store === 'ONLINE MJA') {
           var mjaList = ['axoo part - tiktok','jejak - tiktok','m.blkg - tiktok','mja - tiktok','woles - tiktok','bumi - shopee','woles - shopee','jahe - shopee','dalan - shopee','axoo part - shopee','garuda - shopee','mja - shopee'];
           if (mjaList.indexOf(String(it.store || '').toLowerCase()) === -1) return false;
-        } else if (store === 'ONLINE HOT 38') {
+        } else if (store === 'ONLINE HOT 53') {
           var hotList = ['suling.motor','merdeka.oil','53 store','djp','m18.part','hot53bali','toko swalayan','markas.part','pakis.motor','absolutely53'];
           if (hotList.indexOf(String(it.store || '').toLowerCase()) === -1) return false;
         } else if (store !== 'all' && it.store !== store) return false;
@@ -16963,9 +16963,9 @@
 
   // 2. SISTEM PENGGUNA & AUTENTIKASI DENGAN NIK DAN PASSWORD 123456
   window.MJA_MASTER_STORES = [
-    { id: 'MJA-TT-1', name: 'AXOO PART - TikTok', group: 'ONLINE MJA', optgroup: 'ONLINE MJA - TIKTOK', platform: 'tiktok', fee: 9.5, active: true },
+    { id: 'MJA-TT-1', name: 'Axoo Part Tiktok', group: 'ONLINE MJA', optgroup: 'ONLINE MJA - TIKTOK', platform: 'tiktok', fee: 9.5, active: true },
     { id: 'MJA-TT-2', name: 'Jejak - TikTok', group: 'ONLINE MJA', optgroup: 'ONLINE MJA - TIKTOK', platform: 'tiktok', fee: 9.5, active: true },
-    { id: 'MJA-TT-3', name: 'M.Blkg - TikTok', group: 'ONLINE MJA', optgroup: 'ONLINE MJA - TIKTOK', platform: 'tiktok', fee: 9.5, active: true },
+    { id: 'MJA-TT-3', name: 'Mata Belakang - TikTok', group: 'ONLINE MJA', optgroup: 'ONLINE MJA - TIKTOK', platform: 'tiktok', fee: 9.5, active: true },
     { id: 'MJA-TT-4', name: 'MJA - TikTok', group: 'ONLINE MJA', optgroup: 'ONLINE MJA - TIKTOK', platform: 'tiktok', fee: 9.5, active: true },
     { id: 'MJA-TT-5', name: 'Woles - TikTok', group: 'ONLINE MJA', optgroup: 'ONLINE MJA - TIKTOK', platform: 'tiktok', fee: 9.5, active: true },
     { id: 'MJA-SP-1', name: 'Bumi - Shopee', group: 'ONLINE MJA', optgroup: 'ONLINE MJA - SHOPEE', platform: 'shopee', fee: 9.5, active: true },
@@ -16975,16 +16975,16 @@
     { id: 'MJA-SP-5', name: 'AXOO PART - Shopee', group: 'ONLINE MJA', optgroup: 'ONLINE MJA - SHOPEE', platform: 'shopee', fee: 9.5, active: true },
     { id: 'MJA-SP-6', name: 'Garuda - Shopee', group: 'ONLINE MJA', optgroup: 'ONLINE MJA - SHOPEE', platform: 'shopee', fee: 9.5, active: true },
     { id: 'MJA-SP-7', name: 'MJA - Shopee', group: 'ONLINE MJA', optgroup: 'ONLINE MJA - SHOPEE', platform: 'shopee', fee: 9.5, active: true },
-    { id: 'HOT38-1', name: 'Suling.motor', group: 'ONLINE HOT 38', optgroup: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
-    { id: 'HOT38-2', name: 'Merdeka.oil', group: 'ONLINE HOT 38', optgroup: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
-    { id: 'HOT38-3', name: '53 Store', group: 'ONLINE HOT 38', optgroup: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
-    { id: 'HOT38-4', name: 'DJP', group: 'ONLINE HOT 38', optgroup: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
-    { id: 'HOT38-5', name: 'M18.Part', group: 'ONLINE HOT 38', optgroup: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
-    { id: 'HOT38-6', name: 'Hot53Bali', group: 'ONLINE HOT 38', optgroup: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
-    { id: 'HOT38-7', name: 'Toko Swalayan', group: 'ONLINE HOT 38', optgroup: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
-    { id: 'HOT38-8', name: 'Markas.Part', group: 'ONLINE HOT 38', optgroup: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
-    { id: 'HOT38-9', name: 'Pakis.motor', group: 'ONLINE HOT 38', optgroup: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true },
-    { id: 'HOT38-10', name: 'Absolutely53', group: 'ONLINE HOT 38', optgroup: 'ONLINE HOT 38', platform: 'shopee', fee: 9.5, active: true }
+    { id: 'HOT38-1', name: 'Suling.motor', group: 'ONLINE HOT 53', optgroup: 'ONLINE HOT 53', platform: 'shopee', fee: 9.5, active: true },
+    { id: 'HOT38-2', name: 'Merdeka.oil', group: 'ONLINE HOT 53', optgroup: 'ONLINE HOT 53', platform: 'shopee', fee: 9.5, active: true },
+    { id: 'HOT38-3', name: '53 Store', group: 'ONLINE HOT 53', optgroup: 'ONLINE HOT 53', platform: 'shopee', fee: 9.5, active: true },
+    { id: 'HOT38-4', name: 'DJP', group: 'ONLINE HOT 53', optgroup: 'ONLINE HOT 53', platform: 'shopee', fee: 9.5, active: true },
+    { id: 'HOT38-5', name: 'M18.Part', group: 'ONLINE HOT 53', optgroup: 'ONLINE HOT 53', platform: 'shopee', fee: 9.5, active: true },
+    { id: 'HOT38-6', name: 'Hot53Bali', group: 'ONLINE HOT 53', optgroup: 'ONLINE HOT 53', platform: 'shopee', fee: 9.5, active: true },
+    { id: 'HOT38-7', name: 'Toko Swalayan', group: 'ONLINE HOT 53', optgroup: 'ONLINE HOT 53', platform: 'shopee', fee: 9.5, active: true },
+    { id: 'HOT38-8', name: 'Markas.Part', group: 'ONLINE HOT 53', optgroup: 'ONLINE HOT 53', platform: 'shopee', fee: 9.5, active: true },
+    { id: 'HOT38-9', name: 'Pakis.motor', group: 'ONLINE HOT 53', optgroup: 'ONLINE HOT 53', platform: 'shopee', fee: 9.5, active: true },
+    { id: 'HOT38-10', name: 'Absolutely53', group: 'ONLINE HOT 53', optgroup: 'ONLINE HOT 53', platform: 'shopee', fee: 9.5, active: true }
   ];
 
   window.resolveStoreAlias = function (rawName) {
@@ -17011,7 +17011,7 @@
     var resolved = window.resolveStoreAlias(storeName);
     var ms = (window.MJA_MASTER_STORES || []).find(function (s) { return s.name === resolved; });
     if (ms && ms.group === 'ONLINE MJA') return 'Online MJA';
-    if (ms && ms.group === 'ONLINE HOT 38') return 'Online HOT 38';
+    if (ms && ms.group === 'ONLINE HOT 53') return 'Online HOT 38';
     return 'Marketplace Reguler';
   };
 
@@ -17020,7 +17020,7 @@
     var cur = selectEl.value || 'all';
     var h = includeAll ? '<option value="all">Semua Toko (24 Akun)</option>' : '';
     h += '<optgroup label="OFFICIAL"><option value="Shopee Official">Shopee Official</option><option value="TikTok Official">TikTok Official</option></optgroup>';
-    ['ONLINE MJA', 'ONLINE HOT 38'].forEach(function (grp) {
+    ['ONLINE MJA', 'ONLINE HOT 53'].forEach(function (grp) {
       h += '<optgroup label="' + grp + '">';
       if (includeAll) h += '<option value="' + grp + '">Semua ' + grp + '</option>';
       window.MJA_MASTER_STORES.filter(function (s) { return s.group === grp; }).forEach(function (s) {
@@ -20477,7 +20477,7 @@ window.handleSaveLiveSession = function (e) {
     }
 
     var filteredSessions = liveSessions.filter(function (s) {
-      if (storeFilter === 'ONLINE MJA' || storeFilter === 'ONLINE HOT 38') { if (!(window.MJA_MASTER_STORES || []).some(function(ms){ return ms.group === storeFilter && ms.name === window.resolveStoreAlias(s.store); })) return false; } else if (storeFilter === 'shopee' && (s.store || '').toLowerCase().indexOf('shopee') === -1) return false; else if (storeFilter !== 'all' && storeFilter !== 'tiktok' && window.resolveStoreAlias(s.store) !== storeFilter) return false;
+      if (storeFilter === 'ONLINE MJA' || storeFilter === 'ONLINE HOT 53') { if (!(window.MJA_MASTER_STORES || []).some(function(ms){ return ms.group === storeFilter && ms.name === window.resolveStoreAlias(s.store); })) return false; } else if (storeFilter === 'shopee' && (s.store || '').toLowerCase().indexOf('shopee') === -1) return false; else if (storeFilter !== 'all' && storeFilter !== 'tiktok' && window.resolveStoreAlias(s.store) !== storeFilter) return false;
       if (storeFilter === 'tiktok' && (s.store || '').toLowerCase().indexOf('tiktok') === -1) return false;
 
       var sDate = window.cleanWibDate ? window.cleanWibDate(s.date) : (s.date || '').slice(0, 10);
@@ -20497,7 +20497,7 @@ window.handleSaveLiveSession = function (e) {
     });
 
     var filteredOrders = orders.filter(function (o) {
-      if (storeFilter === 'ONLINE MJA' || storeFilter === 'ONLINE HOT 38') { if (!(window.MJA_MASTER_STORES || []).some(function(ms){ return ms.group === storeFilter && ms.name === (o.akunToko || window.resolveStoreAlias(o.buyer || o.store)); })) return false; } else if (storeFilter === 'shopee' && (o.channel || o.store || '').toLowerCase().indexOf('shopee') === -1) return false; else if (storeFilter !== 'all' && storeFilter !== 'tiktok' && (o.akunToko || window.resolveStoreAlias(o.buyer || o.store)) !== storeFilter) return false;
+      if (storeFilter === 'ONLINE MJA' || storeFilter === 'ONLINE HOT 53') { if (!(window.MJA_MASTER_STORES || []).some(function(ms){ return ms.group === storeFilter && ms.name === (o.akunToko || window.resolveStoreAlias(o.buyer || o.store)); })) return false; } else if (storeFilter === 'shopee' && (o.channel || o.store || '').toLowerCase().indexOf('shopee') === -1) return false; else if (storeFilter !== 'all' && storeFilter !== 'tiktok' && (o.akunToko || window.resolveStoreAlias(o.buyer || o.store)) !== storeFilter) return false;
       if (storeFilter === 'tiktok' && (o.channel || o.store || '').toLowerCase().indexOf('tiktok') === -1) return false;
 
       var oDate = window.cleanWibDate ? window.cleanWibDate(o.date) : (o.date || '').slice(0, 10);
