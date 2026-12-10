@@ -18417,6 +18417,11 @@
         prevM.setMonth(prevM.getMonth() - 1);
         var pYm = prevM.toISOString().slice(0, 7);
         if (itemDate.slice(0, 7) !== pYm) return false;
+      } else if (period === 'custom') {
+        var dS = document.getElementById('sd-date-start') ? document.getElementById('sd-date-start').value : '';
+        var dE = document.getElementById('sd-date-end') ? document.getElementById('sd-date-end').value : '';
+        if (dS && itemDate < dS) return false;
+        if (dE && itemDate > dE) return false;
       }
 
       if (channel !== 'all' && it.source !== channel) return false;
