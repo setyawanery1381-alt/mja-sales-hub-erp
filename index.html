@@ -10050,12 +10050,17 @@
 
       orders.forEach(function (o) {
         // Search filter
-        if (search && String(o.id || '').toLowerCase().indexOf(search) === -1 && String(o.resi || '').toLowerCase().indexOf(search) === -1 && String(o.product || o.sku || '').toLowerCase().indexOf(search) === -1) return;
+        if (search && String(o.id || '').toLowerCase().indexOf(search) === -1 && String(o.resi || '').toLowerCase().indexOf(search) === -1 && String(o.product || o.sku || '').toLowerCase().indexOf(search) === -1 && String(o.buyer || '').toLowerCase().indexOf(search) === -1 && String(o.store || '').toLowerCase().indexOf(search) === -1) return;
         // Store filter
         if (storeFilter === 'ONLINE MJA' || storeFilter === 'ONLINE HOT 53') {
           var grpMatch = (window.MJA_MASTER_STORES || []).some(function (ms) { return ms.group === storeFilter && ms.name === o.store; });
-          if (!grpMatch) return;
-        } else if (storeFilter !== 'all' && o.store !== storeFilter) return;
+          if (!grpMatch && o.store !== storeFilter && o.channel !== storeFilter) return;
+        } else if (storeFilter !== 'all') {
+          var sfNorm = storeFilter.toLowerCase().replace(/\./g, ' ').trim();
+          var stNorm = String(o.store || '').toLowerCase().replace(/\./g, ' ');
+          var byNorm = String(o.buyer || '').toLowerCase().replace(/\./g, ' ');
+          if (stNorm.indexOf(sfNorm) === -1 && byNorm.indexOf(sfNorm) === -1) return;
+        }
         // Courier filter
         if (courierFilter === 'exclude_instant' && o.isInstant) return;
         if (courierFilter === 'only_instant' && !o.isInstant) return;
@@ -10101,8 +10106,10 @@
         }
         printBtn += '<button type="button" onclick="window.deleteOrderOrInvoice(\'' + o.id + '\')" class="ml-1 px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded text-[11px] font-bold cursor-pointer" title="Hapus Order / Invoice">🗑️</button>';
 
+        var ordTime = o.time || (o.createdAt ? new Date(o.createdAt).toLocaleTimeString('id-ID', { hour12: false, timeZone: 'Asia/Jakarta' }).replace(/\./g, ':') + ' WIB' : '');
+        var ordDtLabel = (o.date ? (window.cleanWibDate ? window.cleanWibDate(o.date) : o.date) : '') + (ordTime ? ' ' + ordTime : '');
         tr.innerHTML = '<td class="p-3"><input type="checkbox" class="order-checkbox" value="' + o.id + '" ' + (o.isInstant || o.status === 'cancelled' ? 'disabled' : '') + '></td>' +
-          '<td class="p-3 font-mono font-bold text-stone-900">' + o.id + '<br><span class="text-[10px] text-stone-500 font-normal">' + (o.buyer || '-') + '</span></td>' +
+          '<td class="p-3 font-mono font-bold text-stone-900">' + o.id + '<br><span class="text-[10px] text-stone-500 font-normal">' + (o.buyer || '-') + '</span>' + (ordDtLabel ? '<div class="text-[10px] text-slate-400 font-normal">' + ordDtLabel + '</div>' : '') + '</td>' +
           '<td class="p-3"><span class="font-bold text-stone-800">' + o.store + '</span><br><span class="text-[10px] text-stone-500">' + (o.branch || 'Cabang A') + '</span></td>' +
           '<td class="p-3 font-mono text-stone-700 font-bold">' + o.resi + '<br><span class="text-[10px] text-stone-500 font-sans font-medium">' + o.courier + '</span></td>' +
           '<td class="p-3">' + (o.isInstant ? '<span class="px-2 py-0.5 bg-rose-100 text-rose-700 rounded text-[10px] font-bold">KILAT (Dilewati)</span>' : '<span class="px-2 py-0.5 bg-stone-100 text-stone-700 rounded text-[10px] font-medium">Reguler/Cargo</span>') + '</td>' +
