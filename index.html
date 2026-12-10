@@ -10615,9 +10615,18 @@
         localStorage.setItem('mja_qc_logs', JSON.stringify(list.slice(0, 100)));
         localStorage.setItem('mja_clean_qcLogs', JSON.stringify(list.slice(0, 100)));
       } catch (e) {}
-      if (window.sbClient && item.id) {
-        try { await window.sbClient.from('qc_logs').delete().eq('qc_code', item.id); } catch (err) {}
+      if (window.sbClient) {
+        try {
+          if (item.id) await window.sbClient.from('qc_logs').delete().eq('qc_code', item.id);
+          else if (item.resi) await window.sbClient.from('qc_logs').delete().eq('resi_no', item.resi);
+        } catch (err) {}
       }
+      try {
+        var delIds = JSON.parse(localStorage.getItem('mja_deleted_qc2_ids') || '[]');
+        if (item.id) delIds.push(String(item.id));
+        if (item.resi) delIds.push(String(item.resi) + '|' + String(item.time || ''));
+        localStorage.setItem('mja_deleted_qc2_ids', JSON.stringify(delIds.slice(-200)));
+      } catch (eD) {}
       if (typeof window.renderQCLogs === 'function') window.renderQCLogs();
       if (typeof window.showToast === 'function') window.showToast('🗑️ Riwayat QC 2 berhasil dihapus!', 'success');
     };
@@ -21823,7 +21832,10 @@ window.handleSaveLiveSession = function (e) {
                 };
               });
               var curQc = Array.isArray(window.appState.data.qcLogs) ? window.appState.data.qcLogs : [];
+              var delQcIds = [];
+              try { delQcIds = JSON.parse(localStorage.getItem('mja_deleted_qc2_ids') || '[]'); } catch (eDq) {}
               mappedQc.forEach(function (mq) {
+                if (delQcIds.indexOf(String(mq.id)) !== -1 || delQcIds.indexOf(String(mq.resi) + '|' + String(mq.time || '')) !== -1) return;
                 var idx = curQc.findIndex(function (cq) { return (cq.resi && cq.resi === mq.resi) || (cq.id && cq.id === mq.id); });
                 if (idx !== -1) curQc[idx] = Object.assign({}, curQc[idx], mq);
                 else curQc.unshift(mq);
