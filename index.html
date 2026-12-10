@@ -23003,6 +23003,8 @@ window.handleSaveLiveSession = function (e) {
             if (prodLabel === '-') prodLabel = invMatch.name || invMatch.sku;
           }
         }
+        var effText = (r.effect || r.action || '-');
+        if (String(effText).indexOf('Karantina Gudang') !== -1 || r.condition === 'restock_good') effText = 'Stok Bertambah (+' + (Number(r.qty) || 1) + ') — Layak Jual';
         rows.push([
           idx + 1,
           r.date || r.time || '-',
@@ -23010,7 +23012,7 @@ window.handleSaveLiveSession = function (e) {
           prodLabel,
           r.condition || r.status || '-',
           nom,
-          r.effect || r.action || '-',
+          effText,
           r.notes || '-'
         ]);
       });
