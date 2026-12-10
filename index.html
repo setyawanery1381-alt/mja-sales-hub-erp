@@ -22840,22 +22840,27 @@ window.handleSaveLiveSession = function (e) {
       var orders = (window.appState && window.appState.data && window.appState.data.orders) || [];
       var qc1 = (window.appState && window.appState.data && window.appState.data.qcProofPhotos) || [];
       var inv = (window.appState && window.appState.data && window.appState.data.inventory) || [];
-      var rows = [['No', 'Waktu', 'No. Resi', 'Kondisi', 'Nominal Retur (Rp)', 'Efek ke Stok & Omset', 'Catatan']];
+      var rows = [['No', 'Waktu', 'No. Resi', 'Produk', 'Kondisi', 'Nominal Retur (Rp)', 'Efek ke Stok & Omset', 'Catatan']];
       list.forEach(function (r, idx) {
         var matched = orders.find(function (o) { return o.resi === r.resi || o.id === r.resi || o.orderNo === r.resi; });
+        var qMatch = qc1.find(function (p) { return p.resi === r.resi; });
+        var prodLabel = (matched && matched.product) || (qMatch && qMatch.product) || r.sku || '-';
         var nom = Number(r.nominal || r.total || (matched ? matched.total : 0)) || 0;
         if (!nom) {
-          var qMatch = qc1.find(function (p) { return p.resi === r.resi; });
           var pName = qMatch ? String(qMatch.product || '').replace(/\s*\(x\d+\)\s*$/i, '').trim().toLowerCase() : '';
           var invMatch = inv.find(function (i) {
             return (r.sku && i.sku === r.sku) || (pName && String(i.name || '').toLowerCase() === pName);
           });
-          if (invMatch) nom = (Number(invMatch.price) || 0) * (Number(r.qty) || 1);
+          if (invMatch) {
+            nom = (Number(invMatch.price) || 0) * (Number(r.qty) || 1);
+            if (prodLabel === '-') prodLabel = invMatch.name || invMatch.sku;
+          }
         }
         rows.push([
           idx + 1,
           r.date || r.time || '-',
           r.resi || '-',
+          prodLabel,
           r.condition || r.status || '-',
           nom,
           r.effect || r.action || '-',
@@ -22863,8 +22868,8 @@ window.handleSaveLiveSession = function (e) {
         ]);
       });
       var ws = XLSX.utils.aoa_to_sheet(rows);
-      ws['!autofilter'] = { ref: 'A1:G' + (list.length + 1) };
-      ws['!cols'] = [{ wch: 5 }, { wch: 20 }, { wch: 20 }, { wch: 18 }, { wch: 18 }, { wch: 30 }, { wch: 28 }];
+      ws['!autofilter'] = { ref: 'A1:H' + (list.length + 1) };
+      ws['!cols'] = [{ wch: 5 }, { wch: 20 }, { wch: 20 }, { wch: 28 }, { wch: 18 }, { wch: 18 }, { wch: 30 }, { wch: 28 }];
       var wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Data Retur');
       XLSX.writeFile(wb, 'Laporan_Retur_MJA_' + new Date().toISOString().slice(0, 10) + '.xlsx');
