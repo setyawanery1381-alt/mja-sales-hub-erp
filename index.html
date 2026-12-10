@@ -21809,7 +21809,11 @@ window.handleSaveLiveSession = function (e) {
 
             // E. QC Logs
             var qcRes = await sb.from('qc_logs').select('*').order('created_at', { ascending: false }).limit(250);
-            if (!qcRes.error && Array.isArray(qcRes.data) && qcRes.data.length > 0) {
+            if (!qcRes.error && Array.isArray(qcRes.data)) {
+              if (qcRes.data.length === 0) {
+                window.appState.data.qcLogs = [];
+                try { localStorage.setItem('mja_qc_logs', '[]'); localStorage.setItem('mja_clean_qcLogs', '[]'); } catch (e0) {}
+              } else {
               var mappedQc = qcRes.data.map(function (r) {
                 var meta = {};
                 try {
@@ -21842,6 +21846,7 @@ window.handleSaveLiveSession = function (e) {
                 else curQc.unshift(mq);
               });
               window.appState.data.qcLogs = curQc;
+              }
             }
 
             // F. Returns
