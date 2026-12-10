@@ -8291,7 +8291,8 @@
       }
 
       var resi = document.getElementById('qc-stage1-resi').value.trim() || 'RESI-DRAFT-' + Date.now();
-      var store = document.getElementById('qc-stage1-store').textContent;
+      var _stEl1 = document.getElementById('qc-stage1-store');
+      var store = _stEl1 ? (_stEl1.value || _stEl1.textContent) : '';
       var courier = document.getElementById('qc-stage1-courier').textContent;
       var user = window.appState.currentUser || { name: 'Petugas Gudang' };
       var opName = user.name || user.email.split('@')[0];
@@ -8445,7 +8446,8 @@
     window.handleStage1Submit = function (e) {
       e.preventDefault();
       var resi = document.getElementById('qc-stage1-resi').value.trim().toUpperCase();
-      var store = document.getElementById('qc-stage1-store').textContent || window.getActiveStoreName();
+      var _stEl2 = document.getElementById('qc-stage1-store');
+      var store = (_stEl2 && (_stEl2.value || _stEl2.textContent)) || window.getActiveStoreName();
       var courier = document.getElementById('qc-stage1-courier').textContent;
       var product = document.getElementById('qc-stage1-product').value;
       // BUG2 FIX: Ambil qty dari input atau dari daftar multi-produk yang ditambahkan
