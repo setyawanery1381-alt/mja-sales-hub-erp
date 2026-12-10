@@ -4310,7 +4310,7 @@
                   <option value="live">Live Streaming</option>
                   <option value="marketplace">Marketplace Reguler</option>
                   <option value="online_mja">Online MJA</option>
-                  <option value="online_hot38">Online HOT 38</option>
+                  <option value="online_hot38">Online HOT 53</option>
                 </select>
               </div>
               <div>
@@ -22878,7 +22878,10 @@ window.handleSaveLiveSession = function (e) {
         return String(a.store || '').localeCompare(String(b.store || ''));
       });
       var targetLabel = (storeFilter && storeFilter !== 'all') ? storeFilter.toUpperCase() : 'HOT 53';
-      var invNo = '001/INV/MJA-' + targetLabel.replace(/\s+/g, '') + '/' + (new Date().getMonth() + 1) + '/' + new Date().getFullYear();
+      var defaultInvNo = '001/INV/MJA-' + targetLabel.replace(/\s+/g, '') + '/' + (new Date().getMonth() + 1) + '/' + new Date().getFullYear();
+      var customInvNo = prompt('Masukkan No. Invoice (atau klik OK untuk pakai nomor otomatis):', defaultInvNo);
+      if (customInvNo === null) return;
+      var invNo = customInvNo.trim() || defaultInvNo;
       var tglStr = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
       var jamStr = new Date().toLocaleTimeString('id-ID', { hour12: false, timeZone: 'Asia/Jakarta' }).replace(/\./g, ':') + ' WIB';
       var makerName = (window.appState && window.appState.currentUser && window.appState.currentUser.name) || 'Admin MJA';
