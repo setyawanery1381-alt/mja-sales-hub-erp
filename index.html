@@ -22524,7 +22524,7 @@ window.handleSaveLiveSession = function (e) {
 
       if (typeof XLSX !== 'undefined') {
         var aoa = [
-          ['Tanggal', 'Jam', 'NO REFERENSI', 'SALURAN', 'AKUN TOKO', 'HOST / OPERATOR', 'SKU SPION', 'NAMA PRODUK', 'QTY (PCS)', 'HARGA SATUAN (RP)', 'TOTAL VALUE (RP)', 'STATUS', 'KETERANGAN']
+          ['Tanggal', 'Jam', 'NO REFERENSI', 'SALURAN', 'AKUN TOKO', 'HOST / OPERATOR', 'KODE PRODUK', 'NAMA PRODUK', 'QTY (PCS)', 'HARGA SATUAN (RP)', 'TOTAL', 'STATUS', 'KETERANGAN']
         ];
         rawItems.forEach(function (it) {
           var dCol = window.cleanWibDate ? window.cleanWibDate(it.date) : String(it.date || '').slice(0, 10);
