@@ -12716,6 +12716,13 @@
     window.handleReturSubmit = function (e) {
       e.preventDefault();
       var resi = document.getElementById('retur-resi-input').value.trim();
+      if (/^\d{3}$/.test(resi)) {
+        var invMatch3 = (window.appState && window.appState.data && window.appState.data.orders || []).find(function (o) {
+          var oid = String(o.id || o.orderNo || '');
+          return oid.slice(-4) === ('-' + resi) || oid.slice(-3) === resi;
+        });
+        if (invMatch3) resi = invMatch3.id || invMatch3.orderNo;
+      }
       var condEl = document.querySelector('input[name="retur-condition"]:checked');
       var cond = condEl ? condEl.value : 'layak_jual';
       var notes = document.getElementById('retur-notes-input').value.trim();
