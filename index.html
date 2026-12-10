@@ -12977,6 +12977,7 @@
       var printedCount = 0;
       var skippedCount = 0;
 
+      var toPrint = [];
       checkboxes.forEach(function (cb) {
         var ord = window.appState.data.orders.find(function (o) { return o.id === cb.value; });
         if (ord) {
@@ -12985,11 +12986,56 @@
           } else {
             ord.printed = true;
             printedCount++;
+            toPrint.push(ord);
           }
         }
       });
 
       window.renderOrderTable();
+
+      if (toPrint.length > 0) {
+        var invList = (window.appState && window.appState.data && window.appState.data.inventory) || [];
+        var pagesHtml = toPrint.map(function (inv) {
+          var items = Array.isArray(inv.items) && inv.items.length > 0 ? inv.items : (function () {
+            if (inv.notes && /\(\d+\s*pcs\)/i.test(inv.notes)) {
+              var parsed = String(inv.notes).split(';').map(function (part) {
+                var m = part.trim().match(/^(.+?)\s*\((\d+)\s*pcs\)$/i);
+                if (!m) return null;
+                var pName = m[1].trim(), pQty = Number(m[2]) || 1;
+                var invM = invList.find(function (x) { return String(x.name || '').toLowerCase() === pName.toLowerCase(); });
+                var uPrice = invM && Number(invM.price) ? Number(invM.price) : 0;
+                return { name: pName, sku: invM ? invM.sku : '', price: uPrice, qty: pQty, subtotal: uPrice * pQty };
+              }).filter(Boolean);
+              if (parsed.length > 0) return parsed;
+            }
+            var invM = invList.find(function (x) { return x.sku === inv.sku; });
+            var q = Number(inv.qty) || 1, tot = Number(inv.total) || 0;
+            var uPrice = invM && Number(invM.price) ? Number(invM.price) : (q > 0 ? Math.round(tot / q) : tot);
+            return [{ name: (invM ? invM.name : '') || inv.product || inv.sku || '-', sku: inv.sku || '', price: uPrice, qty: q, subtotal: tot }];
+          })();
+          var rowsH = items.map(function (it, i) {
+            return '<tr><td style="text-align:center;">' + (i + 1) + '</td><td><b>' + (it.name || '-') + '</b></td><td style="text-align:center;">' + (it.qty || 1) + '</td><td style="text-align:right;">' + window.formatRupiah(it.price || 0) + '</td><td style="text-align:right;font-weight:700;">' + window.formatRupiah(it.subtotal || ((it.qty || 1) * (it.price || 0))) + '</td></tr>';
+          }).join('');
+          return '<div class="page">' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:10px;">' +
+            '<div><h2 style="margin:0;font-size:16px;">CV. MAJU JAYA AUTOPART</h2><p style="margin:2px 0;font-size:10px;color:#475569;">Jl. Kawasan Industri Gatot Subroto, Tahap V, Blok E2 No. 16A-16B, Ngaliyan, Semarang</p></div>' +
+            '<div style="text-align:right;"><div style="font-weight:800;color:#16a34a;font-size:12px;">INVOICE / NOTA PENJUALAN</div><div style="font-family:monospace;font-weight:700;">' + (inv.id || '-') + '</div><div style="font-size:10px;color:#475569;">' + (inv.date || '-') + ' ' + (inv.time || '') + '</div></div></div>' +
+            '<div style="display:flex;justify-content:space-between;margin-bottom:10px;font-size:11px;"><div><b>Kepada:</b> ' + (inv.buyer || 'Pelanggan') + '<br>' + (inv.address || '-') + '</div><div style="text-align:right;"><b>Saluran:</b> ' + (inv.store || inv.channel || '-') + '<br><b>Bayar:</b> ' + (inv.payment || 'Transfer Bank') + '</div></div>' +
+            '<table><thead><tr><th>NO</th><th>NAMA BARANG</th><th>QTY</th><th>HARGA</th><th>TOTAL</th></tr></thead><tbody>' + rowsH +
+            '<tr><td colspan="4" style="text-align:right;font-weight:800;">TOTAL PAYMENT</td><td style="text-align:right;font-weight:800;">' + window.formatRupiah(inv.total || 0) + '</td></tr></tbody></table>' +
+            '<div style="margin-top:10px;font-size:10px;border:1px solid #cbd5e1;padding:6px 10px;display:inline-block;"><b>Rekening:</b> ' + (inv.bankAccount || 'BAMBANG TULUS - BCA : 7961304362') + '</div>' +
+            '</div>';
+        }).join('');
+        var pWin = window.open('', '_blank');
+        if (pWin) {
+          pWin.document.write('<!DOCTYPE html><html><head><title>Cetak Invoice Terpilih - MJA</title><style>body{font-family:Arial,sans-serif;margin:0;padding:16px;color:#0f172a;font-size:11px;}.page{page-break-after:always;padding-bottom:20px;}.page:last-child{page-break-after:auto;}table{width:100%;border-collapse:collapse;}th,td{border:1px solid #cbd5e1;padding:5px 7px;}th{background:#f1f5f9;font-size:10px;}@media print{.noprint{display:none;}}</style></head><body>' +
+            '<button class="noprint" onclick="window.print()" style="padding:8px 14px;background:#0f172a;color:#fff;border:none;border-radius:6px;cursor:pointer;margin-bottom:12px;">🖨️ Cetak ke Printer</button>' +
+            pagesHtml + '<script>setTimeout(function(){window.print();},350);<\/script></body></html>');
+          pWin.document.close();
+        } else {
+          window.showToast('Popup diblokir browser. Izinkan popup untuk mencetak ke printer.', 'warning');
+        }
+      }
 
       if (skippedCount > 0) {
         window.showToast('Mencetak ' + printedCount + ' resi reguler. (' + skippedCount + ' kurir kilat otomatis dilewati).', 'success');
