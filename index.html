@@ -9848,6 +9848,7 @@
       tbody.innerHTML = '';
 
       var liveSessions = (window.appState && window.appState.data && window.appState.data.liveSessions) || [];
+      var storeFilter = (document.getElementById('sd-filter-store') && document.getElementById('sd-filter-store').value) || 'all';
       var orders = (window.appState && window.appState.data && window.appState.data.orders) || [];
 
       if (liveSessions.length === 0 && orders.length === 0) {
@@ -21292,6 +21293,7 @@ window.handleSaveLiveSession = function (e) {
         list = JSON.parse(localStorage.getItem('mja_manual_customers') || '[]');
         if (!Array.isArray(list)) list = [];
       } catch (e) { list = []; }
+      var storeFilter = (document.getElementById('sd-filter-store') && document.getElementById('sd-filter-store').value) || 'all';
       var orders = (window.appState && window.appState.data && window.appState.data.orders) || [];
       orders.forEach(function (o) {
         if (o.buyer && o.buyer.trim() && o.buyer !== 'Pelanggan Umum') {
@@ -22772,13 +22774,41 @@ window.handleSaveLiveSession = function (e) {
     };
 
     window.printHot53InvoiceRecap = function () {
-      var raw = (typeof window.getAllItemizedSales === 'function') ? window.getAllItemizedSales() : [];
       var storeFilter = (document.getElementById('sd-filter-store') && document.getElementById('sd-filter-store').value) || 'all';
-      var items = raw.filter(function (it) {
-        var isHot53 = String(it.sourceLabel || '').toUpperCase().indexOf('HOT 53') !== -1 || String(it.source || '') === 'online_hot38';
-        if (!isHot53) return false;
-        if (storeFilter && storeFilter !== 'all') return String(it.store || '').toUpperCase() === storeFilter.toUpperCase();
-        return true;
+      var orders = (window.appState && window.appState.data && window.appState.data.orders) || [];
+      var invList = (window.appState && window.appState.data && window.appState.data.inventory) || [];
+      var items = [];
+      orders.forEach(function (o) {
+        var oChan = String(o.channel || '').toUpperCase();
+        var oStore = String(o.akunToko || o.store || '').toUpperCase();
+        var isHot53 = oChan.indexOf('HOT 53') !== -1 || oChan.indexOf('HOT 38') !== -1 || oStore.indexOf('HOT 53') !== -1 || oStore.indexOf('HOT 38') !== -1;
+        if (!isHot53) return;
+        var buyerStore = o.buyer || o.customerName || o.akunToko || o.store || '-';
+        if (storeFilter && storeFilter !== 'all' && String(buyerStore).toUpperCase() !== storeFilter.toUpperCase()) return;
+        var dt = window.cleanWibDate ? window.cleanWibDate(o.date) : String(o.date || '').slice(0, 10);
+        if (Array.isArray(o.items) && o.items.length > 0) {
+          o.items.forEach(function (oi) {
+            var q = Number(oi.qty) || 1;
+            var p = Number(oi.price) || 0;
+            items.push({ date: dt, store: buyerStore, name: oi.name || oi.sku || '-', qty: q, price: p, omset: Number(oi.subtotal) || (q * p) });
+          });
+        } else if (o.notes && /\(\d+\s*pcs\)/i.test(o.notes)) {
+          String(o.notes).split(';').forEach(function (part) {
+            var m = part.trim().match(/^(.+?)\s*\((\d+)\s*pcs\)$/i);
+            if (!m) return;
+            var pName = m[1].trim();
+            var pQty = Number(m[2]) || 1;
+            var invM = invList.find(function (x) { return String(x.name || '').toLowerCase() === pName.toLowerCase(); });
+            var uPrice = invM && Number(invM.price) ? Number(invM.price) : 0;
+            items.push({ date: dt, store: buyerStore, name: pName, qty: pQty, price: uPrice, omset: uPrice * pQty });
+          });
+        } else {
+          var q = Number(o.qty) || 1;
+          var tot = Number(o.total) || 0;
+          var invM = invList.find(function (x) { return x.sku === o.sku; });
+          var uPrice = Number(o.price) || (invM && Number(invM.price)) || (q > 0 ? Math.round(tot / q) : tot);
+          items.push({ date: dt, store: buyerStore, name: (invM ? invM.name : '') || o.productName || o.sku || '-', qty: q, price: uPrice, omset: tot });
+        }
       });
       if (items.length === 0) {
         window.showToast('Tidak ada data penjualan ONLINE HOT 53 pada filter saat ini!', 'warning');
@@ -22895,6 +22925,7 @@ window.handleSaveLiveSession = function (e) {
         window.showToast('Library Excel belum termuat. Silakan refresh halaman.', 'error');
         return;
       }
+      var storeFilter = (document.getElementById('sd-filter-store') && document.getElementById('sd-filter-store').value) || 'all';
       var orders = (window.appState && window.appState.data && window.appState.data.orders) || [];
       var qc1 = (window.appState && window.appState.data && window.appState.data.qcProofPhotos) || [];
       var inv = (window.appState && window.appState.data && window.appState.data.inventory) || [];
