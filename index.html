@@ -10404,6 +10404,34 @@
         actEl.className = 'font-bold px-2.5 py-1 rounded text-xs bg-emerald-600 text-white';
         actEl.textContent = 'SIAP MASUK MANIFEST SERAH TERIMA';
 
+        // Potong stok otomatis dari produk QC 1 (hanya untuk resi non-invoice agar tidak dobel)
+        if (qc1Match && detProd && detProd !== 'Produk Tervalidasi QC 1') {
+          var invList = (window.appState && window.appState.data && window.appState.data.inventory) || [];
+          String(detProd).split(',').forEach(function (part) {
+            var m = part.trim().match(/^(.+?)\s*\(x(\d+)\)$/i);
+            var pName = (m ? m[1] : part).trim().toLowerCase();
+            var pQty = m ? (Number(m[2]) || 1) : 1;
+            var invIt = invList.find(function (x) { return String(x.name || '').toLowerCase() === pName || String(x.sku || '').toLowerCase() === pName; });
+            if (invIt) {
+              invIt.physicalStock = Math.max(0, (Number(invIt.physicalStock != null ? invIt.physicalStock : invIt.stock) || 0) - pQty);
+              invIt.stock = Math.max(0, (Number(invIt.stock) || 0) - pQty);
+              invIt.stockA = Math.max(0, (Number(invIt.stockA != null ? invIt.stockA : invIt.stock) || 0) - pQty);
+              if (window.sbClient) {
+                window.sbClient.from('inventory_items').upsert({
+                  kode: invIt.sku, group_name: invIt.group || 'Spion Mobil', product_name: invIt.name || invIt.sku,
+                  stock_a: invIt.stockA, stock_b: Number(invIt.stockB || 0), cogs: Number(invIt.cogs || 0), selling_price: Number(invIt.price || 0)
+                }, { onConflict: 'kode' }).then(function () {});
+                window.sbClient.from('inventory_mutations').insert({
+                  sku: invIt.sku, mutation_type: 'out', qty: pQty, branch_to: 'Cabang A (Semarang)',
+                  notes: 'QC2 Scan Keluar (' + resi + ') -> Sisa: ' + invIt.stock
+                }).then(function () {});
+              }
+            }
+          });
+          try { localStorage.setItem('mja_inventory_data', JSON.stringify(invList)); } catch (eInv) {}
+          if (typeof window.renderInventory === 'function') window.renderInventory();
+        }
+
         qcEntry = {
           id: 'QC2-' + Date.now(),
           date: new Date().toISOString().slice(0, 10),
