@@ -21779,8 +21779,8 @@ window.handleSaveLiveSession = function (e) {
 
             // E. QC Logs
             var qcRes = await sb.from('qc_logs').select('*').order('created_at', { ascending: false }).limit(250);
-            if (!qcRes.error && Array.isArray(qcRes.data)) {
-              window.appState.data.qcLogs = qcRes.data.map(function (r) {
+            if (!qcRes.error && Array.isArray(qcRes.data) && qcRes.data.length > 0) {
+              var mappedQc = qcRes.data.map(function (r) {
                 var meta = {};
                 try {
                   if (r.notes && r.notes.trim().indexOf('{') === 0) meta = JSON.parse(r.notes);
@@ -21802,6 +21802,13 @@ window.handleSaveLiveSession = function (e) {
                   time: meta.time || (r.created_at ? new Date(r.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(/\./g, ':') + ' WIB' : '')
                 };
               });
+              var curQc = Array.isArray(window.appState.data.qcLogs) ? window.appState.data.qcLogs : [];
+              mappedQc.forEach(function (mq) {
+                var idx = curQc.findIndex(function (cq) { return (cq.resi && cq.resi === mq.resi) || (cq.id && cq.id === mq.id); });
+                if (idx !== -1) curQc[idx] = Object.assign({}, curQc[idx], mq);
+                else curQc.unshift(mq);
+              });
+              window.appState.data.qcLogs = curQc;
             }
 
             // F. Returns
