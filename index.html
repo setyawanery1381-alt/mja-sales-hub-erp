@@ -10628,6 +10628,7 @@
         localStorage.setItem('mja_deleted_qc2_ids', JSON.stringify(delIds.slice(-200)));
       } catch (eD) {}
       if (typeof window.renderQCLogs === 'function') window.renderQCLogs();
+      if (typeof window.renderQCReconMetrics === 'function') window.renderQCReconMetrics();
       if (typeof window.showToast === 'function') window.showToast('🗑️ Riwayat QC 2 berhasil dihapus!', 'success');
     };
 
