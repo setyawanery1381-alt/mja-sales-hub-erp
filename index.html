@@ -2685,6 +2685,11 @@
                 </svg>
                 <span class="whitespace-nowrap">Upload Excel Stok</span>
               </button>
+              <button type="button" onclick="window.syncInventoryToCloud()"
+                class="py-2 px-3 shrink-0 whitespace-nowrap bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold flex items-center space-x-1 shadow-xs transition-all cursor-pointer"
+                title="Sinkronkan seluruh stok gudang ke Cloud & semua perangkat">
+                <span>☁️ Sinkron Stok</span>
+              </button>
 
               <button onclick="window.openAddGroupModal()"
                 class="py-2 px-3 shrink-0 whitespace-nowrap bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold shadow-xs flex items-center justify-center space-x-1 active:scale-95 transition-all cursor-pointer">
@@ -22715,6 +22720,42 @@ window.handleSaveLiveSession = function (e) {
         '<table><thead><tr><th>No</th><th>Waktu</th><th>No. Resi</th><th>Toko / Kurir</th><th>Produk</th><th>Petugas</th><th>Foto QC 1</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>' +
         '</body></html>');
       win.document.close();
+    };
+
+    window.syncInventoryToCloud = async function () {
+      if (!window.sbClient) { window.showToast('❌ Supabase belum tersambung!', 'error'); return; }
+      var inv = (window.appState && window.appState.data && window.appState.data.inventory) || [];
+      if (inv.length === 0) { window.showToast('Tidak ada data stok untuk disinkronkan.', 'warning'); return; }
+      var map = {};
+      inv.forEach(function (i) {
+        if (!i || !i.sku) return;
+        map[i.sku] = {
+          kode: String(i.sku).trim(),
+          group_name: i.group || 'Spion Mobil',
+          product_name: i.name || i.sku,
+          stock_a: Number(i.stockA != null ? i.stockA : (i.physicalStock != null ? i.physicalStock : (i.stock || 0))),
+          stock_b: Number(i.stockB || 0),
+          cogs: Number(i.cogs || 0),
+          selling_price: Number(i.price || 0)
+        };
+      });
+      var rows = Object.keys(map).map(function (k) { return map[k]; });
+      try {
+        for (var i = 0; i < rows.length; i += 50) {
+          var res = await window.sbClient.from('inventory_items').upsert(rows.slice(i, i + 50), { onConflict: 'kode' });
+          if (res && res.error) {
+            window.showToast('❌ Gagal sinkron stok: ' + res.error.message, 'error');
+            return;
+          }
+        }
+        if (window.SupabaseSync && typeof window.SupabaseSync.loadAllFromSupabase === 'function') {
+          await window.SupabaseSync.loadAllFromSupabase();
+        }
+        if (typeof window.renderInventory === 'function') window.renderInventory();
+        window.showToast('✅ ' + rows.length + ' produk stok berhasil disinkronkan ke semua perangkat!', 'success');
+      } catch (err) {
+        window.showToast('❌ Error sinkron stok: ' + (err.message || err), 'error');
+      }
     };
 
     window.editStage1Product = async function (idx) {
