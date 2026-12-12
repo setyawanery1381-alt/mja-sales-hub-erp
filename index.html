@@ -10293,7 +10293,9 @@
       var prodEl = document.getElementById('qc-detail-product');
       var actEl = document.getElementById('qc-detail-action');
 
-      var timeNow = new Date().toTimeString().slice(0, 5);
+      var nowDt = new Date();
+      var todayStr = nowDt.getFullYear() + '-' + String(nowDt.getMonth() + 1).padStart(2, '0') + '-' + String(nowDt.getDate()).padStart(2, '0');
+      var timeNow = nowDt.toTimeString().slice(0, 5);
       var logs = window.appState.data.qcLogs || [];
       var orders = window.appState.data.orders || [];
       var matchedOrder = orders.find(function (o) { return o.resi === resi || o.id === resi || o.orderNo === resi; });
@@ -12848,7 +12850,9 @@
       var condEl = document.querySelector('input[name="retur-condition"]:checked');
       var cond = condEl ? condEl.value : 'layak_jual';
       var notes = document.getElementById('retur-notes-input').value.trim();
-      var timeNow = new Date().toTimeString().slice(0, 5);
+      var nowDt = new Date();
+      var todayStr = nowDt.getFullYear() + '-' + String(nowDt.getMonth() + 1).padStart(2, '0') + '-' + String(nowDt.getDate()).padStart(2, '0');
+      var timeNow = nowDt.toTimeString().slice(0, 5);
 
       var isRestock = (cond === 'layak_jual');
       var effectText = '';
@@ -12864,16 +12868,57 @@
         effectText = 'Karantina Gudang (Menunggu Keputusan Kepala Gudang)';
       }
 
+      // Match order by resi/orderNo/id to get exact SKU & qty for restock
+      var ordersList = (window.appState && window.appState.data && window.appState.data.orders) || [];
+      var resiUpper = resi.toUpperCase();
+      var matchedOrder = ordersList.find(function (o) {
+        return String(o.resi || '').trim().toUpperCase() === resiUpper ||
+               String(o.orderNo || '').trim().toUpperCase() === resiUpper ||
+               String(o.id || '').trim().toUpperCase() === resiUpper;
+      });
+      var matchedSku = matchedOrder ? (matchedOrder.sku || '') : '';
+      var matchedQty = matchedOrder ? (Number(matchedOrder.qty) || 1) : 1;
+
       // Automatically increment inventory physical & available stock ONLY IF condition is LAYAK JUAL
       if (isRestock && window.appState.data.inventory.length > 0) {
-        window.appState.data.inventory[0].physicalStock = (window.appState.data.inventory[0].physicalStock || 85) + 1;
-        window.appState.data.inventory[0].stock = (window.appState.data.inventory[0].stock || 83) + 1;
+        var restockItems = (matchedOrder && Array.isArray(matchedOrder.items) && matchedOrder.items.length > 0)
+          ? matchedOrder.items
+          : (matchedSku ? [{ sku: matchedSku, qty: matchedQty }] : []);
+        restockItems.forEach(function (ri) {
+          var inv = window.appState.data.inventory.find(function (i) {
+            return String(i.sku || '').trim().toUpperCase() === String(ri.sku || '').trim().toUpperCase() ||
+                   String(i.name || '').trim().toUpperCase() === String(ri.sku || '').trim().toUpperCase();
+          });
+          if (inv) {
+            var addQty = Number(ri.qty) || 1;
+            inv.stockA = Number(inv.stockA != null ? inv.stockA : (inv.stock || 0)) + addQty;
+            inv.stock = inv.stockA;
+            inv.physicalStock = Number(inv.physicalStock != null ? inv.physicalStock : inv.stockA) + addQty;
+            if (window.sbClient) {
+              window.sbClient.from('inventory_items').update({ stock_a: inv.stockA }).eq('kode', inv.sku).then(function (r) {
+                if (r && r.error) console.warn('[Supabase Restock] Error:', r.error.message);
+              });
+              window.sbClient.from('inventory_mutations').insert({
+                sku: inv.sku,
+                mutation_type: 'return_restock',
+                qty: addQty,
+                branch_from: 'Cabang A (Semarang)',
+                reference_no: resi,
+                notes: 'Retur Layak Jual (' + resi + ')'
+              }).then(function () {});
+            }
+          }
+        });
+        try { localStorage.setItem('mja_inventory_data', JSON.stringify(window.appState.data.inventory)); } catch (eInvLS) {}
         window.renderInventory();
       }
 
       var newRetur = {
-        id: 'RET-' + (window.appState.data.returns.length + 1),
+        id: 'RET-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+        date: todayStr,
         resi: resi,
+        sku: matchedSku,
+        qty: matchedQty,
         condition: cond,
         effect: effectText,
         time: timeNow,
@@ -12916,13 +12961,16 @@
         window.sbClient.from('returns').upsert({
           return_code: newRetur.id,
           resi_no: newRetur.resi,
-          condition: newRetur.condition,
-          notes: newRetur.notes,
-          return_time: new Date().toISOString(),
-          operator_name: (window.appState.currentUser && window.appState.currentUser.name) || 'Staff Gudang',
           store_name: window.getActiveStoreName ? window.getActiveStoreName() : 'MJA Semarang',
-          effect_text: effectText
-        }, { onConflict: 'return_code' }).then(function (res) {
+          customer_name: matchedOrder ? (matchedOrder.customer || matchedOrder.buyer || 'Pembeli Marketplace') : 'Pembeli Marketplace',
+          sku: matchedSku || '',
+          qty: matchedQty || 1,
+          reason: 'Retur Paket',
+          condition: newRetur.condition,
+          stock_action: effectText,
+          damage_notes: newRetur.notes,
+          return_date: todayStr
+        }, { onConflict: 'resi_no' }).then(function (res) {
           if (res && res.error) console.warn('[Supabase Retur] Error:', res.error.message);
         });
       }
@@ -22037,11 +22085,14 @@ window.handleSaveLiveSession = function (e) {
 
             // F. Returns
             var retRes = await sb.from('returns').select('*').order('created_at', { ascending: false }).limit(200);
-            if (!retRes.error && Array.isArray(retRes.data) && retRes.data.length > 0) {
-              var mappedRet = retRes.data.map(function (r) {
+            if (!retRes.error && Array.isArray(retRes.data)) {
+              window.appState.data.returns = retRes.data.map(function (r) {
+                var tStr = '';
+                try { if (r.created_at) tStr = new Date(r.created_at).toTimeString().slice(0, 5); } catch (eT) {}
                 return {
                   id: r.return_code,
-                  date: r.return_date,
+                  date: r.return_date || '',
+                  time: tStr,
                   resi: r.resi_no,
                   store: r.store_name,
                   buyer: r.customer_name,
@@ -22049,17 +22100,11 @@ window.handleSaveLiveSession = function (e) {
                   qty: r.qty,
                   reason: r.reason,
                   condition: r.condition,
+                  effect: r.stock_action,
                   action: r.stock_action,
                   notes: r.damage_notes || ''
                 };
               });
-              var curRet = Array.isArray(window.appState.data.returns) ? window.appState.data.returns : [];
-              mappedRet.forEach(function (mr) {
-                var idx = curRet.findIndex(function (cr) { return (cr.resi && cr.resi === mr.resi) || (cr.id && cr.id === mr.id); });
-                if (idx !== -1) curRet[idx] = Object.assign({}, curRet[idx], mr);
-                else curRet.unshift(mr);
-              });
-              window.appState.data.returns = curRet;
             }
 
             // G. Attendance Logs
