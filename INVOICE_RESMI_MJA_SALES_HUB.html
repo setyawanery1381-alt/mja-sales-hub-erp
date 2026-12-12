@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Invoice & Resume Proyek - MJA Sales Hub Enterprise ERP</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-dark: #0f172a;
+      --emerald: #059669;
+      --slate-50: #f8fafc;
+      --slate-100: #f1f5f9;
+      --slate-200: #e2e8f0;
+      --slate-600: #475569;
+      --slate-700: #334155;
+      --slate-800: #1e293b;
+      --slate-900: #0f172a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #e2e8f0;
+      color: var(--slate-800);
+      line-height: 1.5;
+      padding: 30px 15px;
+    }
+
+    .invoice-wrapper {
+      max-width: 900px;
+      margin: 0 auto;
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+      border: 1px solid var(--slate-200);
+    }
+
+    .print-bar {
+      max-width: 900px;
+      margin: 0 auto 20px auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #ffffff;
+      padding: 14px 24px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+      border: 1px solid var(--slate-200);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      border: none;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: #172554;
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      border: 1px solid var(--slate-200);
+      color: var(--slate-700);
+    }
+
+    .btn-outline:hover {
+      background: var(--slate-50);
+    }
+
+    /* INVOICE CONTENT */
+    .invoice-header {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+      color: #ffffff;
+      padding: 36px 40px;
+      position: relative;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 24px;
+    }
+
+    .brand-title {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      font-size: 11px;
+      background: rgba(255, 255, 255, 0.15);
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .brand-sub {
+      font-size: 13px;
+      color: #94a3b8;
+      margin-top: 4px;
+    }
+
+    .invoice-label-box {
+      text-align: right;
+    }
+
+    .invoice-tag {
+      font-size: 26px;
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: 1px;
+    }
+
+    .invoice-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 14px;
+      color: #cbd5e1;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .status-badge {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 4px 12px;
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid #10b981;
+      color: #a7f3d0;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.15);
+      font-size: 12px;
+    }
+
+    .meta-item span {
+      display: block;
+      color: #94a3b8;
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .meta-item strong {
+      color: #ffffff;
+      font-size: 13px;
+    }
+
+    /* BODY */
+    .invoice-body {
+      padding: 36px 40px;
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--slate-900);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title::before {
+      content: "";
+      width: 4px;
+      height: 16px;
+      background: var(--primary);
+      border-radius: 2px;
+    }
+
+    .client-card {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      padding: 20px 24px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 30px;
+      font-size: 13px;
+    }
+
+    .client-col h5 {
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--slate-600);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .client-col p {
+      color: var(--slate-800);
+      margin-bottom: 2px;
+    }
+
+    /* TABLE */
+    .table-responsive {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 30px;
+    }
+
+    .table-responsive th {
+      background: var(--slate-100);
+      color: var(--slate-700);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 12px 16px;
+      border-top: 1px solid var(--slate-200);
+      border-bottom: 1px solid var(--slate-200);
+      text-align: left;
+    }
+
+    .table-responsive td {
+      padding: 16px;
+      border-bottom: 1px solid var(--slate-200);
+      font-size: 13px;
+      vertical-align: top;
+    }
+
+    .table-responsive tr:last-child td {
+      border-bottom: 2px solid var(--slate-200);
+    }
+
+    .item-title {
+      font-weight: 700;
+      color: var(--slate-900);
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .item-desc {
+      font-size: 12px;
+      color: var(--slate-600);
+      line-height: 1.5;
+    }
+
+    .item-modules {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .module-pill {
+      background: var(--slate-100);
+      border: 1px solid var(--slate-200);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--slate-700);
+    }
+
+    .text-right {
+      text-align: right;
+    }
+
+    .text-center {
+      text-align: center;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* SUMMARY CARDS */
+    .pricing-summary {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 24px;
+      margin-bottom: 36px;
+      align-items: start;
+    }
+
+    .payment-instructions {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 20px;
+      font-size: 12px;
+    }
+
+    .payment-instructions h4 {
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e3a8a;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .bank-card {
+      background: #ffffff;
+      border: 1px dashed #93c5fd;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin-top: 10px;
+    }
+
+    .bank-name {
+      font-weight: 800;
+      color: #1e3a8a;
+      font-size: 13px;
+    }
+
+    .bank-acc {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--slate-900);
+      margin: 2px 0;
+    }
+
+    .bank-holder {
+      font-size: 11px;
+      color: var(--slate-600);
+    }
+
+    .calculation-box {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      padding: 18px 22px;
+    }
+
+    .calc-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      font-size: 13px;
+      color: var(--slate-700);
+    }
+
+    .calc-row.border-t {
+      border-top: 1px dashed var(--slate-200);
+      margin-top: 6px;
+      padding-top: 12px;
+    }
+
+    .calc-row.highlight-dp {
+      background: #ecfdf5;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid #a7f3d0;
+      margin: 8px 0;
+      color: #065f46;
+    }
+
+    .calc-row.highlight-dp strong {
+      font-size: 16px;
+      color: #047857;
+    }
+
+    .grand-total-row {
+      border-top: 2px solid var(--slate-900);
+      padding-top: 12px;
+      margin-top: 8px;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--slate-900);
+    }
+
+    /* MODULES RESUME DETAIL GRID */
+    .resume-box {
+      margin-bottom: 36px;
+      background: #ffffff;
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      padding: 24px;
+    }
+
+    .resume-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin-top: 14px;
+    }
+
+    .resume-item {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      padding: 14px;
+      border-radius: 10px;
+    }
+
+    .resume-item h6 {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .resume-item ul {
+      list-style-type: disc;
+      padding-left: 18px;
+      font-size: 11px;
+      color: var(--slate-600);
+      line-height: 1.6;
+    }
+
+    /* SIGNATURE & TERMS */
+    .terms-box {
+      border-top: 1px solid var(--slate-200);
+      padding-top: 20px;
+      font-size: 11px;
+      color: var(--slate-600);
+      line-height: 1.6;
+      margin-bottom: 30px;
+    }
+
+    .terms-box ol {
+      padding-left: 16px;
+      margin-top: 6px;
+    }
+
+    .sign-section {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+      padding-top: 20px;
+      text-align: center;
+    }
+
+    .sign-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .sign-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--slate-500);
+      margin-bottom: 70px;
+    }
+
+    .sign-line {
+      width: 200px;
+      border-bottom: 1.5px solid var(--slate-800);
+      margin-bottom: 6px;
+    }
+
+    .sign-name {
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--slate-900);
+    }
+
+    .sign-sub {
+      font-size: 11px;
+      color: var(--slate-500);
+    }
+
+    /* PRINT MEDIA RULES */
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+
+      .print-bar {
+        display: none !important;
+      }
+
+      .invoice-wrapper {
+        border: none;
+        box-shadow: none;
+        max-width: 100%;
+        border-radius: 0;
+      }
+
+      .invoice-header {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .highlight-dp,
+      .payment-instructions,
+      .table-responsive th,
+      .resume-item {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+
+    @media (max-width: 640px) {
+
+      .header-top,
+      .meta-grid,
+      .client-card,
+      .pricing-summary,
+      .resume-grid,
+      .sign-section {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+
+      .invoice-label-box {
+        text-align: left;
+        margin-top: 16px;
+      }
+
+      .invoice-header,
+      .invoice-body {
+        padding: 24px 20px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- PRINT TOOLBAR (Tidak ikut tercetak) -->
+  <div class="print-bar">
+    <div>
+      <strong style="font-size: 14px; color: #0f172a;">Invoice Penagihan &amp; Resume Sistem ERP</strong>
+      <p style="font-size: 12px; color: #64748b; margin-top: 2px;">Dokumen penagihan resmi untuk serah terima &amp; DP
+        proyek MJA Sales Hub</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button onclick="window.print()" class="btn btn-primary">
+        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+        </svg>
+        <span>Cetak / Simpan PDF</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- INVOICE WRAPPER -->
+  <div class="invoice-wrapper">
+
+    <!-- HEADER -->
+    <div class="invoice-header">
+      <div class="header-top">
+        <div>
+          <div class="brand-title">
+            <span>SANGCREATOR TECH</span>
+            <span class="brand-badge">Official Invoice</span>
+          </div>
+          <p class="brand-sub">Professional Software &amp; Enterprise Web Solutions</p>
+          <p style="font-size: 11px; color: #94a3b8; margin-top: 2px;">Layanan Pembuatan Aplikasi Bisnis, ERP, &amp;
+            Cloud Automation</p>
+        </div>
+        <div class="invoice-label-box">
+          <div class="invoice-tag">INVOICE</div>
+          <div class="invoice-num">#INV-MJA-2026-001</div>
+          <div class="status-badge">Menunggu Pembayaran DP (50%)</div>
+        </div>
+      </div>
+
+      <div class="meta-grid">
+        <div class="meta-item">
+          <span>Tanggal Terbit</span>
+          <strong>21 November 2026</strong>
+        </div>
+        <div class="meta-item">
+          <span>Jatuh Tempo DP</span>
+          <strong>24 November 2026</strong>
+        </div>
+        <div class="meta-item">
+          <span>Skema Pembayaran</span>
+          <strong>Termin 1 (DP 50%)</strong>
+        </div>
+        <div class="meta-item">
+          <span>Platform &amp; Status</span>
+          <strong>Siap Pakai (Production)</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- BODY -->
+    <div class="invoice-body">
+
+      <!-- CLIENT INFO -->
+      <div class="client-card">
+        <div class="client-col">
+          <h5>Ditujukan Kepada (Klien):</h5>
+          <p><strong>Maju Jaya Autopart (MJA)</strong></p>
+          <p>Pimpinan / Manajemen MJA Sales Hub</p>
+          <p>Kawasan Industri Candi Tahap V Blok E2 No.5, Ngaliyan, Kota Semarang</p>
+          <p style="color: #64748b; font-size: 11px; margin-top: 4px;">Spesialis Distribusi Spion Mobil &amp; Motor
+            Multi-Toko</p>
+        </div>
+        <div class="client-col">
+          <h5>Penyedia Jasa &amp; Developer:</h5>
+          <p><strong>Lead Software Engineer / Developer</strong></p>
+          <p>SANGCREATOR Tech Solutions</p>
+          <p>Pengembangan Aplikasi ERP, POS, &amp; Absensi GPS</p>
+          <p style="color: #64748b; font-size: 11px; margin-top: 4px;">Kontak WhatsApp: <em>(Hubungi Pengembang
+              Langsung)</em></p>
+        </div>
+      </div>
+
+      <!-- RINCIAN PEKERJAAN -->
+      <div class="section-title">Rincian Paket Aplikasi &amp; Layanan Sistem</div>
+
+      <table class="table-responsive">
+        <thead>
+          <tr>
+            <th style="width: 50px;">No</th>
+            <th>Deskripsi Modul Sistem &amp; Deliverables</th>
+            <th class="text-center" style="width: 100px;">Qty</th>
+            <th class="text-right" style="width: 160px;">Total Investasi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-center font-bold">1</td>
+            <td>
+              <div class="item-title">MJA Sales Hub Enterprise ERP System (Full Suite)</div>
+              <div class="item-desc">
+                Sistem Enterprise Resource Planning (ERP) lengkap berbasis web mobile-responsive, dirancang khusus untuk
+                operasional multi-channel toko spion MJA (Shopee &amp; TikTok Shop Cabang Semarang &amp; Bekasi).
+              </div>
+              <div class="item-modules">
+                <span class="module-pill">13 Modul Terpadu</span>
+                <span class="module-pill">Multi-Role RBAC (6 Hak Akses)</span>
+                <span class="module-pill">Quick POS &amp; Invoice Generator</span>
+                <span class="module-pill">Double QC Scan Packing</span>
+                <span class="module-pill">Retur &amp; Restock Otomatis</span>
+                <span class="module-pill">Absensi GPS Geofence 10M</span>
+                <span class="module-pill">Rekap Sesi Live SOP</span>
+                <span class="module-pill">Kalkulator Margin &amp; Laba Rugi</span>
+              </div>
+            </td>
+            <td class="text-center">1 Paket Sistem Penuh</td>
+            <td class="text-right mono font-bold">Rp 7.500.000</td>
+          </tr>
+          <tr>
+            <td class="text-center font-bold">2</td>
+            <td>
+              <div class="item-title">Infrastruktur Serverless Google Sheets Live Gateway &amp; Hosting</div>
+              <div class="item-desc">
+                Integrasi database Google Spreadsheet via Google Apps Script (GAS) multi-perangkat real-time, deployment
+                live domain GitHub Pages berkecepatan tinggi, serta zero-cost operational (<strong>Bebas biaya sewa
+                  server / database bulanan selamanya</strong>).
+              </div>
+              <div class="item-modules">
+                <span class="module-pill">Free Hosting Selamanya</span>
+                <span class="module-pill">Tanpa Biaya Bulanan</span>
+                <span class="module-pill">Database Google Sheets</span>
+                <span class="module-pill">Sinkronisasi Realtime</span>
+              </div>
+            </td>
+            <td class="text-center">Termasuk</td>
+            <td class="text-right mono font-bold" style="color: #059669;">Rp 0 (Bonus)</td>
+          </tr>
+          <tr>
+            <td class="text-center font-bold">3</td>
+            <td>
+              <div class="item-title">Pelatihan Penggunaan, SOP Staf, &amp; Garansi Pemeliharaan</div>
+              <div class="item-desc">
+                Panduan operasional untuk Host Live, Staff Packing QC, Gudang, dan Admin Keuangan, serta dukungan
+                perbaikan bug/penyesuaian alur kerja setelah sistem go-live.
+              </div>
+            </td>
+            <td class="text-center">Termasuk</td>
+            <td class="text-right mono font-bold" style="color: #059669;">Rp 0 (Bonus)</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- SUMMARY & PAYMENT INSTRUCTIONS -->
+      <div class="pricing-summary">
+        <!-- Rekening Pembayaran -->
+        <div class="payment-instructions">
+          <h4>
+            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+            </svg>
+            <span>Instruksi Transfer Pembayaran DP:</span>
+          </h4>
+          <p>Silakan melakukan pembayaran Uang Muka (DP 50%) ke rekening resmi berikut:</p>
+
+          <div class="bank-card">
+            <div class="bank-name">BANK CENTRAL ASIA (BCA) / MANDIRI / BRI</div>
+            <div class="bank-acc">525-516-3016</div>
+            <div class="bank-holder">Atas Nama: <strong>(Ery Setyawan SE)</strong></div>
+          </div>
+
+          <p style="margin-top: 10px; font-size: 11px; color: #475569;">
+          <p style="margin-top: 10px; font-size: 11px; color: #475569;">
+            *Setelah melakukan transfer DP, mohon kirimkan bukti struk/screenshot transfer ke WhatsApp kami untuk
+            aktivasi akun pimpinan dan serah terima akses penuh sistem.
+          </p>
+        </div>
+
+        <!-- Rincian Biaya -->
+        <div class="calculation-box">
+          <div class="calc-row">
+            <span>Total Nilai Proyek Sistem:</span>
+            <span class="mono font-bold">Rp 7.500.000</span>
+          </div>
+          <div class="calc-row">
+            <span>Diskon Infrastruktur / Server:</span>
+            <span class="mono" style="color: #059669;">- Rp 0</span>
+          </div>
+          <div class="calc-row grand-total-row">
+            <span>TOTAL NILAI KONTRAK:</span>
+            <span class="mono" style="color: #1e3a8a;">Rp 7.500.000</span>
+          </div>
+
+          <!-- Highlight DP 50% -->
+          <div class="calc-row highlight-dp">
+            <div>
+              <strong>UANG MUKA (DP 50%):</strong>
+              <div style="font-size: 10px; color: #047857;">Wajib dibayar di awal (Fase 1)</div>
+            </div>
+            <strong class="mono">Rp 3.750.000</strong>
+          </div>
+
+          <div class="calc-row border-t">
+            <span>Sisa Pelunasan (50%):</span>
+            <span class="mono font-bold" style="color: #b45309;">Rp 3.750.000</span>
+          </div>
+          <p style="font-size: 10px; color: #64748b; margin-top: 4px;">
+            *Sisa pelunasan 50% dibayarkan saat serah terima sistem selesai (Go-Live).
+          </p>
+        </div>
+      </div>
+
+      <!-- RESUME FITUR LENGKAP YANG DIDAPATKAN KLIEN -->
+      <div class="resume-box">
+        <div class="section-title">Resume Eksekutif: Nilai &amp; Fitur yang Didapatkan Klien (Deliverables)</div>
+        <p style="font-size: 12px; color: #64748b;">
+          Aplikasi ini dibangun khusus untuk menjawab kebutuhan efisiensi toko spion MJA dari hulu ke hilir
+          (Front-office, Gudang, hingga Back-office Keuangan):
+        </p>
+
+        <div class="resume-grid">
+          <!-- Modul 1 -->
+          <div class="resume-item">
+            <h6>1. Quick POS &amp; Generator Invoice Pesanan</h6>
+            <ul>
+              <li><strong>Input Otomatis:</strong> Pilih produk spion dari dropdown, harga langsung keluar otomatis dan
+                bisa diedit sesuai diskon.</li>
+              <li><strong>Kalkulasi Real-Time:</strong> Subtotal, diskon potongan, ongkir, dan total grand total
+                terhitung otomatis tanpa reload.</li>
+              <li><strong>Cetak &amp; WhatsApp:</strong> Cetak lembar invoice resmi format A4/Thermal dan kirim rincian
+                pesanan ke nomor WA pembeli dengan 1 klik.</li>
+              <li><strong>Auto-Sinkron:</strong> Pesanan otomatis memotong stok gudang dan tercatat di tab sheet Orders.
+              </li>
+            </ul>
+          </div>
+
+          <!-- Modul 2 -->
+          <div class="resume-item">
+            <h6>2. Presensi Kamera Selfie &amp; Geofence GPS 10 Meter</h6>
+            <ul>
+              <li><strong>Kamera Live:</strong> Wajib selfie langsung di aplikasi (anti-upload foto dari galeri).</li>
+              <li><strong>Geofence Ketat 10M:</strong> Koordinat dikunci ke Kantor Pusat MJA Semarang (-7.006970,
+                110.340500). Karyawan dari Bekasi atau luar kantor DITOLAK otomatis.</li>
+              <li><strong>Anti-Null GPS:</strong> Absen wajib mendeteksi GPS fisik HP asli, tidak bisa dibypass.</li>
+              <li><strong>Audit Watermark:</strong> Foto diberi cap jam WIB, GPS koordinat, dan status verifikasi.</li>
+            </ul>
+          </div>
+
+          <!-- Modul 3 -->
+          <div class="resume-item">
+            <h6>3. SOP Host Live Shopping &amp; Kunci Shift</h6>
+            <ul>
+              <li><strong>Formulir Rekap Siaran:</strong> Mencatat omset kotor, biaya iklan, peak viewers, dan jumlah
+                pcs spion terjual.</li>
+              <li><strong>SOP Compliance:</strong> Host Live wajib menginput rekap live sebelum diizinkan klik "Absen
+                Pulang".</li>
+              <li><strong>Laporan Terinci:</strong> Hasil ekspor Excel memuat tanggal, jam siaran, nama host, dan detail
+                omset.</li>
+            </ul>
+          </div>
+
+          <!-- Modul 4 -->
+          <div class="resume-item">
+            <h6>4. Double QC Scan Packing &amp; Resi Massal</h6>
+            <ul>
+              <li><strong>Scan Barcode Live:</strong> Gunakan kamera HP / barcode scanner untuk scan no. pesanan &amp;
+                resi.</li>
+              <li><strong>Validasi Anti-Salah Kirim:</strong> Sistem memverifikasi tipe spion mobil/motor agar sesuai
+                pesanan sebelum paket dibungkus.</li>
+              <li><strong>Cetak Resi:</strong> Manajemen pesanan terpusat 14 toko (Shopee &amp; TikTok Shop).</li>
+            </ul>
+          </div>
+
+          <!-- Modul 5 -->
+          <div class="resume-item">
+            <h6>5. Manajemen Retur Paket &amp; Restock Otomatis</h6>
+            <ul>
+              <li><strong>Klasifikasi Kondisi:</strong> Pisahkan retur segel bagus vs barang rusak/pecah kurir.</li>
+              <li><strong>Otomatisasi Stok:</strong> Barang bagus otomatis kembali menambah stok gudang (+1); barang
+                rusak dialihkan untuk klaim asuransi ekspedisi.</li>
+            </ul>
+          </div>
+
+          <!-- Modul 6 -->
+          <div class="resume-item">
+            <h6>6. Multi-Cabang, Laba Rugi, &amp; Database Google Sheets</h6>
+            <ul>
+              <li><strong>2 Cabang Operasional:</strong> Cabang A (Pusat &amp; Semarang) dan Cabang B (Hub Bekasi)
+                dengan fitur transfer stok antar-cabang.</li>
+              <li><strong>Kalkulator Margin Bersih:</strong> Simulasi biaya admin Shopee &amp; TikTok Shop.</li>
+              <li><strong>Database Transparan:</strong> Seluruh data tersimpan di Google Spreadsheet pemilik secara
+                live, mudah diedit dan diakses kapan saja.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- SYARAT & KETENTUAN -->
+      <div class="terms-box">
+        <strong>Syarat &amp; Ketentuan Kerjasama:</strong>
+        <ol>
+          <li>Pembayaran Uang Muka (DP 50% sebesar Rp 3.750.000) dilakukan sebelum penyerahan kredensial akun
+            master/owner dan serah terima dokumen operasional.</li>
+          <li>Sisa pelunasan sebesar 50% (Rp 3.750.000) dibayarkan maksimal 7 (tujuh) hari kerja setelah serah terima
+            sistem (Go-Live).</li>
+          <li>Aplikasi disediakan dengan skema *lifetime ownership* tanpa biaya lisensi bulanan/tahunan kepada
+            pengembang.</li>
+          <li>Garansi perbaikan bug dan pendampingan teknis gratis diberikan selama 30 hari kalender sejak tanggal serah
+            terima.</li>
+        </ol>
+      </div>
+
+      <!-- TANDA TANGAN -->
+      <div class="sign-section">
+        <div class="sign-col">
+          <div class="sign-label">Disiapkan Oleh (Pengembang):</div>
+          <div class="sign-line"></div>
+          <div class="sign-name">SANGCREATOR TECH</div>
+          <div class="sign-sub">Lead Software Engineer / Developer</div>
+        </div>
+        <div class="sign-col">
+          <div class="sign-label">Disetujui Oleh (Klien):</div>
+          <div class="sign-line"></div>
+          <div class="sign-name">Pimpinan Maju Jaya Autopart</div>
+          <div class="sign-sub">MJA Sales Hub Enterprise</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div style="text-align: center; margin-top: 24px; font-size: 11px; color: #94a3b8;">
+    Dokumen ini dicetak secara sah dan mengikat kedua belah pihak sebagai kesepakatan komersial pengembangan perangkat
+    lunak MJA Sales Hub.
+  </div>
+
+</body>
+
+</html>
