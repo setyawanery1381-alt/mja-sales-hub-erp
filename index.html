@@ -8173,14 +8173,22 @@
     window.capturedStage1Photo = null;
 
     window.switchQCTab = function (tabNum) {
-      var curRole = window.appState && window.appState.currentRole;
-      if (curRole === 'qc1') tabNum = 1;
-      else if (curRole === 'qc2') tabNum = 2;
-      window.currentQCTab = tabNum;
+      var rawRole = (window.appState && window.appState.currentRole) || '';
+      var curRole = String(rawRole).toLowerCase().replace(/\s+/g, '');
       var tab1 = document.getElementById('qc-tab-stage1');
       var tab2 = document.getElementById('qc-tab-stage2');
       var btn1 = document.getElementById('tab-btn-qc1');
       var btn2 = document.getElementById('tab-btn-qc2');
+      if (curRole === 'qc1') {
+        tabNum = 1;
+        if (btn2) btn2.style.display = 'none';
+        if (btn1) btn1.style.display = '';
+      } else if (curRole === 'qc2') {
+        tabNum = 2;
+        if (btn1) btn1.style.display = 'none';
+        if (btn2) btn2.style.display = '';
+      }
+      window.currentQCTab = tabNum;
 
       if (tabNum === 1) {
         if (tab1) tab1.classList.remove('hidden');
@@ -9401,9 +9409,13 @@
           var merged = [];
           var map = {};
 
-          localReturns.forEach(function (r) { if (r.id) { map[r.id] = true; merged.push(r); } });
+          var deletedResis = [];
+          try { deletedResis = JSON.parse(localStorage.getItem('mja_deleted_returns') || '[]'); } catch (e) {}
+          localReturns.forEach(function (r) {
+            if (r.id && deletedResis.indexOf(r.resi) === -1) { map[r.id] = true; merged.push(r); }
+          });
           remoteReturns.forEach(function (rr) {
-            if (!map[rr.id]) { map[rr.id] = true; merged.push(rr); }
+            if (!map[rr.id] && deletedResis.indexOf(rr.resi) === -1) { map[rr.id] = true; merged.push(rr); }
           });
 
           window.appState.data.returns = merged;
@@ -12185,7 +12197,7 @@
       }
       retList.forEach(function (r) {
         var tr = document.createElement('tr');
-        var waktu = r.time || r.date || '-';
+        var waktu = ((r.date ? r.date + ' ' : '') + (r.time || '')).trim() || '-';
         var efek = r.effect || r.action || (r.condition === 'restock_good' || (r.condition || '').indexOf('Bagus') !== -1 ? 'Restock ke Gudang (+1)' : 'Klaim Asuransi Ekspedisi');
         var catatan = r.notes || r.reason || '-';
         var isGood = (r.condition === 'restock_good' || (r.condition || '').indexOf('Bagus') !== -1);
@@ -12204,6 +12216,9 @@
       if (!confirm('Hapus catatan retur resi "' + resi + '" dari sistem & Supabase?')) return;
       window.appState.data.returns = (window.appState.data.returns || []).filter(function (r) { return r.resi !== resi; });
       try {
+        var delList = JSON.parse(localStorage.getItem('mja_deleted_returns') || '[]');
+        if (delList.indexOf(resi) === -1) delList.push(resi);
+        localStorage.setItem('mja_deleted_returns', JSON.stringify(delList.slice(-200)));
         localStorage.setItem('mja_returns_history', JSON.stringify(window.appState.data.returns));
         localStorage.setItem('mja_clean_returns', JSON.stringify(window.appState.data.returns));
       } catch (e) {}
