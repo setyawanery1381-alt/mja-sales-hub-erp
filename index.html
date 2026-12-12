@@ -8175,15 +8175,18 @@
     window.switchQCTab = function (tabNum) {
       var rawRole = (window.appState && window.appState.currentRole) || '';
       var curRole = String(rawRole).toLowerCase().replace(/\s+/g, '');
+      var curEmail = String((window.appState && window.appState.currentUser && window.appState.currentUser.email) || '').toLowerCase();
+      var isQC1 = (curRole === 'qc1') || (curRole === 'qc' && curEmail.indexOf('qc1') !== -1);
+      var isQC2 = (curRole === 'qc2') || (curRole === 'qc' && curEmail.indexOf('qc2') !== -1);
       var tab1 = document.getElementById('qc-tab-stage1');
       var tab2 = document.getElementById('qc-tab-stage2');
       var btn1 = document.getElementById('tab-btn-qc1');
       var btn2 = document.getElementById('tab-btn-qc2');
-      if (curRole === 'qc1') {
+      if (isQC1) {
         tabNum = 1;
         if (btn2) btn2.style.display = 'none';
         if (btn1) btn1.style.display = '';
-      } else if (curRole === 'qc2') {
+      } else if (isQC2) {
         tabNum = 2;
         if (btn1) btn1.style.display = 'none';
         if (btn2) btn2.style.display = '';
