@@ -8173,6 +8173,9 @@
     window.capturedStage1Photo = null;
 
     window.switchQCTab = function (tabNum) {
+      var curRole = window.appState && window.appState.currentRole;
+      if (curRole === 'qc1') tabNum = 1;
+      else if (curRole === 'qc2') tabNum = 2;
       window.currentQCTab = tabNum;
       var tab1 = document.getElementById('qc-tab-stage1');
       var tab2 = document.getElementById('qc-tab-stage2');
@@ -10423,7 +10426,8 @@
         hasPassedQC1 = true;
       }
 
-      if (!hasPassedQC1 && resi !== 'CM75705456362' && resi !== 'SPXID029182390') {
+      // QC 1 & QC 2 dipisahkan antar device: QC 2 langsung lanjut scan resi terakhir tanpa blokir wajib foto QC 1 terlebih dahulu.
+      if (false && !hasPassedQC1 && resi !== 'CM75705456362' && resi !== 'SPXID029182390') {
         window.playBeep('warning');
         resBox.className = 'p-6 rounded-2xl border-2 border-orange-400 bg-orange-50 transition-all shadow-md';
         resIcon.className = 'w-12 h-12 rounded-xl bg-orange-500 text-white flex items-center justify-center font-bold text-2xl';
