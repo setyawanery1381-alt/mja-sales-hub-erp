@@ -2351,6 +2351,20 @@
                         </div>
                     </div>
 
+                    <!-- RINGKASAN SCAN RESI QC 1 & QC 2 (Selalu Tampil untuk QC 1 & QC 2) -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                            <span class="text-[10px] font-bold uppercase text-slate-400">Total Scan QC 1</span>
+                            <h4 class="text-xl font-extrabold text-slate-800 mt-1" id="qc-stat-printed">0 Paket</h4>
+                            <span class="text-[10px] text-slate-400">Sudah foto bukti packing hari ini</span>
+                        </div>
+                        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                            <span class="text-[10px] font-bold uppercase text-emerald-600">Lolos Scan Akhir</span>
+                            <h4 class="text-xl font-extrabold text-emerald-600 mt-1" id="qc-stat-scanned">0 Paket</h4>
+                            <span class="text-[10px] text-emerald-600/80 font-semibold">Siap masuk karung kurir</span>
+                        </div>
+                    </div>
+
                     <!-- 2-STAGE QC TAB SELECTOR -->
                     <div
                         class="flex border-b border-slate-200 bg-slate-100 p-1 rounded-xl text-xs font-bold gap-1 shadow-inner">
@@ -2782,20 +2796,8 @@
                     <!-- KONTEN TAB 2: QC TAHAP 2 (SCAN AKHIR KURIR - ANTI DOBEL KIRIM) -->
                     <!-- ================================================================= -->
                     <div id="qc-tab-stage2" class="hidden space-y-6">
-                        <!-- QC 4 Metric Counters (Membandingkan Jumlah Cetak vs Fisik) -->
-                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-                            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-                                <span class="text-[10px] font-bold uppercase text-slate-400">Total Scan QC 1</span>
-                                <h4 class="text-xl font-extrabold text-slate-800 mt-1" id="qc-stat-printed">0 Paket</h4>
-                                <span class="text-[10px] text-slate-400">Sudah foto bukti packing hari ini</span>
-                            </div>
-                            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-                                <span class="text-[10px] font-bold uppercase text-emerald-600">Lolos Scan Akhir</span>
-                                <h4 class="text-xl font-extrabold text-emerald-600 mt-1" id="qc-stat-scanned">4 Paket
-                                </h4>
-                                <span class="text-[10px] text-emerald-600/80 font-semibold">Siap masuk karung
-                                    kurir</span>
-                            </div>
+                        <!-- QC 2 Metric Counters (Selisih & Dobel Kirim) -->
+                        <div class="grid grid-cols-2 gap-3">
                             <div class="bg-white p-4 rounded-xl border border-amber-200 bg-amber-50/40 shadow-sm">
                                 <span class="text-[10px] font-bold uppercase text-amber-700">Selisih Tertinggal</span>
                                 <h4 class="text-xl font-extrabold text-amber-700 mt-1" id="qc-stat-diff">2 Paket</h4>
