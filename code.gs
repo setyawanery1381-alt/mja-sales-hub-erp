@@ -382,7 +382,10 @@ function doGet(e) {
           buyer: String(row[4] || ''),
           reason: String(row[5] || ''),
           condition: String(row[6] || 'Bagus'),
-          effect: String(row[7] || '')
+          nominal: Number(row[7] || 0),
+          product: String(row[8] || ''),
+          qty: Number(row[9] || 1),
+          effect: String(row[10] || '')
         });
       }
     }
@@ -708,18 +711,21 @@ function handleSaveReturn_(ss, payload) {
   var sheet = ss.getSheetByName('Returns');
   if (!sheet) {
     sheet = ss.insertSheet('Returns');
-    sheet.appendRow(['Retur ID', 'Tanggal', 'No. Resi', 'Toko', 'Nama Pembeli', 'Alasan Retur', 'Kondisi Barang', 'Tindakan Stok']);
+    sheet.appendRow(['Retur ID', 'Tanggal', 'No. Resi', 'Toko', 'Nama Pembeli', 'Alasan Retur', 'Kondisi Barang', 'Nominal retur', 'Nama Produk', 'Qty', 'Tindakan Stok']);
   }
   var id = String(payload.id || ('RET-' + Utilities.formatDate(new Date(), 'GMT+7', 'yyyyMMdd-HHmmss')));
-  var date = String(payload.date || payload.time || Utilities.formatDate(new Date(), 'GMT+7', 'yyyy-MM-dd'));
+  var date = String(payload.date || Utilities.formatDate(new Date(), 'GMT+7', 'yyyy-MM-dd HH:mm'));
   var resi = String(payload.resi || '');
   var store = String(payload.store || 'Shopee Official 1');
   var buyer = String(payload.buyer || 'Pembeli Marketplace');
   var reason = String(payload.reason || 'Salah Pesan Tipe');
   var condition = String(payload.condition || 'Bagus (Segel Utuh)');
   var effect = String(payload.effect || 'Restock ke Gudang (+1)');
+  var nominal = Number(payload.nominal || payload.price || 0);
+  var product = String(payload.product || payload.sku || '-');
+  var qty = Number(payload.qty || 1);
 
-  sheet.appendRow([id, date, resi, store, buyer, reason, condition, effect]);
+  sheet.appendRow([id, date, resi, store, buyer, reason, condition, nominal, product, qty, effect]);
   return jsonResponse_({ success: true, id: id, message: 'Data retur ' + resi + ' berhasil disimpan ke Google Sheets' });
 }
 

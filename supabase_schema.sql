@@ -612,7 +612,7 @@ create or replace function public.rpc_system_reset(
   p_live boolean default true,
   p_stock boolean default true
 )
-returns jsonb language plpgsql security definer set search_path = '' as $
+returns jsonb language plpgsql security definer set search_path = '' as $$
 begin
   if public.current_app_role() <> 'admin' then
     raise exception 'Akses ditolak: hanya Admin IT yang berhak melakukan Reset Sistem';
@@ -629,7 +629,7 @@ begin
 
   return jsonb_build_object('success', true, 'message', 'Seluruh tabel transaksi Supabase berhasil di-reset ke 0');
 end;
-$;
+$$;
 grant execute on function public.rpc_system_reset(boolean, boolean, boolean, boolean, boolean) to authenticated;
 
 
@@ -666,6 +666,6 @@ create policy "qc_stage1_insert" on public.qc_stage1_proofs for insert to authen
 drop policy if exists "qc_stage1_delete" on public.qc_stage1_proofs;
 create policy "qc_stage1_delete" on public.qc_stage1_proofs for delete to authenticated using (public.has_role(array['warehouse','finance']));
 
-do $ begin alter publication supabase_realtime add table public.qc_stage1_proofs; exception when duplicate_object then null; end $;
+do $$ begin execute 'alter publication supabase_realtime add table public.qc_stage1_proofs'; exception when duplicate_object then null; end $$;
 
 notify pgrst, 'reload schema';
