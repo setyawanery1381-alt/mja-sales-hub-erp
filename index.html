@@ -12118,8 +12118,9 @@
             if (matchedOrder && (matchedOrder.stage1Passed || matchedOrder.status === 'qc1_passed' || matchedOrder.status === 'qc2_passed')) {
                 hasPassedQC1 = true;
             }
+            var resiNorm = String(resi || '').trim().toUpperCase();
             var photoProofs = window.appState.data.qcProofPhotos || [];
-            if (photoProofs.some(function (p) { return p.resi === resi; })) {
+            if (photoProofs.some(function (p) { return String(p.resi || '').trim().toUpperCase() === resiNorm; })) {
                 hasPassedQC1 = true;
             }
 
@@ -12131,7 +12132,7 @@
                 resIcon.textContent = '📸';
                 resCat.textContent = 'VALIDASI DITOLAK: RESI BELUM MELALUI QC AWAL';
                 resCat.className = 'text-[10px] font-bold uppercase tracking-wider text-orange-800';
-                resTitle.textContent = 'WAJIB DIFOTO DI QC 1 TERLEBIH DAHULU!';
+                resTitle.textContent = 'Resi belum melalui QC1, scan QC1 dulu.';
                 resTitle.className = 'text-xl font-extrabold text-orange-900 leading-tight';
                 resMsg.innerHTML = 'Berdasarkan SOP PRD Klien, seluruh barang <strong>wajib didokumentasikan foto di QC Awal</strong> sebelum packing dilakban rapat dan lolos QC Akhir. Ini wajib untuk perlindungan bukti komplain/retur ke platform marketplace.<br><br><button type="button" onclick="window.switchQCTab(1); document.getElementById(\'stage1-resi-input\').value=\'' + resi + '\';" class="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-lg text-xs shadow-sm">Buka Tab QC 1 &amp; Foto Sekarang &rarr;</button>';
 
@@ -24743,7 +24744,7 @@
                         }
 
                         // E0. QC Stage 1 Proofs (Foto Bukti Packing — Lazy-Load: teks saja saat awal, sinkron hapus lintas device)
-                        var qc1Res = await sb.from('qc_stage1_proofs').select('proof_code,resi_no,store_name,courier,product_name,operator_name,proof_date,proof_time,created_at').order('created_at', { ascending: false }).limit(100);
+                        var qc1Res = await sb.from('qc_stage1_proofs').select('proof_code,resi_no,store_name,courier,product_name,operator_name,proof_date,proof_time,created_at').order('created_at', { ascending: false }).limit(1000);
                         if (!qc1Res.error && Array.isArray(qc1Res.data)) {
                             var oldQc1Map = {};
                             (window.appState.data.qcProofPhotos || []).forEach(function (op) { if (op.id && op.photo) oldQc1Map[op.id] = op.photo; });
