@@ -12118,9 +12118,8 @@
             if (matchedOrder && (matchedOrder.stage1Passed || matchedOrder.status === 'qc1_passed' || matchedOrder.status === 'qc2_passed')) {
                 hasPassedQC1 = true;
             }
-            var resiNorm = String(resi || '').trim().toUpperCase();
             var photoProofs = window.appState.data.qcProofPhotos || [];
-            if (photoProofs.some(function (p) { return String(p.resi || '').trim().toUpperCase() === resiNorm; })) {
+            if (photoProofs.some(function (p) { return p.resi === resi; })) {
                 hasPassedQC1 = true;
             }
 
@@ -12132,7 +12131,7 @@
                 resIcon.textContent = '📸';
                 resCat.textContent = 'VALIDASI DITOLAK: RESI BELUM MELALUI QC AWAL';
                 resCat.className = 'text-[10px] font-bold uppercase tracking-wider text-orange-800';
-                resTitle.textContent = 'Resi belum melalui QC1, scan QC1 dulu.';
+                resTitle.textContent = 'WAJIB DIFOTO DI QC 1 TERLEBIH DAHULU!';
                 resTitle.className = 'text-xl font-extrabold text-orange-900 leading-tight';
                 resMsg.innerHTML = 'Berdasarkan SOP PRD Klien, seluruh barang <strong>wajib didokumentasikan foto di QC Awal</strong> sebelum packing dilakban rapat dan lolos QC Akhir. Ini wajib untuk perlindungan bukti komplain/retur ke platform marketplace.<br><br><button type="button" onclick="window.switchQCTab(1); document.getElementById(\'stage1-resi-input\').value=\'' + resi + '\';" class="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white font-bold rounded-lg text-xs shadow-sm">Buka Tab QC 1 &amp; Foto Sekarang &rarr;</button>';
 
@@ -14934,7 +14933,7 @@
                     var sbPayload = {
                         group_name: group, product_name: name,
                         stock_a: physQty, stock_b: Number(item.stockB || 0),
-                        cogs: cogs || 0, selling_price: price || 0,
+                        cogs: cogs || 0, selling_price: price || 0, selling_price_hot53: Number(item && item.priceHot53) || 0,
                         updated_at: new Date().toISOString()
                     };
                     window.sbClient.from('inventory_items').update(sbPayload).eq('kode', sku).select().then(function (res) {
@@ -15100,7 +15099,7 @@
             if (window.sbClient) {
                 window.sbClient.from('inventory_items').upsert({
                     kode: sku, group_name: group, product_name: name,
-                    stock_a: stock, stock_b: 0, cogs: cogs || 0, selling_price: price || 0
+                    stock_a: stock, stock_b: 0, cogs: cogs || 0, selling_price: price || 0, selling_price_hot53: Number(newItem && newItem.priceHot53) || 0
                 }, { onConflict: 'kode' }).then(function () { });
                 window.sbClient.from('inventory_mutations').insert({
                     sku: sku, mutation_type: 'in', qty: Math.max(1, stock || 1),
@@ -22856,7 +22855,8 @@
                                 stock_a: Number(it.stockA || it.physicalStock || 0),
                                 stock_b: Number(it.stockB || 0),
                                 cogs: Number(it.cogs || 0),
-                                selling_price: Number(it.price || 0)
+                                selling_price: Number(it.price || 0),
+                                selling_price_hot53: Number(it.priceHot53 || 0)
                             };
                         });
                         var dedupMap = {};
@@ -24613,7 +24613,7 @@
                         }
 
                         // B. Inventory Items
-                        var invRes = await sb.from('inventory_items').select('*').order('updated_at', { ascending: false }).order('created_at', { ascending: false });
+                        var invRes = await sb.from('inventory_items').select('kode,product_name,group_name,stock_a,stock_b,cogs,selling_price,selling_price_hot53').order('updated_at', { ascending: false }).order('created_at', { ascending: false }).limit(500);
                         if (!invRes.error && Array.isArray(invRes.data) && invRes.data.length > 0) {
                             window.appState.data.inventory = invRes.data.map(function (r) {
                                 return {
@@ -24626,6 +24626,7 @@
                                     cogs: Number(r.cogs) || 0,
                                     hpp: Number(r.cogs) || 0,
                                     price: Number(r.selling_price) || 0,
+                                    priceHot53: Number(r.selling_price_hot53) || 0,
                                     recPrice: Number(r.selling_price) || 0
                                 };
                             });
@@ -24643,7 +24644,7 @@
                         }
 
                         // C. Live Sessions (Single Source of Truth dari Supabase - identik di semua device!)
-                        var liveRes = await sb.from('live_sessions').select('*').order('session_date', { ascending: false }).order('created_at', { ascending: false }).limit(200);
+                        var liveRes = await sb.from('live_sessions').select('*').order('session_date', { ascending: false }).order('created_at', { ascending: false }).limit(100);
                         if (!liveRes.error && Array.isArray(liveRes.data)) {
                             window.appState.data.liveSessions = liveRes.data.filter(function (r) {
                                 return r.notes !== '__DELETED__' && r.store_name !== 'SYSTEM_RESET' && String(r.session_code || '').indexOf('RESET_MARKER_') === -1;
@@ -25034,7 +25035,7 @@
                             if (self.isConnected && window.appState && window.appState.isAuth && !document.hidden) {
                                 self.loadAllFromSupabase();
                             }
-                        }, 8000);
+                        }, 60000);
                     }
                     if (this.realtimeChannel) return;
 
@@ -25044,7 +25045,10 @@
                     tables.forEach(function (tbl) {
                         channel.on('postgres_changes', { event: '*', schema: 'public', table: tbl }, function (payload) {
                             console.log('[Supabase Realtime] Perubahan pada ' + tbl + ':', payload.eventType);
-                            self.loadAllFromSupabase();
+                            clearTimeout(self._rtDebounce);
+                            self._rtDebounce = setTimeout(function () {
+                                self.loadAllFromSupabase();
+                            }, 1500);
                         });
                     });
 
@@ -25082,7 +25086,8 @@
                                     stock_a: Number(i.stockA != null ? i.stockA : (i.stock || 0)),
                                     stock_b: Number(i.stockB || 0),
                                     cogs: Number(i.cogs || i.hpp || 0),
-                                    selling_price: Number(i.price || i.recPrice || 0)
+                                    selling_price: Number(i.price || i.recPrice || 0),
+                                    selling_price_hot53: Number(i.priceHot53 || 0)
                                 };
                             });
                             if (invRows.length > 0) {
@@ -25309,7 +25314,8 @@
                                         stock_a: Number(i.stockA != null ? i.stockA : (i.stock || 0)),
                                         stock_b: Number(i.stockB || 0),
                                         cogs: Number(i.cogs || i.hpp || 0),
-                                        selling_price: Number(i.price || i.recPrice || 0)
+                                        selling_price: Number(i.price || i.recPrice || 0),
+                                    selling_price_hot53: Number(i.priceHot53 || 0)
                                     };
                                 });
                                 await sb.from('inventory_items').upsert(rows, { onConflict: 'kode' });
