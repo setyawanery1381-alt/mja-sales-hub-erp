@@ -12353,15 +12353,34 @@
                 return m ? (parseInt(m[1], 10) || 1) : 1;
             };
 
+            var allInv = (window.appState && window.appState.data && window.appState.data.inventory) ? window.appState.data.inventory : [];
+            var invPriceByName = {};
+            allInv.forEach(function (item) {
+                var nm = String(item.name || item.product_name || '').trim().toUpperCase();
+                if (nm) invPriceByName[nm] = Number(item.price || item.selling_price || 0);
+            });
+            var extractProductBase = function (txt) {
+                return String(txt || '').replace(/\s*\(x\d+\)\s*/gi, '').trim().toUpperCase();
+            };
+
             var qc1Qty = 0, qc1Val = 0;
-            var proofsList = (typeof todayProofs !== 'undefined' && Array.isArray(todayProofs)) ? todayProofs : [];
             var proofByResi = {};
-            proofsList.forEach(function (p) {
-                var rKey = String(p.resi || p.resi_no || '').trim().toUpperCase();
-                if (rKey) proofByResi[rKey] = p;
+            var seenQC1Meta = {};
+            qc1Photos.forEach(function (p) {
+                var pDate = String(p.date || (p.created_at || p.createdAt || '')).slice(0, 10);
+                if (pDate !== todayStr) return;
+                var rKey = String(p.resi || p.resi_no || p.id || '').trim().toUpperCase();
+                if (rKey && seenQC1Meta[rKey]) return;
+                if (rKey) {
+                    seenQC1Meta[rKey] = true;
+                    proofByResi[rKey] = p;
+                }
                 var ord = rKey ? orderByResi[rKey] : null;
-                qc1Qty += (ord && Number(ord.qty) > 0) ? Number(ord.qty) : extractQtyFromText(p.product || p.product_name || '');
-                qc1Val += (ord && Number(ord.total) > 0) ? Number(ord.total) : 0;
+                var pName = p.product || p.product_name || '';
+                var q = (ord && Number(ord.qty) > 0) ? Number(ord.qty) : extractQtyFromText(pName);
+                var val = (ord && Number(ord.total) > 0) ? Number(ord.total) : (q * (invPriceByName[extractProductBase(pName)] || 0));
+                qc1Qty += q;
+                qc1Val += val;
             });
             var elPrintedMeta = document.getElementById('qc-stat-printed-meta');
             if (elPrintedMeta) elPrintedMeta.textContent = qc1Qty + ' Pcs • ' + (window.formatRupiah ? window.formatRupiah(qc1Val) : ('Rp ' + qc1Val));
@@ -12371,8 +12390,11 @@
                 var rKey = String(r || '').trim().toUpperCase();
                 var ord = rKey ? orderByResi[rKey] : null;
                 var prf = rKey ? proofByResi[rKey] : null;
-                qc2Qty += (ord && Number(ord.qty) > 0) ? Number(ord.qty) : (prf ? extractQtyFromText(prf.product || prf.product_name || '') : 1);
-                qc2Val += (ord && Number(ord.total) > 0) ? Number(ord.total) : 0;
+                var pName = prf ? (prf.product || prf.product_name || '') : '';
+                var q = (ord && Number(ord.qty) > 0) ? Number(ord.qty) : (prf ? extractQtyFromText(pName) : 1);
+                var val = (ord && Number(ord.total) > 0) ? Number(ord.total) : (prf ? (q * (invPriceByName[extractProductBase(pName)] || 0)) : 0);
+                qc2Qty += q;
+                qc2Val += val;
             });
             var elScannedMeta = document.getElementById('qc-stat-scanned-meta');
             if (elScannedMeta) elScannedMeta.textContent = qc2Qty + ' Pcs • ' + (window.formatRupiah ? window.formatRupiah(qc2Val) : ('Rp ' + qc2Val));
