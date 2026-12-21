@@ -12357,10 +12357,23 @@
             var invPriceByName = {};
             allInv.forEach(function (item) {
                 var nm = String(item.name || item.product_name || '').trim().toUpperCase();
-                if (nm) invPriceByName[nm] = Number(item.price || item.selling_price || 0);
+                if (nm) invPriceByName[nm] = {
+                    normal: Number(item.price || item.selling_price || 0),
+                    hot53: Number(item.priceHot53 || item.selling_price_hot53 || 0)
+                };
             });
             var extractProductBase = function (txt) {
                 return String(txt || '').replace(/\s*\(x\d+\)\s*/gi, '').trim().toUpperCase();
+            };
+            var isHot53Store = function (storeName) {
+                var s = String(storeName || '').toLowerCase();
+                return ['suling.motor', 'merdeka.oil', '53 store', 'djp', 'm18.part', 'hot53bali', 'toko swalayan', 'markas.part', 'pakis.motor', 'absolutely53', 'hot 53', 'hot53'].some(function (k) { return s.indexOf(k) !== -1; });
+            };
+            var getInvPrice = function (pName, storeName) {
+                var pObj = invPriceByName[extractProductBase(pName)];
+                if (!pObj) return 0;
+                if (isHot53Store(storeName) && pObj.hot53 > 0) return pObj.hot53;
+                return pObj.normal;
             };
 
             var qc1Qty = 0, qc1Val = 0;
@@ -12377,8 +12390,9 @@
                 }
                 var ord = rKey ? orderByResi[rKey] : null;
                 var pName = p.product || p.product_name || '';
+                var sName = p.store || p.store_name || (ord ? ord.store : '');
                 var q = (ord && Number(ord.qty) > 0) ? Number(ord.qty) : extractQtyFromText(pName);
-                var val = (ord && Number(ord.total) > 0) ? Number(ord.total) : (q * (invPriceByName[extractProductBase(pName)] || 0));
+                var val = (ord && Number(ord.total) > 0) ? Number(ord.total) : (q * getInvPrice(pName, sName));
                 qc1Qty += q;
                 qc1Val += val;
             });
@@ -12391,8 +12405,9 @@
                 var ord = rKey ? orderByResi[rKey] : null;
                 var prf = rKey ? proofByResi[rKey] : null;
                 var pName = prf ? (prf.product || prf.product_name || '') : '';
+                var sName = prf ? (prf.store || prf.store_name || '') : (ord ? ord.store : '');
                 var q = (ord && Number(ord.qty) > 0) ? Number(ord.qty) : (prf ? extractQtyFromText(pName) : 1);
-                var val = (ord && Number(ord.total) > 0) ? Number(ord.total) : (prf ? (q * (invPriceByName[extractProductBase(pName)] || 0)) : 0);
+                var val = (ord && Number(ord.total) > 0) ? Number(ord.total) : (prf ? (q * getInvPrice(pName, sName)) : 0);
                 qc2Qty += q;
                 qc2Val += val;
             });
