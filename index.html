@@ -23892,12 +23892,13 @@
             var selectedOpt = selectEl.options[selectEl.selectedIndex];
             if (selectedOpt) {
                 var prc = Number(selectedOpt.getAttribute('data-price')) || 0;
-                var storeVal = String((document.getElementById('inv-store') && document.getElementById('inv-store').value) || (document.getElementById('inv-store-select') && document.getElementById('inv-store-select').value) || '').toUpperCase();
-                if (storeVal.indexOf('HOT 53') !== -1 || storeVal.indexOf('HOT53') !== -1) {
-                    var invItem = (window.appState && window.appState.data && window.appState.data.inventory || []).find(function (i) {
-                        return String(i.sku) === String(selectEl.value) || String(i.id) === String(selectEl.value);
-                    });
-                    if (invItem && Number(invItem.priceHot53) > 0) {
+                var invItem = (window.appState && window.appState.data && window.appState.data.inventory || []).find(function (i) {
+                    return String(i.sku) === String(selectEl.value) || String(i.id) === String(selectEl.value);
+                });
+                if (invItem) {
+                    prc = Number(invItem.price) || prc;
+                    var storeVal = String((document.getElementById('inv-store') && document.getElementById('inv-store').value) || (document.getElementById('inv-store-select') && document.getElementById('inv-store-select').value) || '').toUpperCase();
+                    if ((storeVal.indexOf('HOT 53') !== -1 || storeVal.indexOf('HOT53') !== -1) && Number(invItem.priceHot53) > 0) {
                         prc = Number(invItem.priceHot53);
                     }
                 }
