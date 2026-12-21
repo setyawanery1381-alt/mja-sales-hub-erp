@@ -2356,11 +2356,13 @@
                         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
                             <span class="text-[10px] font-bold uppercase text-slate-400">Total Scan QC 1</span>
                             <h4 class="text-xl font-extrabold text-slate-800 mt-1" id="qc-stat-printed">0 Paket</h4>
+                            <div class="text-[11px] font-bold text-slate-600 mt-0.5" id="qc-stat-printed-meta">0 Pcs • Rp 0</div>
                             <span class="text-[10px] text-slate-400">Sudah foto bukti packing hari ini</span>
                         </div>
                         <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
                             <span class="text-[10px] font-bold uppercase text-emerald-600">Lolos Scan Akhir</span>
                             <h4 class="text-xl font-extrabold text-emerald-600 mt-1" id="qc-stat-scanned">0 Paket</h4>
+                            <div class="text-[11px] font-bold text-emerald-700 mt-0.5" id="qc-stat-scanned-meta">0 Pcs • Rp 0</div>
                             <span class="text-[10px] text-emerald-600/80 font-semibold">Siap masuk karung kurir</span>
                         </div>
                     </div>
@@ -12338,6 +12340,42 @@
             if (elPrinted) elPrinted.textContent = totalQC1 + ' Paket';
             var elScanned = document.getElementById('qc-stat-scanned');
             if (elScanned) elScanned.textContent = passedQC2 + ' Paket';
+
+            // Hitung Total QTY (Pcs) & Total Value (Rp) tanpa mengubah data scan
+            var allOrders = (window.appState && window.appState.data && window.appState.data.orders) ? window.appState.data.orders : [];
+            var orderByResi = {};
+            allOrders.forEach(function (o) {
+                var rKey = String(o.resi || '').trim().toUpperCase();
+                if (rKey) orderByResi[rKey] = o;
+            });
+            var extractQtyFromText = function (txt) {
+                var m = String(txt || '').match(/\(x(\d+)\)/i);
+                return m ? (parseInt(m[1], 10) || 1) : 1;
+            };
+
+            var qc1Qty = 0, qc1Val = 0;
+            var proofsList = (typeof todayProofs !== 'undefined' && Array.isArray(todayProofs)) ? todayProofs : [];
+            var proofByResi = {};
+            proofsList.forEach(function (p) {
+                var rKey = String(p.resi || p.resi_no || '').trim().toUpperCase();
+                if (rKey) proofByResi[rKey] = p;
+                var ord = rKey ? orderByResi[rKey] : null;
+                qc1Qty += (ord && Number(ord.qty) > 0) ? Number(ord.qty) : extractQtyFromText(p.product || p.product_name || '');
+                qc1Val += (ord && Number(ord.total) > 0) ? Number(ord.total) : 0;
+            });
+            var elPrintedMeta = document.getElementById('qc-stat-printed-meta');
+            if (elPrintedMeta) elPrintedMeta.textContent = qc1Qty + ' Pcs • ' + (window.formatRupiah ? window.formatRupiah(qc1Val) : ('Rp ' + qc1Val));
+
+            var qc2Qty = 0, qc2Val = 0;
+            validLogsResi.forEach(function (r) {
+                var rKey = String(r || '').trim().toUpperCase();
+                var ord = rKey ? orderByResi[rKey] : null;
+                var prf = rKey ? proofByResi[rKey] : null;
+                qc2Qty += (ord && Number(ord.qty) > 0) ? Number(ord.qty) : (prf ? extractQtyFromText(prf.product || prf.product_name || '') : 1);
+                qc2Val += (ord && Number(ord.total) > 0) ? Number(ord.total) : 0;
+            });
+            var elScannedMeta = document.getElementById('qc-stat-scanned-meta');
+            if (elScannedMeta) elScannedMeta.textContent = qc2Qty + ' Pcs • ' + (window.formatRupiah ? window.formatRupiah(qc2Val) : ('Rp ' + qc2Val));
             var elDiff = document.getElementById('qc-stat-diff');
             if (elDiff) elDiff.textContent = selisih + ' Paket';
             var elDouble = document.getElementById('qc-stat-double');
