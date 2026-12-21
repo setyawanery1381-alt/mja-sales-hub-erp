@@ -16064,6 +16064,12 @@
             if (!selectEl || !qtyEl) return;
 
             var sku = selectEl.value;
+            var storeSelVal = (document.getElementById('inv-store-select') && document.getElementById('inv-store-select').value) || '';
+            var storeInpVal = (document.getElementById('inv-store') && document.getElementById('inv-store').value) || '';
+            var isHot53Inv = (storeSelVal + ' ' + storeInpVal).toUpperCase().indexOf('HOT 53') !== -1;
+            if (isHot53Inv && sku && sku.indexOf('-H53') === -1) {
+                sku = sku + '-H53';
+            }
             var qty = parseInt(qtyEl.value, 10) || 1;
             var prod = (window.appState.data.inventory || []).find(function (it) { return it.sku === sku; });
             if (!prod) return;
@@ -22201,6 +22207,12 @@
                 if (!selectEl || !qtyEl) return;
 
                 var sku = selectEl.value;
+            var storeSelVal = (document.getElementById('inv-store-select') && document.getElementById('inv-store-select').value) || '';
+            var storeInpVal = (document.getElementById('inv-store') && document.getElementById('inv-store').value) || '';
+            var isHot53Inv = (storeSelVal + ' ' + storeInpVal).toUpperCase().indexOf('HOT 53') !== -1;
+            if (isHot53Inv && sku && sku.indexOf('-H53') === -1) {
+                sku = sku + '-H53';
+            }
                 if (!sku) {
                     window.showToast('Pilih produk spion terlebih dahulu (atau upload di menu Inventori Stok)!', 'warning');
                     return;
@@ -23989,6 +24001,12 @@
             if (!selectEl || !priceEl || !qtyEl) return;
 
             var sku = selectEl.value;
+            var storeSelVal = (document.getElementById('inv-store-select') && document.getElementById('inv-store-select').value) || '';
+            var storeInpVal = (document.getElementById('inv-store') && document.getElementById('inv-store').value) || '';
+            var isHot53Inv = (storeSelVal + ' ' + storeInpVal).toUpperCase().indexOf('HOT 53') !== -1;
+            if (isHot53Inv && sku && sku.indexOf('-H53') === -1) {
+                sku = sku + '-H53';
+            }
             if (!sku) {
                 window.showToast('Pilih produk spion terlebih dahulu!', 'warning');
                 return;
