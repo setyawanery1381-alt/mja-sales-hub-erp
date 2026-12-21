@@ -6648,16 +6648,21 @@
                     <input type="text" id="edit-stock-name" required
                         class="w-full p-2 bg-white border border-slate-200 rounded-lg font-medium text-slate-800">
                 </div>
-                <div id="edit-stock-financial-row" class="grid grid-cols-2 gap-2">
+                <div id="edit-stock-financial-row" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <div>
                         <label class="block font-semibold text-slate-600 mb-1">HPP / Modal Dasar (Rp)</label>
                         <input type="number" id="edit-stock-cogs" required
                             class="w-full p-2 bg-white border border-slate-200 rounded-lg font-bold text-slate-800">
                     </div>
                     <div>
-                        <label class="block font-semibold text-slate-600 mb-1">Harga Jual Normal (Rp)</label>
+                        <label class="block font-semibold text-slate-600 mb-1">Harga Jual MJA (Rp)</label>
                         <input type="number" id="edit-stock-price" required
                             class="w-full p-2 bg-white border border-slate-200 rounded-lg font-bold text-slate-800">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-amber-700 mb-1">Harga HOT 53 (Rp)</label>
+                        <input type="number" id="edit-stock-price-hot53" min="0" placeholder="0 = ikut MJA"
+                            class="w-full p-2 bg-amber-50/50 border border-amber-200 rounded-lg font-bold text-slate-800">
                     </div>
                 </div>
                 <div>
@@ -14852,6 +14857,9 @@
             document.getElementById('edit-stock-name').value = item.name;
             document.getElementById('edit-stock-cogs').value = item.cogs;
             document.getElementById('edit-stock-price').value = item.price;
+            if (document.getElementById('edit-stock-price-hot53')) {
+                document.getElementById('edit-stock-price-hot53').value = item.priceHot53 || 0;
+            }
             document.getElementById('edit-stock-qty').value = item.physicalStock !== undefined ? item.physicalStock : item.stock;
             if (document.getElementById('edit-stock-allocated')) {
                 document.getElementById('edit-stock-allocated').value = item.allocatedStock !== undefined ? item.allocatedStock : 0;
@@ -14878,6 +14886,7 @@
             var name = document.getElementById('edit-stock-name').value.trim();
             var cogs = Number(document.getElementById('edit-stock-cogs').value);
             var price = Number(document.getElementById('edit-stock-price').value);
+            var priceHot53 = Number(document.getElementById('edit-stock-price-hot53') ? document.getElementById('edit-stock-price-hot53').value : 0) || 0;
             var physQty = Number(document.getElementById('edit-stock-qty').value) || 0;
             var allocQty = Number(document.getElementById('edit-stock-allocated') ? document.getElementById('edit-stock-allocated').value : 0) || 0;
 
@@ -14891,6 +14900,7 @@
                 item.name = name;
                 item.cogs = cogs;
                 item.price = price;
+                item.priceHot53 = priceHot53;
                 item.physicalStock = physQty;
                 item.allocatedStock = allocQty;
                 item.stock = Math.max(0, physQty - allocQty);
