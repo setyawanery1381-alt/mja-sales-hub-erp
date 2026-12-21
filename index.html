@@ -25047,7 +25047,7 @@
                     try { if (typeof window.updateMobileMenuSummary === 'function') window.updateMobileMenuSummary(); } catch (e) { }
                 },
 
-                // 4. Subscribe Supabase Realtime WebSocket + resilient 8s sync fallback
+                // 4. Subscribe Supabase Realtime WebSocket + resilient 5-min sync fallback
                 subscribeRealtime: function () {
                     var self = this;
                     if (!this._pollTimer) {
@@ -25055,7 +25055,7 @@
                             if (self.isConnected && window.appState && window.appState.isAuth && !document.hidden) {
                                 self.loadAllFromSupabase();
                             }
-                        }, 60000);
+                        }, 300000);
                     }
                     if (this.realtimeChannel) return;
 
