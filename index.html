@@ -19264,7 +19264,7 @@
                         <label class="block font-bold text-slate-700 mb-1">Saluran <span
                                 class="text-rose-600">*</span></label>
                         <select id="inv-store-select"
-                            onchange="(function(sel){var inp=document.getElementById('inv-store');if(!inp)return;if(sel.value==='__manual__'){inp.classList.remove('hidden');inp.value='';inp.focus();}else{inp.classList.add('hidden');inp.value=sel.value;}})(this)"
+                            onchange="(function(sel){var inp=document.getElementById('inv-store');if(!inp)return;if(sel.value==='__manual__'){inp.classList.remove('hidden');inp.value='';inp.focus();}else{inp.classList.add('hidden');inp.value=sel.value;}if(typeof window.onInvoiceProductSelected==='function')window.onInvoiceProductSelected();})(this)"
                             class="w-full h-10 px-3 bg-white border border-slate-300 rounded-lg font-semibold text-slate-800 focus:outline-none focus:border-emerald-500">
                             <option value="ONLINE MJA">ONLINE MJA</option>
                             <option value="ONLINE HOT 53">ONLINE HOT 53</option>
@@ -23892,6 +23892,15 @@
             var selectedOpt = selectEl.options[selectEl.selectedIndex];
             if (selectedOpt) {
                 var prc = Number(selectedOpt.getAttribute('data-price')) || 0;
+                var storeVal = String((document.getElementById('inv-store') && document.getElementById('inv-store').value) || (document.getElementById('inv-store-select') && document.getElementById('inv-store-select').value) || '').toUpperCase();
+                if (storeVal.indexOf('HOT 53') !== -1 || storeVal.indexOf('HOT53') !== -1) {
+                    var invItem = (window.appState && window.appState.data && window.appState.data.inventory || []).find(function (i) {
+                        return String(i.sku) === String(selectEl.value);
+                    });
+                    if (invItem && Number(invItem.priceHot53) > 0) {
+                        prc = Number(invItem.priceHot53);
+                    }
+                }
                 priceEl.value = prc;
                 if (qtyEl && !qtyEl.value) qtyEl.value = 1;
             }
