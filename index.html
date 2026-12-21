@@ -20613,20 +20613,25 @@
             // 3. RBAC & NAVIGASI SISTEM LENGKAP
             window.getRoleAllowedSections = function (role) {
                 var rLow = String(role || '').toLowerCase().replace(/\s+/g, '');
+                var list;
                 if (rLow === 'qc' || rLow === 'qc1' || rLow === 'qc2') {
-                    return ['section-qc-scan', 'section-attendance'];
-                }
-                if (role === 'warehouse') {
-                    return ['section-dashboard', 'section-orders', 'section-inventory', 'section-qc-scan', 'section-returns', 'section-sales-detail', 'section-live-reports', 'section-attendance'];
+                    list = ['section-qc-scan', 'section-attendance'];
+                } else if (role === 'warehouse') {
+                    list = ['section-dashboard', 'section-orders', 'section-inventory', 'section-qc-scan', 'section-returns', 'section-sales-detail', 'section-live-reports', 'section-attendance'];
                 } else if (role === 'host') {
-                    return ['section-live', 'section-sales-detail', 'section-attendance'];
+                    list = ['section-live', 'section-sales-detail', 'section-attendance'];
                 } else if (role === 'finance') {
-                    return ['section-dashboard', 'section-live-reports', 'section-sales-detail', 'section-pricing', 'section-orders', 'section-qc-scan', 'section-returns', 'section-inventory', 'section-attendance', 'section-attendance-report', 'section-financial'];
+                    list = ['section-dashboard', 'section-live-reports', 'section-sales-detail', 'section-pricing', 'section-orders', 'section-qc-scan', 'section-returns', 'section-inventory', 'section-attendance', 'section-attendance-report', 'section-financial'];
                 } else if (role === 'owner') {
-                    return ['section-dashboard', 'section-live-reports', 'section-sales-detail', 'section-pricing', 'section-inventory', 'section-attendance-report', 'section-financial'];
+                    list = ['section-dashboard', 'section-live-reports', 'section-sales-detail', 'section-pricing', 'section-inventory', 'section-attendance-report', 'section-financial'];
+                } else if (rLow === 'admin_2' || rLow === 'admin2') {
+                    list = ['section-dashboard', 'section-live-reports', 'section-sales-detail', 'section-pricing', 'section-orders', 'section-qc-scan', 'section-returns', 'section-inventory', 'section-attendance', 'section-attendance-report', 'section-financial'];
                 } else {
-                    return ['section-dashboard', 'section-live-reports', 'section-sales-detail', 'section-pricing', 'section-orders', 'section-qc-scan', 'section-returns', 'section-inventory', 'section-attendance', 'section-attendance-report', 'section-financial', 'section-users'];
+                    list = ['section-dashboard', 'section-live-reports', 'section-sales-detail', 'section-pricing', 'section-orders', 'section-qc-scan', 'section-returns', 'section-inventory', 'section-attendance', 'section-attendance-report', 'section-financial', 'section-users'];
                 }
+                // Hide sementara menu Absen & Laporan Live untuk semua user/role (tanpa menghapus data/kode)
+                var tempHidden = ['section-attendance', 'section-attendance-report', 'section-live', 'section-live-reports'];
+                return list.filter(function (sec) { return tempHidden.indexOf(sec) === -1; });
             };
 
             window.applyRolePermissions = function (role) {
