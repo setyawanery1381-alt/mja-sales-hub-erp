@@ -11959,9 +11959,9 @@
             if (!confirm('Tarik semua data Orders dari Google Sheets ke Supabase? Data yang sudah ada hari ini tidak akan ditimpa.')) return;
             window.showToast('⏳ Mengambil data Orders dari Google Sheets...', 'info');
             try {
-                var resp = await fetch(window.GAS_ENDPOINT_URL + '?action=getAllData&_t=' + Date.now());
+                var resp = await fetch(window.GAS_ENDPOINT_URL + (window.GAS_ENDPOINT_URL.indexOf('?') === -1 ? '?' : '&') + 'action=getOrders&t=' + Date.now());
                 var json = await resp.json();
-                var sheetOrders = (json && json.data && Array.isArray(json.data.orders)) ? json.data.orders : (Array.isArray(json.orders) ? json.orders : []);
+                var sheetOrders = (json && Array.isArray(json.orders)) ? json.orders : ((json && json.data && Array.isArray(json.data.orders)) ? json.data.orders : (Array.isArray(json && json.data) ? json.data : []));
                 if (!sheetOrders.length) {
                     window.showToast('Tidak ada data Orders ditemukan di Google Sheets.', 'warning');
                     return;
