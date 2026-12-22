@@ -11959,12 +11959,13 @@
         };
 
         window.broadcastForceReload = function () {
-            if (!window.SupabaseSync || !window.SupabaseSync.realtimeChannel) {
+            var ch = (window.SupabaseSync && window.SupabaseSync.realtimeChannel) || window._mjaRealtimeChannel || (window.sbClient ? window.sbClient.channel('mja-realtime-sync') : null);
+            if (!ch) {
                 window.showToast('Koneksi Realtime belum siap.', 'error');
                 return;
             }
             if (!confirm('Kirim perintah refresh ke semua perangkat yang sedang membuka aplikasi?')) return;
-            window.SupabaseSync.realtimeChannel.send({
+            ch.send({
                 type: 'broadcast',
                 event: 'force-reload',
                 payload: { ts: Date.now() }
@@ -25395,6 +25396,7 @@
                     });
 
                     this.realtimeChannel = channel;
+                    window._mjaRealtimeChannel = channel;
                 },
 
                 // 5. Migrasi Non-Destruktif Data Existing -> Supabase
