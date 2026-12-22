@@ -24980,8 +24980,9 @@
                             console.log('[Supabase Auth] Auto-register & login sukses:', userObj.email);
                             return true;
                         } else {
-                            console.warn('[Supabase Auth] Akun dibuat tapi butuh konfirmasi email di Supabase Auth Settings (Confirm Email OFF).');
-                            return false;
+                            this.isConnected = true;
+                            console.warn('[Supabase Auth] Akun berjalan via akses aplikasi (anon + RLS):', userObj.email);
+                            return true;
                         }
                     } catch (err) {
                         console.warn('[Supabase Auth] Error:', err);
@@ -24994,6 +24995,8 @@
                     try {
                         var sess = await sb.auth.getSession();
                         var hasAuthSession = !!(sess && sess.data && sess.data.session);
+                        var isAppLoggedIn = !!(hasAuthSession || (window.appState && window.appState.isAuth && window.appState.currentUser));
+                        if (isAppLoggedIn) this.isConnected = true;
 
                         // A. App Settings (Geofence & Targets)
                         var setRes = await sb.from('app_settings').select('*');
@@ -25037,8 +25040,8 @@
 
                         try { localStorage.removeItem('mja_deleted_sales_refs'); } catch (eDs) { }
 
-                        // Tanpa sesi Supabase Auth (mis. HP QC): cukup muat pengaturan & stok produk
-                        if (!hasAuthSession) {
+                        // Muat pengaturan & stok saja jika belum login sama sekali
+                        if (!isAppLoggedIn) {
                             try { localStorage.setItem('mja_inventory_data', JSON.stringify(window.appState.data.inventory || [])); } catch (eNs) { }
                             this.hasLoadedInitial = true;
                             this.triggerAllRenders();
@@ -25090,9 +25093,9 @@
                             });
                         }
 
-                        // D. Sales Orders & Quick POS Invoices
+                        // D. Sales Orders & Quick POS Invoices (Single Source of Truth dari Supabase)
                         var ordRes = await sb.from('sales_orders').select('*').order('created_at', { ascending: false }).limit(250);
-                        if (!ordRes.error && Array.isArray(ordRes.data) && ordRes.data.length > 0) {
+                        if (!ordRes.error && Array.isArray(ordRes.data)) {
                             var mappedOrders = ordRes.data.filter(function (r) {
                                 return r.notes !== '__DELETED__' && r.status_qc !== 'deleted';
                             }).map(function (r) {
@@ -25127,14 +25130,12 @@
                                     updatedAt: r.updated_at || r.created_at || r.order_date || new Date().toISOString()
                                 };
                             });
-                            var curOrders = Array.isArray(window.appState.data.orders) ? window.appState.data.orders : [];
-                            mappedOrders.forEach(function (mo) {
-                                var idx = curOrders.findIndex(function (co) { return co.id === mo.id || co.orderNo === mo.orderNo; });
-                                if (idx !== -1) curOrders[idx] = Object.assign({}, curOrders[idx], mo);
-                                else curOrders.unshift(mo);
-                            });
-                            window.appState.data.orders = curOrders;
-                            console.log('[Supabase sales_orders] cloudRows:', ordRes.data.length, '-> mapped:', mappedOrders.length, '-> totalOrders:', curOrders.length);
+                            window.appState.data.orders = mappedOrders;
+                            console.log('[Supabase sales_orders] cloudRows:', ordRes.data.length, '-> mapped:', mappedOrders.length);
+                            try {
+                                localStorage.setItem('mja_orders', JSON.stringify(mappedOrders));
+                                localStorage.setItem('mja_clean_orders', JSON.stringify(mappedOrders));
+                            } catch (eOrdLs) { }
                             try {
                                 var localInvs = JSON.parse(localStorage.getItem('mja_invoices_history') || '[]');
                                 if (Array.isArray(localInvs)) {
