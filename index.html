@@ -24337,7 +24337,8 @@
                     total_amount: Number(newOrder.total) || 0,
                     status_qc: newOrder.statusQC || 'Lolos QC (Invoice Lunas)',
                     order_date: (newOrder.date && /^\d{4}-\d{2}-\d{2}$/.test(newOrder.date)) ? newOrder.date : new Date().toISOString().slice(0, 10),
-                    notes: productsSummary || ''
+                    notes: productsSummary || '',
+                    cashier_name: newOrder.adminName || newOrder.cashier || (window.appState && window.appState.currentUser && window.appState.currentUser.name) || ''
                 }, { onConflict: 'order_no' }).then(function (res) {
                     if (res && res.error) {
                         console.warn('[Supabase SaveInvoice] Error:', res.error);
