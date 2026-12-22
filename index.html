@@ -2802,8 +2802,9 @@
                     <div id="qc-tab-stage2" class="hidden space-y-6">
                         <!-- QC 2 Metric Counters (Selisih & Dobel Kirim) -->
                         <div class="grid grid-cols-2 gap-3">
-                            <div class="bg-white p-4 rounded-xl border border-amber-200 bg-amber-50/40 shadow-sm">
-                                <span class="text-[10px] font-bold uppercase text-amber-700">Selisih Tertinggal</span>
+                            <div onclick="window.openQCValueDetailModal && window.openQCValueDetailModal('diff')" title="Klik untuk melihat daftar resi selisih tertinggal"
+                                class="bg-white p-4 rounded-xl border border-amber-200 bg-amber-50/40 shadow-sm cursor-pointer hover:border-amber-400 transition-colors">
+                                <span class="text-[10px] font-bold uppercase text-amber-700">Selisih Tertinggal <span class="text-amber-600 font-semibold">(Klik cek resi)</span></span>
                                 <h4 class="text-xl font-extrabold text-amber-700 mt-1" id="qc-stat-diff">2 Paket</h4>
                                 <span class="text-[10px] text-amber-700 font-semibold">Belum terscan di gudang</span>
                             </div>
@@ -12590,6 +12591,15 @@
             var targetList = [];
             if (mode === 'qc1') {
                 targetList = qc1List;
+            } else if (mode === 'diff') {
+                var qc2ValidSet = {};
+                logsRaw.forEach(function (l) {
+                    var lDate = String(l.date || (l.created_at || l.createdAt || '')).slice(0, 10);
+                    if (lDate !== todayStr) return;
+                    var rk = String(l.resi || l.resi_no || '').trim().toUpperCase();
+                    if (l.status === 'valid' && rk) qc2ValidSet[rk] = true;
+                });
+                targetList = qc1List.filter(function (item) { return item.resi && !qc2ValidSet[item.resi]; });
             } else {
                 var seen2 = {};
                 logsRaw.forEach(function (l) {
@@ -12685,7 +12695,7 @@
             modal.className = 'fixed inset-0 z-[9999] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5';
             modal.innerHTML = '<div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden">' +
                 '<div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">' +
-                '<div><h3 class="font-bold text-sm sm:text-base">Rincian Harga & Qty — ' + (mode === 'qc1' ? 'Total Scan QC 1' : 'Lolos Scan Akhir (QC 2)') + '</h3>' +
+                '<div><h3 class="font-bold text-sm sm:text-base">Rincian Harga & Qty — ' + (mode === 'qc1' ? 'Total Scan QC 1' : (mode === 'diff' ? 'Selisih Tertinggal (Belum Scan QC 2)' : 'Lolos Scan Akhir (QC 2)')) + '</h3>' +
                 '<p class="text-[11px] text-slate-300">Tanggal: ' + todayStr + ' • Total: ' + targetList.length + ' Paket • ' + sumQty + ' Pcs • ' + (window.formatRupiah ? window.formatRupiah(sumVal) : sumVal) + '</p></div>' +
                 '<button type="button" onclick="document.getElementById(\'modal-qc-value-detail\').remove()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold cursor-pointer">&times;</button>' +
                 '</div>' +
