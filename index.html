@@ -12462,7 +12462,9 @@
                 };
             });
             var extractProductBase = function (txt) {
-                return String(txt || '').replace(/\s*\(x\d+\)\s*/gi, '').trim().toUpperCase();
+                var s1 = String(txt || '').replace(/\s*\(x\d+\)\s*/gi, '').trim().toUpperCase();
+                if (invPriceByName[s1]) return s1;
+                return s1.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
             };
             var isHot53Store = function (storeName) {
                 var s = String(storeName || '').toLowerCase().replace(/\./g, ' ');
@@ -12569,7 +12571,9 @@
                 return m ? (parseInt(m[1], 10) || 1) : 1;
             };
             var extractBase = function (txt) {
-                return String(txt || '').replace(/\s*\(x\d+\)\s*/gi, '').trim().toUpperCase();
+                var s1 = String(txt || '').replace(/\s*\(x\d+\)\s*/gi, '').trim().toUpperCase();
+                if (invPriceByName[s1]) return s1;
+                return s1.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
             };
             var isHot53 = function (storeName) {
                 var s = String(storeName || '').toLowerCase().replace(/\./g, ' ');
@@ -26250,7 +26254,7 @@
                     var qPartM = part.match(/\(x(\d+)\)/i);
                     var qPart = qPartM ? Number(qPartM[1]) : 1;
                     totalQtyParts += qPart;
-                    var info = invMapEx[pClean];
+                    var info = invMapEx[pClean] || invMapEx[pClean.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim()];
                     if (info) {
                         kodeList.push(info.kode + (h53 ? '-H53' : ''));
                         var pUnit = (h53 && info.hot53 > 0) ? info.hot53 : info.normal;
