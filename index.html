@@ -26151,19 +26151,39 @@
 
             var wb = XLSX.utils.book_new();
 
-            // Sheet 1: QC 1 Bukti Packing (Produk & Qty dipisah)
-            var rows1 = [['No', 'Tanggal', 'Jam WIB', 'No. Resi', 'Toko', 'Kurir', 'Produk Spion', 'Qty', 'Petugas', 'Status Foto']];
+            var allInvEx = (window.appState && window.appState.data && window.appState.data.inventory) || [];
+            var invMapEx = {};
+            allInvEx.forEach(function (it) {
+                var nm = String(it.name || it.product_name || '').trim().toUpperCase();
+                if (nm) invMapEx[nm] = {
+                    kode: it.sku || it.kode || '-',
+                    normal: Number(it.price || it.selling_price || 0),
+                    hot53: Number(it.priceHot53 || it.selling_price_hot53 || 0)
+                };
+            });
+            var isHot53Ex = function (sName) {
+                var s = String(sName || '').toLowerCase().replace(/\./g, ' ');
+                return ['suling motor', 'merdeka oil', '53 store', 'djp', 'm18 part', 'hot53bali', 'toko swalayan', 'markas part', 'pakis motor', 'absolutely53', 'hot 53', 'hot53'].some(function (k) { return s.indexOf(k) !== -1; });
+            };
+
+            // Sheet 1: QC 1 Bukti Packing (Produk, Kode, Qty, Harga dipisah)
+            var rows1 = [['No', 'Tanggal', 'Jam WIB', 'No. Resi', 'Toko', 'Kurir', 'Kode', 'Produk Spion', 'Qty', 'Harga Satuan', 'Total Harga', 'Petugas', 'Status Foto']];
             qc1.forEach(function (p, i) {
                 var fotoVal = !p.photo ? 'Tidak Ada' : (String(p.photo).indexOf('http') === 0 ? p.photo : 'Tersedia (Arsip Web/Cloud)');
                 var rawProd = String(p.product || '-');
                 var qMatch = rawProd.match(/\(x(\d+)\)/i);
                 var qtyVal = Number(p.qty) || (qMatch ? Number(qMatch[1]) : 1);
                 var cleanProd = rawProd.replace(/\s*\(x\d+\)/gi, '').trim() || '-';
-                rows1.push([i + 1, p.date || '-', p.time || '-', p.resi || '-', p.store || '-', p.courier || '-', cleanProd, qtyVal, p.operator || '-', fotoVal]);
+                var invInfo = invMapEx[cleanProd.toUpperCase()];
+                var h53 = isHot53Ex(p.store);
+                var kodeVal = invInfo ? (invInfo.kode + (h53 ? '-H53' : '')) : '-';
+                var hargaSatuan = invInfo ? ((h53 && invInfo.hot53 > 0) ? invInfo.hot53 : invInfo.normal) : 0;
+                var totalHarga = qtyVal * hargaSatuan;
+                rows1.push([i + 1, p.date || '-', p.time || '-', p.resi || '-', p.store || '-', p.courier || '-', kodeVal, cleanProd, qtyVal, hargaSatuan, totalHarga, p.operator || '-', fotoVal]);
             });
             var ws1 = XLSX.utils.aoa_to_sheet(rows1);
-            if (qc1.length > 0) ws1['!autofilter'] = { ref: 'A1:J' + (qc1.length + 1) };
-            ws1['!cols'] = [{ wch: 5 }, { wch: 12 }, { wch: 12 }, { wch: 18 }, { wch: 22 }, { wch: 18 }, { wch: 34 }, { wch: 8 }, { wch: 20 }, { wch: 22 }];
+            if (qc1.length > 0) ws1['!autofilter'] = { ref: 'A1:M' + (qc1.length + 1) };
+            ws1['!cols'] = [{ wch: 5 }, { wch: 12 }, { wch: 12 }, { wch: 18 }, { wch: 22 }, { wch: 14 }, { wch: 20 }, { wch: 32 }, { wch: 8 }, { wch: 14 }, { wch: 14 }, { wch: 18 }, { wch: 22 }];
             XLSX.utils.book_append_sheet(wb, ws1, 'QC 1 Bukti Packing');
 
             // Sheet 2: QC 2 Validasi Kirim
