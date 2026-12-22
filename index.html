@@ -20752,6 +20752,7 @@
                 }
 
                 window.applyRolePermissions(userObj.role);
+                setTimeout(function () { if (typeof window.applyRolePermissions === 'function') window.applyRolePermissions(userObj.role); }, 150);
                 window.showToast('Selamat datang, ' + (userObj.name || userObj.email) + ' (' + roleDisplay + ')', 'success');
 
                 if (userObj.role === 'host') {
