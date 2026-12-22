@@ -12037,6 +12037,11 @@
                 window.showToast('Ini bukan nomor resi, scan barcode besar di bagian resi', 'warning');
                 return;
             }
+            if (!alreadyInQC1) {
+                if (window.playBeep) window.playBeep('error');
+                window.showToast('⛔ DITOLAK SOP: Resi ' + resi + ' belum melalui QC 1 (Foto Bukti Packing)! Harus QC 1 dulu.', 'error');
+                return;
+            }
             var resBox = document.getElementById('qc-result-box');
             var resIcon = document.getElementById('qc-result-icon');
             var resCat = document.getElementById('qc-result-category');
