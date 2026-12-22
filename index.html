@@ -25777,16 +25777,16 @@
                     var userObj = window.appState && window.appState.currentUser;
                     try { var lpEl = document.getElementById('login-password'); if (lpEl && lpEl.value) window._lastLoginPwd = lpEl.value; } catch (eLp) { }
                     if (userObj) {
+                        MJA_SB.isConnected = true;
+                        MJA_SB.subscribeRealtime();
+                        MJA_SB.loadAllFromSupabase();
                         MJA_SB.ensureAuth(userObj).then(function (ok) {
-                            if (!ok) { try { MJA_SB.loadAllFromSupabase(); } catch (eNo) { } }
                             if (ok) {
                                 MJA_SB.loadAllFromSupabase().then(function (loaded) {
-                                    // Jika baru pertama kali migrasi dan tabel masih kosong, lakukan migrasi non-destruktif
                                     if (loaded && localStorage.getItem('mja_system_was_reset') !== 'true' && (!window.appState.data.liveSessions || window.appState.data.liveSessions.length === 0)) {
                                         MJA_SB.migrateExistingToSupabase(false);
                                     }
                                 });
-                                MJA_SB.subscribeRealtime();
                             }
                         });
                     }
@@ -25811,8 +25811,12 @@
                 };
             }
 
-            // 10. Langsung muat data Supabase seketika saat halaman dibuka agar tidak ada jeda angka lama
+            // 10. Langsung muat data Supabase & aktifkan Realtime seketika saat halaman dibuka
             MJA_SB.loadAllFromSupabase();
+            if (window.appState && window.appState.isAuth) {
+                MJA_SB.isConnected = true;
+                MJA_SB.subscribeRealtime();
+            }
             sb.auth.getSession().then(function (res) {
                 if (res.data && res.data.session) {
                     MJA_SB.isConnected = true;
