@@ -2353,14 +2353,16 @@
 
                     <!-- RINGKASAN SCAN RESI QC 1 & QC 2 (Selalu Tampil untuk QC 1 & QC 2) -->
                     <div class="grid grid-cols-2 gap-3">
-                        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-                            <span class="text-[10px] font-bold uppercase text-slate-400">Total Scan QC 1</span>
+                        <div onclick="window.openQCValueDetailModal && window.openQCValueDetailModal('qc1')" title="Klik untuk cek rincian harga & qty QC 1"
+                            class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm cursor-pointer hover:border-indigo-400 transition-colors">
+                            <span class="text-[10px] font-bold uppercase text-slate-400">Total Scan QC 1 <span class="text-indigo-500 font-semibold">(Klik cek detail)</span></span>
                             <h4 class="text-xl font-extrabold text-slate-800 mt-1" id="qc-stat-printed">0 Paket</h4>
                             <div class="text-sm font-extrabold text-slate-700 mt-0.5" id="qc-stat-printed-meta">0 Pcs • Rp 0</div>
                             <span class="text-[10px] text-slate-400">Sudah foto bukti packing hari ini</span>
                         </div>
-                        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
-                            <span class="text-[10px] font-bold uppercase text-emerald-600">Lolos Scan Akhir</span>
+                        <div onclick="window.openQCValueDetailModal && window.openQCValueDetailModal('qc2')" title="Klik untuk cek rincian harga & qty Lolos Scan Akhir"
+                            class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm cursor-pointer hover:border-emerald-400 transition-colors">
+                            <span class="text-[10px] font-bold uppercase text-emerald-600">Lolos Scan Akhir <span class="text-emerald-600 font-semibold">(Klik cek detail)</span></span>
                             <h4 class="text-xl font-extrabold text-emerald-600 mt-1" id="qc-stat-scanned">0 Paket</h4>
                             <div class="text-sm font-extrabold text-emerald-700 mt-0.5" id="qc-stat-scanned-meta">0 Pcs • Rp 0</div>
                             <span class="text-[10px] text-emerald-600/80 font-semibold">Siap masuk karung kurir</span>
@@ -12495,6 +12497,128 @@
                     badge.innerHTML = '⚠️ REKONSILIASI: SELISIH (' + selisih + ' RESI TERTINGGAL)';
                 }
             }
+        };
+
+        window.openQCValueDetailModal = function (mode) {
+            var todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+            var qc1Photos = (window.appState && window.appState.data && window.appState.data.qcProofPhotos) || [];
+            var logsRaw = (window.appState && window.appState.data && window.appState.data.qcLogs) || [];
+            var allOrders = (window.appState && window.appState.data && window.appState.data.orders) || [];
+            var allInv = (window.appState && window.appState.data && window.appState.data.inventory) || [];
+
+            var orderByResi = {};
+            allOrders.forEach(function (o) {
+                var rKey = String(o.resi || '').trim().toUpperCase();
+                if (rKey) orderByResi[rKey] = o;
+            });
+            var invPriceByName = {};
+            allInv.forEach(function (item) {
+                var nm = String(item.name || item.product_name || '').trim().toUpperCase();
+                if (nm) invPriceByName[nm] = {
+                    normal: Number(item.price || item.selling_price || 0),
+                    hot53: Number(item.priceHot53 || item.selling_price_hot53 || 0)
+                };
+            });
+            var extractQty = function (txt) {
+                var m = String(txt || '').match(/\(x(\d+)\)/i);
+                return m ? (parseInt(m[1], 10) || 1) : 1;
+            };
+            var extractBase = function (txt) {
+                return String(txt || '').replace(/\s*\(x\d+\)\s*/gi, '').trim().toUpperCase();
+            };
+            var isHot53 = function (storeName) {
+                var s = String(storeName || '').toLowerCase().replace(/\./g, ' ');
+                return ['suling motor', 'merdeka oil', '53 store', 'djp', 'm18 part', 'hot53bali', 'toko swalayan', 'markas part', 'pakis motor', 'absolutely53', 'hot 53', 'hot53'].some(function (k) { return s.indexOf(k) !== -1; });
+            };
+
+            var proofByResi = {};
+            var qc1List = [];
+            var seen1 = {};
+            qc1Photos.forEach(function (p) {
+                var pDate = String(p.date || (p.created_at || p.createdAt || '')).slice(0, 10);
+                if (pDate !== todayStr) return;
+                var rk = String(p.resi || p.resi_no || p.id || '').trim().toUpperCase();
+                if (rk && seen1[rk]) return;
+                if (rk) { seen1[rk] = true; proofByResi[rk] = p; }
+                qc1List.push({ resi: rk, proof: p });
+            });
+
+            var targetList = [];
+            if (mode === 'qc1') {
+                targetList = qc1List;
+            } else {
+                var seen2 = {};
+                logsRaw.forEach(function (l) {
+                    var lDate = String(l.date || (l.created_at || l.createdAt || '')).slice(0, 10);
+                    if (lDate !== todayStr) return;
+                    var rk = String(l.resi || l.resi_no || '').trim().toUpperCase();
+                    if (l.status === 'valid' && rk && !seen2[rk]) {
+                        seen2[rk] = true;
+                        targetList.push({ resi: rk, proof: proofByResi[rk] || null });
+                    }
+                });
+            }
+
+            var rowsHtml = '';
+            var sumQty = 0, sumVal = 0;
+            targetList.forEach(function (item, idx) {
+                var rk = item.resi;
+                var p = item.proof;
+                var ord = rk ? orderByResi[rk] : null;
+                var pName = p ? (p.product || p.product_name || '-') : (ord ? (ord.notes || ord.sku || '-') : '-');
+                var sName = p ? (p.store || p.store_name || '-') : (ord ? (ord.store || '-') : '-');
+                var q = (ord && Number(ord.qty) > 0) ? Number(ord.qty) : (p ? extractQty(pName) : 1);
+                var pObj = invPriceByName[extractBase(pName)];
+                var h53 = isHot53(sName);
+                var unitPrice = 0;
+                var priceType = h53 ? 'HOT 53' : 'Normal MJA';
+                var subtotal = 0;
+                if (ord && Number(ord.total) > 0) {
+                    subtotal = Number(ord.total);
+                    unitPrice = Math.round(subtotal / q);
+                    priceType = 'Invoice';
+                } else if (pObj) {
+                    unitPrice = (h53 && pObj.hot53 > 0) ? pObj.hot53 : pObj.normal;
+                    if (h53 && pObj.hot53 <= 0) priceType = 'Normal (HOT53=0)';
+                    subtotal = q * unitPrice;
+                }
+                sumQty += q;
+                sumVal += subtotal;
+                rowsHtml += '<tr class="border-b border-slate-100 hover:bg-slate-50">' +
+                    '<td class="p-2 text-center text-slate-400">' + (idx + 1) + '</td>' +
+                    '<td class="p-2 font-mono font-bold text-slate-800">' + rk + '</td>' +
+                    '<td class="p-2 text-slate-700">' + sName + '</td>' +
+                    '<td class="p-2 text-slate-700">' + pName + '</td>' +
+                    '<td class="p-2 text-center font-bold">' + q + '</td>' +
+                    '<td class="p-2 text-center"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ' + (h53 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700') + '">' + priceType + '</span></td>' +
+                    '<td class="p-2 text-right font-mono">' + (window.formatRupiah ? window.formatRupiah(unitPrice) : unitPrice) + '</td>' +
+                    '<td class="p-2 text-right font-mono font-bold text-slate-900">' + (window.formatRupiah ? window.formatRupiah(subtotal) : subtotal) + '</td>' +
+                    '</tr>';
+            });
+            if (!rowsHtml) {
+                rowsHtml = '<tr><td colspan="8" class="p-6 text-center text-slate-400 italic">Belum ada data scan hari ini.</td></tr>';
+            }
+
+            var oldModal = document.getElementById('modal-qc-value-detail');
+            if (oldModal) oldModal.remove();
+            var modal = document.createElement('div');
+            modal.id = 'modal-qc-value-detail';
+            modal.className = 'fixed inset-0 z-[9999] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5';
+            modal.innerHTML = '<div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden">' +
+                '<div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">' +
+                '<div><h3 class="font-bold text-sm sm:text-base">Rincian Harga & Qty — ' + (mode === 'qc1' ? 'Total Scan QC 1' : 'Lolos Scan Akhir (QC 2)') + '</h3>' +
+                '<p class="text-[11px] text-slate-300">Tanggal: ' + todayStr + ' • Total: ' + targetList.length + ' Paket • ' + sumQty + ' Pcs • ' + (window.formatRupiah ? window.formatRupiah(sumVal) : sumVal) + '</p></div>' +
+                '<button type="button" onclick="document.getElementById(\'modal-qc-value-detail\').remove()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold cursor-pointer">&times;</button>' +
+                '</div>' +
+                '<div class="overflow-auto flex-1 p-3"><table class="w-full text-xs text-left border-collapse">' +
+                '<thead class="bg-slate-100 text-slate-600 uppercase text-[10px] sticky top-0"><tr>' +
+                '<th class="p-2 text-center">No</th><th class="p-2">Nomor Resi</th><th class="p-2">Toko</th><th class="p-2">Produk</th><th class="p-2 text-center">Qty</th><th class="p-2 text-center">Tipe Harga</th><th class="p-2 text-right">Harga Satuan</th><th class="p-2 text-right">Subtotal</th>' +
+                '</tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' +
+                '<div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs font-bold">' +
+                '<span class="text-slate-600">Total Keseluruhan: ' + targetList.length + ' Paket (' + sumQty + ' Pcs)</span>' +
+                '<span class="text-base font-extrabold text-emerald-700">' + (window.formatRupiah ? window.formatRupiah(sumVal) : sumVal) + '</span>' +
+                '</div></div>';
+            document.body.appendChild(modal);
         };
 
         window.renderMissingQC2Resi = function () {
