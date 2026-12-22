@@ -5668,6 +5668,10 @@
                                 Gudang)</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="window.broadcastForceReload()"
+                                class="px-3 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold shadow-sm cursor-pointer">
+                                🔄 Refresh Semua Perangkat
+                            </button>
                             <button type="button" onclick="window.restoreOrdersFromSheets()"
                                 class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-sm cursor-pointer">
                                 📥 Restore Orders dari Sheets
@@ -11952,6 +11956,22 @@
             var input = document.getElementById('qc-resi-input');
             if (input) input.value = resi;
             window.processQCResi(resi);
+        };
+
+        window.broadcastForceReload = function () {
+            if (!window.SupabaseSync || !window.SupabaseSync.realtimeChannel) {
+                window.showToast('Koneksi Realtime belum siap.', 'error');
+                return;
+            }
+            if (!confirm('Kirim perintah refresh ke semua perangkat yang sedang membuka aplikasi?')) return;
+            window.SupabaseSync.realtimeChannel.send({
+                type: 'broadcast',
+                event: 'force-reload',
+                payload: { ts: Date.now() }
+            }).then(function () {
+                window.showToast('✅ Sinyal refresh terkirim ke semua perangkat!', 'success');
+                setTimeout(function () { window.location.reload(true); }, 1000);
+            });
         };
 
         window.restoreOrdersFromSheets = async function () {
@@ -25359,6 +25379,11 @@
                                 self.loadAllFromSupabase();
                             }, 1500);
                         });
+                    });
+
+                    channel.on('broadcast', { event: 'force-reload' }, function () {
+                        if (window.showToast) window.showToast('🔄 Pembaruan sistem dari Admin, memuat ulang halaman...', 'info');
+                        setTimeout(function () { window.location.reload(true); }, 1000);
                     });
 
                     channel.subscribe(function (status) {
