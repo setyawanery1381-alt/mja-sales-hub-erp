@@ -12640,17 +12640,38 @@
                         subtotal = q * unitPrice;
                     }
                 }
+                var prodCellHtml = pName;
+                var qtyCellHtml = String(q);
+                var unitCellHtml = (window.formatRupiah ? window.formatRupiah(unitPrice) : unitPrice);
+                var subCellHtml = (window.formatRupiah ? window.formatRupiah(subtotal) : subtotal);
+                if (!ord && parts.length > 1) {
+                    var pLines = [], qLines = [], uLines = [], sLines = [];
+                    parts.forEach(function (pt) {
+                        var pObjPt = invPriceByName[extractBase(pt)];
+                        var qPt = extractQty(pt);
+                        var uPt = pObjPt ? ((h53 && pObjPt.hot53 > 0) ? pObjPt.hot53 : pObjPt.normal) : 0;
+                        var sPt = qPt * uPt;
+                        pLines.push('<div class="py-0.5">' + pt + '</div>');
+                        qLines.push('<div class="py-0.5">' + qPt + '</div>');
+                        uLines.push('<div class="py-0.5">' + (window.formatRupiah ? window.formatRupiah(uPt) : uPt) + '</div>');
+                        sLines.push('<div class="py-0.5">' + (window.formatRupiah ? window.formatRupiah(sPt) : sPt) + '</div>');
+                    });
+                    prodCellHtml = pLines.join('');
+                    qtyCellHtml = qLines.join('');
+                    unitCellHtml = uLines.join('');
+                    subCellHtml = sLines.join('') + '<div class="pt-1 mt-1 border-t border-slate-200 text-emerald-700 font-extrabold">Total: ' + (window.formatRupiah ? window.formatRupiah(subtotal) : subtotal) + '</div>';
+                }
                 sumQty += q;
                 sumVal += subtotal;
-                rowsHtml += '<tr class="border-b border-slate-100 hover:bg-slate-50">' +
+                rowsHtml += '<tr class="border-b border-slate-100 hover:bg-slate-50 align-top">' +
                     '<td class="p-2 text-center text-slate-400">' + (idx + 1) + '</td>' +
                     '<td class="p-2 font-mono font-bold text-slate-800">' + rk + '</td>' +
                     '<td class="p-2 text-slate-700">' + sName + '</td>' +
-                    '<td class="p-2 text-slate-700">' + pName + '</td>' +
-                    '<td class="p-2 text-center font-bold">' + q + '</td>' +
+                    '<td class="p-2 text-slate-700">' + prodCellHtml + '</td>' +
+                    '<td class="p-2 text-center font-bold">' + qtyCellHtml + '</td>' +
                     '<td class="p-2 text-center"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ' + (h53 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700') + '">' + priceType + '</span></td>' +
-                    '<td class="p-2 text-right font-mono">' + (window.formatRupiah ? window.formatRupiah(unitPrice) : unitPrice) + '</td>' +
-                    '<td class="p-2 text-right font-mono font-bold text-slate-900">' + (window.formatRupiah ? window.formatRupiah(subtotal) : subtotal) + '</td>' +
+                    '<td class="p-2 text-right font-mono">' + unitCellHtml + '</td>' +
+                    '<td class="p-2 text-right font-mono font-bold text-slate-900">' + subCellHtml + '</td>' +
                     '</tr>';
             });
             if (!rowsHtml) {
