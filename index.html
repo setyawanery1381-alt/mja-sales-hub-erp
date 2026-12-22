@@ -11966,7 +11966,10 @@
             window._lastQC2Resi = resi;
             window._lastQC2Time = nowMs;
             resi = String(resi || '').trim();
-            if (window.isInvalidNonResiBarcode && window.isInvalidNonResiBarcode(resi)) {
+            var alreadyInQC1 = ((window.appState && window.appState.data && window.appState.data.qcProofPhotos) || []).some(function (p) {
+                return String(p.resi || p.resi_no || '').trim().toUpperCase() === resi.toUpperCase();
+            });
+            if (!alreadyInQC1 && window.isInvalidNonResiBarcode && window.isInvalidNonResiBarcode(resi)) {
                 window.showToast('Ini bukan nomor resi, scan barcode besar di bagian resi', 'warning');
                 return;
             }
