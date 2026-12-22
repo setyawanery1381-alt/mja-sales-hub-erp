@@ -5666,6 +5666,10 @@
                                 Gudang)</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="window.restoreOrdersFromSheets()"
+                                class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-sm cursor-pointer">
+                                📥 Restore Orders dari Sheets
+                            </button>
                             <button type="button" onclick="window.syncLocalUsersToCloud()"
                                 class="px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold shadow-sm cursor-pointer">
                                 ☁️ Sinkronkan Akun ke Cloud
@@ -11945,6 +11949,65 @@
             var input = document.getElementById('qc-resi-input');
             if (input) input.value = resi;
             window.processQCResi(resi);
+        };
+
+        window.restoreOrdersFromSheets = async function () {
+            if (!window.GAS_ENDPOINT_URL || !window.sbClient) {
+                window.showToast('Koneksi Google Sheets atau Supabase belum siap.', 'error');
+                return;
+            }
+            if (!confirm('Tarik semua data Orders dari Google Sheets ke Supabase? Data yang sudah ada hari ini tidak akan ditimpa.')) return;
+            window.showToast('⏳ Mengambil data Orders dari Google Sheets...', 'info');
+            try {
+                var resp = await fetch(window.GAS_ENDPOINT_URL + '?action=getAllData&_t=' + Date.now());
+                var json = await resp.json();
+                var sheetOrders = (json && json.data && Array.isArray(json.data.orders)) ? json.data.orders : (Array.isArray(json.orders) ? json.orders : []);
+                if (!sheetOrders.length) {
+                    window.showToast('Tidak ada data Orders ditemukan di Google Sheets.', 'warning');
+                    return;
+                }
+                var existingRes = await window.sbClient.from('sales_orders').select('order_no');
+                var existingSet = {};
+                if (existingRes && Array.isArray(existingRes.data)) {
+                    existingRes.data.forEach(function (r) { if (r.order_no) existingSet[String(r.order_no).trim()] = true; });
+                }
+                var toInsert = [];
+                sheetOrders.forEach(function (o) {
+                    var ordNo = String(o.orderNo || o.order_no || o.id || '').trim();
+                    if (!ordNo || existingSet[ordNo]) return;
+                    toInsert.push({
+                        order_no: ordNo,
+                        resi_no: String(o.resi || o.resi_no || '').trim(),
+                        store_name: String(o.store || o.store_name || 'ONLINE MJA').trim(),
+                        branch: String(o.branch || 'Cabang 1 (Pusat)').trim(),
+                        platform: String(o.platform || 'Direct / Manual').trim(),
+                        courier: String(o.courier || 'Kurir Internal / Ambil Sendiri').trim(),
+                        customer_name: String(o.buyer || o.customer_name || '-').trim(),
+                        sku: String(o.sku || '').trim(),
+                        qty: Number(o.qty) || 1,
+                        total_amount: Number(o.total || o.total_amount) || 0,
+                        status_qc: String(o.status || o.status_qc || 'qc2_passed').trim(),
+                        order_date: String(o.date || o.order_date || '').slice(0, 10) || new Date().toISOString().slice(0, 10),
+                        notes: String(o.notes || o.product || '').trim()
+                    });
+                });
+                if (!toInsert.length) {
+                    window.showToast('✅ Semua data Orders dari Sheets sudah ada di Supabase.', 'success');
+                    return;
+                }
+                var batchSize = 100;
+                for (var i = 0; i < toInsert.length; i += batchSize) {
+                    var batch = toInsert.slice(i, i + batchSize);
+                    await window.sbClient.from('sales_orders').insert(batch);
+                }
+                if (window.SupabaseSync && typeof window.SupabaseSync.loadAllFromSupabase === 'function') {
+                    await window.SupabaseSync.loadAllFromSupabase();
+                }
+                window.showToast('✅ Berhasil memulihkan ' + toInsert.length + ' data Orders dari Google Sheets!', 'success');
+            } catch (err) {
+                console.error('restoreOrdersFromSheets error:', err);
+                window.showToast('Gagal restore dari Sheets: ' + (err.message || err), 'error');
+            }
         };
 
         window.handleQCScanSubmit = function (e) {
