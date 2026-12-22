@@ -12432,8 +12432,8 @@
                 return String(txt || '').replace(/\s*\(x\d+\)\s*/gi, '').trim().toUpperCase();
             };
             var isHot53Store = function (storeName) {
-                var s = String(storeName || '').toLowerCase();
-                return ['suling.motor', 'merdeka.oil', '53 store', 'djp', 'm18.part', 'hot53bali', 'toko swalayan', 'markas.part', 'pakis.motor', 'absolutely53', 'hot 53', 'hot53'].some(function (k) { return s.indexOf(k) !== -1; });
+                var s = String(storeName || '').toLowerCase().replace(/\./g, ' ');
+                return ['suling motor', 'merdeka oil', '53 store', 'djp', 'm18 part', 'hot53bali', 'toko swalayan', 'markas part', 'pakis motor', 'absolutely53', 'hot 53', 'hot53'].some(function (k) { return s.indexOf(k) !== -1; });
             };
             var getInvPrice = function (pName, storeName) {
                 var pObj = invPriceByName[extractProductBase(pName)];
