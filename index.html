@@ -12301,35 +12301,29 @@
         window.renderQCStats = function () {
             var orders = window.appState.data.orders || [];
             var logsRaw = window.appState.data.qcLogs || [];
-            var seenResiLog = {};
-            var logs = logsRaw.filter(function (l) {
-                var rk = String(l.resi || '').trim().toUpperCase();
-                if (!rk) return true;
-                if (seenResiLog[rk]) return false;
-                seenResiLog[rk] = true;
-                return true;
-            });
-
-            var todayStr = new Date().toISOString().slice(0, 10);
+            var todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
             var qc1Photos = (window.appState && window.appState.data && window.appState.data.qcProofPhotos) || [];
             var seenQC1Resi = {};
             var totalQC1 = 0;
             qc1Photos.forEach(function (p) {
                 var pDate = String(p.date || (p.created_at || p.createdAt || '')).slice(0, 10);
                 if (pDate !== todayStr) return;
-                var rk = String(p.resi || p.id || '').trim().toUpperCase();
+                var rk = String(p.resi || p.resi_no || p.id || '').trim().toUpperCase();
                 if (rk && seenQC1Resi[rk]) return;
                 if (rk) seenQC1Resi[rk] = true;
                 totalQC1++;
             });
-            var todayLogs = logs.filter(function (l) {
+            var todayLogs = logsRaw.filter(function (l) {
                 var lDate = String(l.date || (l.created_at || l.createdAt || '')).slice(0, 10);
                 return lDate === todayStr;
             });
             var validLogsResi = [];
+            var seenValidQC2 = {};
             todayLogs.forEach(function (l) {
-                if (l.status === 'valid' && l.resi && validLogsResi.indexOf(l.resi) === -1) {
-                    validLogsResi.push(l.resi);
+                var rk = String(l.resi || l.resi_no || '').trim().toUpperCase();
+                if (l.status === 'valid' && rk && !seenValidQC2[rk]) {
+                    seenValidQC2[rk] = true;
+                    validLogsResi.push(rk);
                 }
             });
             var passedQC2 = validLogsResi.length;
