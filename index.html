@@ -26174,11 +26174,23 @@
                 var qMatch = rawProd.match(/\(x(\d+)\)/i);
                 var qtyVal = Number(p.qty) || (qMatch ? Number(qMatch[1]) : 1);
                 var cleanProd = rawProd.replace(/\s*\(x\d+\)/gi, '').trim() || '-';
-                var invInfo = invMapEx[cleanProd.toUpperCase()];
                 var h53 = isHot53Ex(p.store);
-                var kodeVal = invInfo ? (invInfo.kode + (h53 ? '-H53' : '')) : '-';
-                var hargaSatuan = invInfo ? ((h53 && invInfo.hot53 > 0) ? invInfo.hot53 : invInfo.normal) : 0;
-                var totalHarga = qtyVal * hargaSatuan;
+                var prodParts = cleanProd.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+                var kodeList = [];
+                var hargaSatuan = 0;
+                prodParts.forEach(function (part) {
+                    var pClean = part.replace(/\s*\(x\d+\)\s*/gi, '').trim().toUpperCase();
+                    var qPartM = part.match(/\(x(\d+)\)/i);
+                    var qPart = qPartM ? Number(qPartM[1]) : 1;
+                    var info = invMapEx[pClean];
+                    if (info) {
+                        kodeList.push(info.kode + (h53 ? '-H53' : ''));
+                        var pUnit = (h53 && info.hot53 > 0) ? info.hot53 : info.normal;
+                        hargaSatuan += (prodParts.length > 1 ? qPart * pUnit : pUnit);
+                    }
+                });
+                var kodeVal = kodeList.length > 0 ? kodeList.join(', ') : '-';
+                var totalHarga = prodParts.length > 1 ? hargaSatuan : (qtyVal * hargaSatuan);
                 rows1.push([i + 1, p.date || '-', p.time || '-', p.resi || '-', p.store || '-', p.courier || '-', kodeVal, cleanProd, qtyVal, hargaSatuan, totalHarga, p.operator || '-', fotoVal]);
             });
             var ws1 = XLSX.utils.aoa_to_sheet(rows1);
