@@ -12438,8 +12438,17 @@
                 if (rKey) orderByResi[rKey] = o;
             });
             var extractQtyFromText = function (txt) {
-                var m = String(txt || '').match(/\(x(\d+)\)/i);
-                return m ? (parseInt(m[1], 10) || 1) : 1;
+                var parts = String(txt || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+                if (parts.length <= 1) {
+                    var m = String(txt || '').match(/\(x(\d+)\)/i);
+                    return m ? (parseInt(m[1], 10) || 1) : 1;
+                }
+                var sum = 0;
+                parts.forEach(function (part) {
+                    var m = part.match(/\(x(\d+)\)/i);
+                    sum += m ? (parseInt(m[1], 10) || 1) : 1;
+                });
+                return sum || 1;
             };
 
             var allInv = (window.appState && window.appState.data && window.appState.data.inventory) ? window.appState.data.inventory : [];
@@ -12464,6 +12473,20 @@
                 if (isHot53Store(storeName) && pObj.hot53 > 0) return pObj.hot53;
                 return pObj.normal;
             };
+            var getInvTotalValue = function (pName, storeName) {
+                var parts = String(pName || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+                if (parts.length <= 1) {
+                    var q1 = extractQtyFromText(pName);
+                    return q1 * getInvPrice(pName, storeName);
+                }
+                var totalV = 0;
+                parts.forEach(function (part) {
+                    var m = part.match(/\(x(\d+)\)/i);
+                    var qPart = m ? (parseInt(m[1], 10) || 1) : 1;
+                    totalV += qPart * getInvPrice(part, storeName);
+                });
+                return totalV;
+            };
 
             var qc1Qty = 0, qc1Val = 0;
             var proofByResi = {};
@@ -12481,7 +12504,7 @@
                 var pName = p.product || p.product_name || '';
                 var sName = p.store || p.store_name || (ord ? ord.store : '');
                 var q = (ord && Number(ord.qty) > 0) ? Number(ord.qty) : extractQtyFromText(pName);
-                var val = (ord && Number(ord.total) > 0) ? Number(ord.total) : (q * getInvPrice(pName, sName));
+                var val = (ord && Number(ord.total) > 0) ? Number(ord.total) : getInvTotalValue(pName, sName);
                 qc1Qty += q;
                 qc1Val += val;
             });
@@ -12496,7 +12519,7 @@
                 var pName = prf ? (prf.product || prf.product_name || '') : '';
                 var sName = prf ? (prf.store || prf.store_name || '') : (ord ? ord.store : '');
                 var q = (ord && Number(ord.qty) > 0) ? Number(ord.qty) : (prf ? extractQtyFromText(pName) : 1);
-                var val = (ord && Number(ord.total) > 0) ? Number(ord.total) : (prf ? (q * getInvPrice(pName, sName)) : 0);
+                var val = (ord && Number(ord.total) > 0) ? Number(ord.total) : (prf ? getInvTotalValue(pName, sName) : 0);
                 qc2Qty += q;
                 qc2Val += val;
             });
@@ -12588,8 +12611,8 @@
                 var ord = rk ? orderByResi[rk] : null;
                 var pName = p ? (p.product || p.product_name || '-') : (ord ? (ord.notes || ord.sku || '-') : '-');
                 var sName = p ? (p.store || p.store_name || '-') : (ord ? (ord.store || '-') : '-');
-                var q = (ord && Number(ord.qty) > 0) ? Number(ord.qty) : (p ? extractQty(pName) : 1);
-                var pObj = invPriceByName[extractBase(pName)];
+                var parts = String(pName || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+                var q = (ord && Number(ord.qty) > 0) ? Number(ord.qty) : (p ? (parts.length > 1 ? parts.reduce(function (acc, pt) { return acc + extractQty(pt); }, 0) : extractQty(pName)) : 1);
                 var h53 = isHot53(sName);
                 var unitPrice = 0;
                 var priceType = h53 ? 'HOT 53' : 'Normal MJA';
@@ -12598,10 +12621,24 @@
                     subtotal = Number(ord.total);
                     unitPrice = Math.round(subtotal / q);
                     priceType = 'Invoice';
-                } else if (pObj) {
-                    unitPrice = (h53 && pObj.hot53 > 0) ? pObj.hot53 : pObj.normal;
-                    if (h53 && pObj.hot53 <= 0) priceType = 'Normal (HOT53=0)';
-                    subtotal = q * unitPrice;
+                } else if (parts.length > 1) {
+                    parts.forEach(function (pt) {
+                        var pObjPt = invPriceByName[extractBase(pt)];
+                        var qPt = extractQty(pt);
+                        if (pObjPt) {
+                            var uPt = (h53 && pObjPt.hot53 > 0) ? pObjPt.hot53 : pObjPt.normal;
+                            if (h53 && pObjPt.hot53 <= 0) priceType = 'Normal (HOT53=0)';
+                            subtotal += qPt * uPt;
+                        }
+                    });
+                    unitPrice = q > 0 ? Math.round(subtotal / q) : 0;
+                } else {
+                    var pObj = invPriceByName[extractBase(pName)];
+                    if (pObj) {
+                        unitPrice = (h53 && pObj.hot53 > 0) ? pObj.hot53 : pObj.normal;
+                        if (h53 && pObj.hot53 <= 0) priceType = 'Normal (HOT53=0)';
+                        subtotal = q * unitPrice;
+                    }
                 }
                 sumQty += q;
                 sumVal += subtotal;
