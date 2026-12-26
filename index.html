@@ -2257,6 +2257,31 @@
                                     <option value="all">Tampilkan Semua Kurir (Termasuk Kilat)</option>
                                     <option value="only_instant">Hanya Kurir Kilat (Instant / Sameday)</option>
                                 </select>
+
+                                <!-- Filter Periode Manajemen Pesanan -->
+                                <select id="order-period-filter"
+                                    onchange="(function(sel){var r=document.getElementById('order-custom-date-row');if(r)r.classList.toggle('hidden',sel.value!=='custom');if(typeof window.filterOrderTable==='function')window.filterOrderTable();})(this)"
+                                    class="text-xs bg-white border border-slate-200 rounded-lg p-1.5 font-semibold text-slate-700">
+                                    <option value="all" selected>Semua Periode</option>
+                                    <option value="today">Hari Ini</option>
+                                    <option value="month">Bulan Ini</option>
+                                    <option value="last_month">Bulan Lalu</option>
+                                    <option value="custom">Pilih Tanggal Manual</option>
+                                </select>
+
+                                <div id="order-custom-date-row" class="hidden flex items-center gap-1.5">
+                                    <input type="date" id="order-date-from" onchange="window.filterOrderTable()"
+                                        class="text-xs bg-white border border-slate-200 rounded-lg p-1.5 font-semibold text-slate-700">
+                                    <span class="text-[11px] text-slate-400 font-bold">s/d</span>
+                                    <input type="date" id="order-date-to" onchange="window.filterOrderTable()"
+                                        class="text-xs bg-white border border-slate-200 rounded-lg p-1.5 font-semibold text-slate-700">
+                                </div>
+
+                                <!-- Filter Operator Manajemen Pesanan -->
+                                <select id="order-operator-filter" onchange="window.filterOrderTable()"
+                                    class="text-xs bg-white border border-slate-200 rounded-lg p-1.5 font-semibold text-slate-700">
+                                    <option value="all" selected>Semua Operator</option>
+                                </select>
                             </div>
                             <span class="text-xs font-semibold text-slate-500" id="selected-orders-count">0
                                 terpilih</span>
@@ -11814,6 +11839,10 @@
             var search = (document.getElementById('order-search-input') ? document.getElementById('order-search-input').value.toLowerCase().trim() : '');
             var storeFilter = (document.getElementById('order-store-filter') ? document.getElementById('order-store-filter').value : 'all');
             var courierFilter = (document.getElementById('order-courier-filter') ? document.getElementById('order-courier-filter').value : 'exclude_instant');
+            var periodFilter = (document.getElementById('order-period-filter') ? document.getElementById('order-period-filter').value : 'all');
+            var dateFrom = (document.getElementById('order-date-from') ? document.getElementById('order-date-from').value : '');
+            var dateTo = (document.getElementById('order-date-to') ? document.getElementById('order-date-to').value : '');
+            var opSelEl = document.getElementById('order-operator-filter');
 
             var banner = document.getElementById('instant-courier-banner');
             if (banner) {
@@ -11821,9 +11850,63 @@
                 else banner.classList.add('hidden');
             }
 
-            var orders = window.appState.data.orders || [];
+            var ordersRaw = window.appState.data.orders || [];
+
+            // Populate dropdown Operator secara dinamis (tersedia untuk semua role yang bisa akses Manajemen Pesanan)
+            if (opSelEl) {
+                var prevOp = opSelEl.value || 'all';
+                var opSet = {};
+                (window.appState.data.users || []).forEach(function (u) {
+                    var nm = String(u.name || '').trim();
+                    if (nm) opSet[nm.toUpperCase()] = nm;
+                });
+                ordersRaw.forEach(function (o) {
+                    var nm = String(o.cashier || o.adminName || o.cashier_name || '').trim();
+                    if (nm) opSet[nm.toUpperCase()] = nm;
+                });
+                var opHtml = '<option value="all">Semua Operator</option>';
+                Object.keys(opSet).sort().forEach(function (k) {
+                    opHtml += '<option value="' + opSet[k].replace(/"/g, '&quot;') + '">' + opSet[k] + '</option>';
+                });
+                if (opSelEl.innerHTML !== opHtml) opSelEl.innerHTML = opHtml;
+                if (prevOp !== 'all' && Array.prototype.some.call(opSelEl.options, function (opt) { return opt.value === prevOp; })) {
+                    opSelEl.value = prevOp;
+                }
+            }
+            var operatorFilter = opSelEl ? (opSelEl.value || 'all') : 'all';
+
+            // Urutkan konsisten di semua perangkat: Tanggal terbaru + Jam terbaru (WIB) di paling atas
+            var getOrderSortKey = function (o) {
+                var d = o.date ? (window.cleanWibDate ? window.cleanWibDate(o.date) : String(o.date).slice(0, 10)) : (o.createdAt ? new Date(o.createdAt).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }) : '0000-00-00');
+                var t = o.time ? String(o.time).replace('WIB', '').trim() : (o.createdAt ? new Date(o.createdAt).toLocaleTimeString('id-ID', { hour12: false, timeZone: 'Asia/Jakarta' }).replace(/\./g, ':') : '00:00:00');
+                if (t.length === 5) t += ':00';
+                return d + ' ' + t + ' ' + String(o.id || '');
+            };
+            var orders = ordersRaw.slice().sort(function (a, b) {
+                return getOrderSortKey(b).localeCompare(getOrderSortKey(a));
+            });
+
+            var todayWibStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+            var curYm = todayWibStr.slice(0, 7);
+            var prevMDate = new Date(todayWibStr + 'T12:00:00+07:00');
+            prevMDate.setMonth(prevMDate.getMonth() - 1);
+            var prevYm = prevMDate.toISOString().slice(0, 7);
 
             orders.forEach(function (o) {
+                // Period filter
+                var oDateWib = o.date ? (window.cleanWibDate ? window.cleanWibDate(o.date) : String(o.date).slice(0, 10)) : (o.createdAt ? new Date(o.createdAt).toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' }) : '');
+                if (periodFilter === 'today' && oDateWib !== todayWibStr) return;
+                if (periodFilter === 'month' && oDateWib.slice(0, 7) !== curYm) return;
+                if (periodFilter === 'last_month' && oDateWib.slice(0, 7) !== prevYm) return;
+                if (periodFilter === 'custom') {
+                    if (dateFrom && oDateWib < dateFrom) return;
+                    if (dateTo && oDateWib > dateTo) return;
+                }
+                // Operator filter
+                if (operatorFilter !== 'all') {
+                    var oOp = String(o.cashier || o.adminName || o.cashier_name || '').trim().toLowerCase();
+                    if (oOp !== operatorFilter.trim().toLowerCase()) return;
+                }
                 // Search filter
                 if (search && String(o.id || '').toLowerCase().indexOf(search) === -1 && String(o.resi || '').toLowerCase().indexOf(search) === -1 && String(o.product || o.sku || '').toLowerCase().indexOf(search) === -1 && String(o.buyer || '').toLowerCase().indexOf(search) === -1 && String(o.store || '').toLowerCase().indexOf(search) === -1) return;
                 // Store filter
@@ -21744,7 +21827,7 @@
                 }, 600);
             };
 
-            window.renderSalesDetailReport = function () {
+            window.getFilteredSalesDetailItems = function () {
                 var rawItems = window.getAllItemizedSales();
                 var currentUser = window.appState.currentUser || {};
                 var currentRole = window.appState.currentRole || 'host';
@@ -21765,25 +21848,28 @@
                 var sku = (document.getElementById('sd-filter-sku') && document.getElementById('sd-filter-sku').value) || 'all';
                 var search = (document.getElementById('sd-search-input') && document.getElementById('sd-search-input').value.toLowerCase().trim()) || '';
 
-                // Nilai string kosong fallback ke 'all'
                 if (!store) store = 'all';
                 if (!host) host = 'all';
                 if (!sku) sku = 'all';
 
-                var todayStr = new Date().toISOString().slice(0, 10);
+                var todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+                var curYm = todayStr.slice(0, 7);
+                var prevM = new Date(todayStr + 'T12:00:00+07:00');
+                prevM.setMonth(prevM.getMonth() - 1);
+                var prevYm = prevM.toISOString().slice(0, 7);
+
                 var filtered = rawItems.filter(function (it) {
                     var itemDate = window.cleanWibDate(it.date);
                     if (period === 'today') {
                         if (itemDate !== todayStr) return false;
                     } else if (period === '7days') {
                         var d = new Date(itemDate);
-                        var diffDays = (new Date() - d) / (1000 * 60 * 60 * 24);
+                        var diffDays = (new Date(todayStr) - d) / (1000 * 60 * 60 * 24);
                         if (diffDays > 7 || diffDays < 0) return false;
+                    } else if (period === 'month') {
+                        if (itemDate.slice(0, 7) !== curYm) return false;
                     } else if (period === 'last_month') {
-                        var prevM = new Date();
-                        prevM.setMonth(prevM.getMonth() - 1);
-                        var pYm = prevM.toISOString().slice(0, 7);
-                        if (itemDate.slice(0, 7) !== pYm) return false;
+                        if (itemDate.slice(0, 7) !== prevYm) return false;
                     } else if (period === 'custom') {
                         var dS = document.getElementById('sd-date-start') ? document.getElementById('sd-date-start').value : '';
                         var dE = document.getElementById('sd-date-end') ? document.getElementById('sd-date-end').value : '';
@@ -21808,12 +21894,16 @@
                     return true;
                 });
 
-                // Urutkan waktu terbaru
                 filtered.sort(function (a, b) {
                     var dCmp = (b.date || '').localeCompare(a.date || '');
                     if (dCmp !== 0) return dCmp;
                     return String(b.createdAt || b.time || '').localeCompare(String(a.createdAt || a.time || ''));
                 });
+                return filtered;
+            };
+
+            window.renderSalesDetailReport = function () {
+                var filtered = window.getFilteredSalesDetailItems();
 
                 var totalOmset = filtered.reduce(function (s, i) { return s + (i.omset || 0); }, 0);
                 var totalPcs = filtered.reduce(function (s, i) { return s + (i.qty || 0); }, 0);
@@ -25998,17 +26088,9 @@
             doc.close();
         };
 
-        // Override exportSalesDetailCSV -> Real Excel (.xlsx) with AutoFilter + Total PCS + Total Value
+        // Override exportSalesDetailCSV -> Real Excel (.xlsx) mengikuti filter Periode/Tanggal/Operator yang aktif
         window.exportSalesDetailCSV = function () {
-            var rawItems = window.getAllItemizedSales();
-            var currentUser = window.appState.currentUser || {};
-            if (window.appState.currentRole === 'host') {
-                var myName = (currentUser.name || '').toLowerCase().trim();
-                rawItems = rawItems.filter(function (it) {
-                    var op = (it.operator || '').toLowerCase().trim();
-                    return op === myName || (myName.indexOf('bambang') !== -1 && op.indexOf('bambang') !== -1);
-                });
-            }
+            var rawItems = (typeof window.getFilteredSalesDetailItems === 'function') ? window.getFilteredSalesDetailItems() : window.getAllItemizedSales();
             if (rawItems.length === 0) {
                 window.showToast('Tidak ada data transaksi untuk diekspor!', 'warning');
                 return;
@@ -26079,17 +26161,9 @@
             document.body.removeChild(link);
         };
 
-        // Override exportSalesDetailPDF -> Include <tfoot> Total PCS & Total Value
+        // Override exportSalesDetailPDF -> Include <tfoot> Total PCS & Total Value (mengikuti filter aktif)
         window.exportSalesDetailPDF = function () {
-            var rawItems = window.getAllItemizedSales();
-            var currentUser = window.appState.currentUser || {};
-            if (window.appState.currentRole === 'host') {
-                var myName = (currentUser.name || '').toLowerCase().trim();
-                rawItems = rawItems.filter(function (it) {
-                    var op = (it.operator || '').toLowerCase().trim();
-                    return op === myName || (myName.indexOf('bambang') !== -1 && op.indexOf('bambang') !== -1);
-                });
-            }
+            var rawItems = (typeof window.getFilteredSalesDetailItems === 'function') ? window.getFilteredSalesDetailItems() : window.getAllItemizedSales();
             var totalOmset = rawItems.reduce(function (s, i) { return s + (Number(i.omset) || 0); }, 0);
             var totalPcs = rawItems.reduce(function (s, i) { return s + (Number(i.qty) || 0); }, 0);
 
